@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import { Users, CheckCircle2, GitPullRequest, Clock, TrendingUp } from "lucide-react";
-import { StatCard } from "@/components/analytics/stat-card";
+import { AnalyticsKpiStrip } from "../../_components/analytics-ui";
 
 interface ReviewersKpiBarProps {
   activeReviewers: number;
@@ -10,6 +9,7 @@ interface ReviewersKpiBarProps {
   totalReviews: number;
   totalPrsTouched: number;
   avgResponseDays: number | null;
+  onSelectTab?: (tab: "leaderboard" | "explorer" | "distribution" | "trends") => void;
 }
 
 export function ReviewersKpiBar({
@@ -18,40 +18,44 @@ export function ReviewersKpiBar({
   totalReviews,
   totalPrsTouched,
   avgResponseDays,
+  onSelectTab,
 }: ReviewersKpiBarProps) {
   const activeRate = totalReviewers > 0 ? Math.round((activeReviewers / totalReviewers) * 100) : 0;
   const avgPerReviewer = activeReviewers > 0 ? Math.round(totalReviews / activeReviewers) : 0;
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <StatCard
-        icon={Users}
-        accent="emerald"
-        label="Active Reviewers"
-        value={`${activeReviewers} / ${totalReviewers}`}
-        sub={`${activeRate}% active in window`}
-      />
-      <StatCard
-        icon={CheckCircle2}
-        accent="blue"
-        label="PR Reviews Logged"
-        value={totalReviews.toLocaleString()}
-        sub={`${avgPerReviewer} avg per active reviewer`}
-      />
-      <StatCard
-        icon={GitPullRequest}
-        accent="amber"
-        label="PRs Touched"
-        value={totalPrsTouched.toLocaleString()}
-        sub="Unique PRs with reviewer action"
-      />
-      <StatCard
-        icon={Clock}
-        accent="violet"
-        label="Median Turnaround"
-        value={avgResponseDays != null ? `${avgResponseDays.toFixed(1)}d` : "–"}
-        sub="PR open to first review"
-      />
-    </div>
+    <AnalyticsKpiStrip
+      columns={4}
+      items={[
+        {
+          label: "Active Reviewers",
+          value: `${activeReviewers} / ${totalReviewers}`,
+          sub: `${activeRate}% active in window`,
+          onClick: onSelectTab ? () => onSelectTab("leaderboard") : undefined,
+          href: onSelectTab ? undefined : "#reviewers-tab-content",
+        },
+        {
+          label: "PR Reviews Logged",
+          value: totalReviews,
+          sub: `${avgPerReviewer} avg per active reviewer`,
+          onClick: onSelectTab ? () => onSelectTab("explorer") : undefined,
+          href: onSelectTab ? undefined : "#reviewers-tab-content",
+        },
+        {
+          label: "PRs Touched",
+          value: totalPrsTouched,
+          sub: "Unique PRs with reviewer action",
+          onClick: onSelectTab ? () => onSelectTab("distribution") : undefined,
+          href: onSelectTab ? undefined : "#reviewers-tab-content",
+        },
+        {
+          label: "Median Turnaround",
+          value: avgResponseDays != null ? `${avgResponseDays.toFixed(1)}d` : "–",
+          sub: "PR open to first review",
+          onClick: onSelectTab ? () => onSelectTab("trends") : undefined,
+          href: onSelectTab ? undefined : "#reviewers-tab-content",
+        },
+      ]}
+    />
   );
 }
