@@ -94,16 +94,35 @@ type AuthoredPR = {
 
 type RangePreset = "7d" | "30d" | "365d" | "all" | "custom";
 
-// Muted, editorial categorical palette (no neon) that sits calmly against the
-// Ledger paper/ink surfaces in both light and dark themes.
+// Muted, editorial categorical palette driven by theme-aware tokens
+// (--act-* in globals.css): medium-dark in light mode, lighter in dark mode,
+// low chroma in both so it stays calm against the Ledger surfaces, never neon.
 const actionColors: Record<string, string> = {
-  reviewed: "#4b8f72",       // muted emerald
-  commented: "#5f7fa8",      // muted slate-blue
-  issue_comment: "#6f93a6",  // muted steel
-  committed: "#7e72a0",      // muted violet
-  opened: "#b58a4e",         // muted ochre
-  status_change: "#b07169",  // muted terracotta
+  reviewed: "var(--act-reviewed)",
+  commented: "var(--act-commented)",
+  issue_comment: "var(--act-issue)",
+  committed: "var(--act-committed)",
+  opened: "var(--act-opened)",
+  status_change: "var(--act-status)",
 };
+
+// The full set of action types is larger than the semantic map above (issue_*,
+// subscribed, mentioned, renamed, …). Give every action a visible muted color
+// from the --act palette instead of falling back to a near-invisible ink tone.
+const ACT_CYCLE = [
+  "var(--act-reviewed)",
+  "var(--act-commented)",
+  "var(--act-issue)",
+  "var(--act-committed)",
+  "var(--act-opened)",
+  "var(--act-status)",
+];
+function colorForAction(a: string): string {
+  if (actionColors[a]) return actionColors[a];
+  let h = 0;
+  for (let i = 0; i < a.length; i++) h = (h * 31 + a.charCodeAt(i)) >>> 0;
+  return ACT_CYCLE[h % ACT_CYCLE.length];
+}
 
 function prettyAction(action: string) {
   return action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -448,7 +467,7 @@ export default function PersonProfilePage() {
           <div className="mb-5 flex flex-wrap items-center gap-2">
             {allActions.map((a) => {
               const on = activeActions.has(a);
-              const color = actionColors[a] ?? "var(--ink-muted)";
+              const color = colorForAction(a);
               return (
                 <button
                   key={a}
@@ -483,7 +502,7 @@ export default function PersonProfilePage() {
             <h3 className="t-h3 mb-1 text-[var(--ink)]">Activity over time</h3>
             <p className="eyebrow mb-4">Monthly actions by type</p>
             <ChartContainer
-              config={Object.fromEntries(allActions.map((a) => [a, { label: prettyAction(a), color: actionColors[a] ?? "var(--ink-muted)" }]))}
+              config={Object.fromEntries(allActions.map((a) => [a, { label: prettyAction(a), color: colorForAction(a) }]))}
               className="h-72 w-full"
             >
               <ResponsiveContainer>
@@ -501,7 +520,7 @@ export default function PersonProfilePage() {
                         type="monotone"
                         dataKey={a}
                         name={prettyAction(a)}
-                        stroke={actionColors[a] ?? "var(--ink-muted)"}
+                        stroke={colorForAction(a)}
                         strokeWidth={2}
                         dot={false}
                         isAnimationActive={false}
@@ -524,7 +543,7 @@ export default function PersonProfilePage() {
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Bar dataKey="count" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                     {filteredActionBreakdown.map((entry: ActionCount) => (
-                      <Cell key={entry.actionType} fill={actionColors[entry.actionType] ?? "var(--ink-muted)"} />
+                      <Cell key={entry.actionType} fill={colorForAction(entry.actionType)} />
                     ))}
                   </Bar>
                 </BarChart>
