@@ -8,6 +8,18 @@ export interface RailItem {
   sub?: boolean;
 }
 
+function findScrollParent(node: HTMLElement | null): HTMLElement | null {
+  let el = node?.parentElement ?? null;
+  while (el) {
+    const style = window.getComputedStyle(el);
+    if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight) {
+      return el;
+    }
+    el = el.parentElement;
+  }
+  return null;
+}
+
 /**
  * Sticky "On this page" scrollspy rail for proposal detail pages.
  */
@@ -29,10 +41,13 @@ export function OnThisPage({ items }: { items: RailItem[] }) {
       return;
     }
 
+    const scrollParent = findScrollParent(navRef.current);
     let raf = 0;
+
     const compute = () => {
       raf = 0;
-      const line = 140;
+      const parentTop = scrollParent ? scrollParent.getBoundingClientRect().top : 0;
+      const line = parentTop + 120;
       let current = ids[0] ?? "";
       for (const id of ids) {
         const el = document.getElementById(id);
@@ -40,7 +55,11 @@ export function OnThisPage({ items }: { items: RailItem[] }) {
         if (el.getBoundingClientRect().top - line <= 0) current = id;
         else break;
       }
-      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) {
+
+      const atBottom = scrollParent
+        ? scrollParent.clientHeight + scrollParent.scrollTop >= scrollParent.scrollHeight - 4
+        : window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
+      if (atBottom) {
         current = ids[ids.length - 1] ?? current;
       }
       setActive(current);
@@ -50,11 +69,13 @@ export function OnThisPage({ items }: { items: RailItem[] }) {
       if (!raf) raf = requestAnimationFrame(compute);
     };
 
+    scrollParent?.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     compute();
 
     return () => {
+      scrollParent?.removeEventListener("scroll", onScroll);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);

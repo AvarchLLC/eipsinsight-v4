@@ -1513,7 +1513,7 @@ export default function ProposalDetailPage() {
 
           {/* ── Rail: on this page ──────────────────────────────── */}
           <aside className="hidden lg:block">
-            <div className="sticky top-[calc(var(--header-h,3.75rem)+2rem)]">
+            <div className="sticky top-8">
               <p className="eyebrow">On this page</p>
               <OnThisPage items={activeRailItems} />
             </div>
