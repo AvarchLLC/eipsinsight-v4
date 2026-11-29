@@ -161,7 +161,7 @@ const markdownComponents: Components = {
   h1: ({ children, node: _node, ...props }: any) => {
     const parsed = parseHeadingTextAndId(children);
     return (
-      <h1 id={parsed.id} className="dec-title mt-8 mb-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl" {...props}>
+      <h1 id={parsed.id} className="dec-title scroll-mt-24 mt-8 mb-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl" {...props}>
         {parsed.text}
       </h1>
     );
@@ -171,7 +171,7 @@ const markdownComponents: Components = {
     return (
       <h2
         id={parsed.id}
-        className="dec-title mt-10 mb-3 border-b border-border pb-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
+        className="dec-title scroll-mt-24 mt-10 mb-3 border-b border-border pb-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
         {...props}
       >
         {parsed.text}
@@ -181,7 +181,7 @@ const markdownComponents: Components = {
   h3: ({ children, node: _node, ...props }: any) => {
     const parsed = parseHeadingTextAndId(children);
     return (
-      <h3 id={parsed.id} className="mt-8 mb-2 text-lg font-semibold text-foreground" {...props}>
+      <h3 id={parsed.id} className="scroll-mt-24 mt-8 mb-2 text-lg font-semibold text-foreground" {...props}>
         {parsed.text}
       </h3>
     );
@@ -189,7 +189,7 @@ const markdownComponents: Components = {
   h4: ({ children, node: _node, ...props }: any) => {
     const parsed = parseHeadingTextAndId(children);
     return (
-      <h4 id={parsed.id} className="mt-6 mb-2 text-base font-semibold text-foreground" {...props}>
+      <h4 id={parsed.id} className="scroll-mt-24 mt-6 mb-2 text-base font-semibold text-foreground" {...props}>
         {parsed.text}
       </h4>
     );

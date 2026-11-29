@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCircle2, Loader2, Rows3 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/hooks/useSession";
 import { client } from "@/lib/orpc";
@@ -121,48 +120,58 @@ export function RepositorySubscriptionCard({ repo }: RepositorySubscriptionCardP
   };
 
   return (
-    <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Rows3 className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold text-foreground">{getRepoLabel(repo)}</h3>
+    <div className="card p-5">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 flex items-start gap-3">
+          <div
+            className={cn(
+              "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--l-radius)] border",
+              isSubscribed
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)]"
+            )}
+          >
+            <Rows3 className="h-4 w-4" />
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Follow the whole repo instead of one proposal.
-          </p>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-[var(--ink)]">{getRepoLabel(repo)}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+              Follow the whole repo instead of one proposal.
+            </p>
+          </div>
         </div>
 
-        <Button
+        <button
           type="button"
-          variant={isSubscribed ? "outline" : "default"}
           onClick={handleToggle}
           disabled={sessionLoading || isLoadingSubscription || isUpdating}
           className={cn(
-            "min-w-[160px] rounded-full",
-            isSubscribed && "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+            "btn shrink-0 cursor-pointer gap-1.5 px-3.5 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60",
+            isSubscribed
+              ? "border border-emerald-500/35 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/15"
+              : "btn-outline"
           )}
         >
           {sessionLoading || isLoadingSubscription || isUpdating ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Working...
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>Working...</span>
             </>
           ) : isSubscribed ? (
             <>
-              <CheckCircle2 className="h-4 w-4" />
-              Following
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>Following</span>
             </>
           ) : (
             <>
-              <Bell className="h-4 w-4" />
-              Follow repo
+              <Bell className="h-3.5 w-3.5" />
+              <span>Follow repo</span>
             </>
           )}
-        </Button>
+        </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {FILTER_OPTIONS.map((option) => {
           const selected = selectedFilter === option.id;
           return (
@@ -171,22 +180,17 @@ export function RepositorySubscriptionCard({ repo }: RepositorySubscriptionCardP
               type="button"
               onClick={() => void handleFilterChange(option.id)}
               disabled={isUpdating}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
-                "disabled:cursor-not-allowed disabled:opacity-70",
-                selected
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border bg-muted/50 text-muted-foreground hover:border-primary/30 hover:text-foreground"
-              )}
+              data-active={selected ? "true" : undefined}
+              className="chip cursor-pointer gap-1.5 px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <span className="font-medium text-foreground">{option.label}</span>
-              {selected && <CheckCircle2 className="h-4 w-4 text-primary" />}
+              <span>{option.label}</span>
+              {selected && <CheckCircle2 className="h-3.5 w-3.5 text-[var(--brand-strong)]" />}
             </button>
           );
         })}
       </div>
 
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
         {FILTER_OPTIONS.find((option) => option.id === selectedFilter)?.description}
       </p>
     </div>
