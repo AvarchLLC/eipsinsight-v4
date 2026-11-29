@@ -448,6 +448,7 @@ export default function ProposalDetailPage() {
     })[0] ?? null;
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setLoading(true);
@@ -466,14 +467,38 @@ export default function ProposalDetailPage() {
           client.proposals.getProposalExtras({ number }).catch(() => ({ requiredBy: [], editorialPRs: [], meetings: [] })),
         ]);
 
+        if (cancelled) return;
+
         setProposal(proposalData);
         setStatusEvents(statusData);
         setStageEvents(stageData);
         setGovernanceState(governanceData);
-        setCuration(curationData?.[0] ?? null);
+        const initialCuration = curationData?.[0] ?? null;
+        setCuration(initialCuration);
         setRequiredBy(extrasData?.requiredBy ?? []);
         setEditorialPRs(extrasData?.editorialPRs ?? []);
         setMeetings(extrasData?.meetings ?? []);
+
+        // Lazily generate & persist layman summary + enterprise impact in the background
+        // if this proposal doesn't have them yet (e.g., brand-new proposals).
+        if (!initialCuration?.layman_summary || !initialCuration?.enterprise_impact) {
+          fetch('/api/curations/ensure', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              number: Number(number),
+              repo: normalizedRepo,
+              title: proposalData.title,
+            }),
+          })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+              if (!cancelled && data?.curation) {
+                setCuration(data.curation);
+              }
+            })
+            .catch(() => {});
+        }
         const historical = getHistoricalIncludedUpgrades(number);
         const mergedBySlug = new Map<string, UpgradeInclusion>();
         upgradesData.forEach((entry) => mergedBySlug.set(entry.slug || entry.name.toLowerCase(), entry));
@@ -504,13 +529,18 @@ export default function ProposalDetailPage() {
           setError('Proposal not found');
         }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     if (number && normalizedRepo) {
       fetchData();
     }
+    return () => {
+      cancelled = true;
+    };
   }, [number, normalizedRepo, proposalRepo]);
 
   // Fetch markdown content lazily via getContent (includes discussions_to, requires from frontmatter)
