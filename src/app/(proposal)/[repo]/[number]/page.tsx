@@ -318,38 +318,28 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
+function getGitHubHandle(name: string): string | undefined {
+  if (!name || !name.trim()) return undefined;
+  const parenMatch = name.match(/\(@([\w-]+)\)/i);
+  if (parenMatch) return parenMatch[1];
+  const urlMatch = name.match(/github\.com\/([\w-]+)/i);
+  if (urlMatch) return urlMatch[1];
+  const emailMatch = name.match(/([\w-]+)@users\.noreply\.github\.com/i);
+  if (emailMatch) return emailMatch[1];
+  return undefined;
+}
+
 // Helper to get GitHub avatar URL
 function getGitHubAvatar(name: string): string | undefined {
-  if (!name || !name.trim()) return undefined;
-  
-  // Pattern 1: Extract from parentheses like "Name (@username)"
-  const parenMatch = name.match(/\(@([\w-]+)\)/i);
-  if (parenMatch) {
-    return `https://github.com/${parenMatch[1]}.png`;
-  }
-  
-  // Pattern 2: Extract from URL like "github.com/username"
-  const urlMatch = name.match(/github\.com\/([\w-]+)/i);
-  if (urlMatch) {
-    return `https://github.com/${urlMatch[1]}.png`;
-  }
-  
-  // Pattern 3: Extract from email domain (if it's a GitHub email)
-  const emailMatch = name.match(/([\w-]+)@users\.noreply\.github\.com/i);
-  if (emailMatch) {
-    return `https://github.com/${emailMatch[1]}.png`;
-  }
-  
-  // Pattern 4: If name looks like a GitHub username (no spaces, alphanumeric + hyphens)
-  const cleanName = name.trim();
-  if (/^[\w-]+$/.test(cleanName) && cleanName.length > 0 && cleanName.length < 40) {
-    // Could be a username, but don't assume - return undefined to use fallback
-    // This prevents false positives
-    return undefined;
-  }
-  
-  // If we can't determine, return undefined to show fallback
-  return undefined;
+  const handle = getGitHubHandle(name);
+  return handle ? `https://github.com/${handle}.png` : undefined;
+}
+
+function getAuthorHref(author: string): string {
+  const handle = getGitHubHandle(author);
+  if (handle) return `/user/${encodeURIComponent(handle)}`;
+  const cleanName = author.replace(/<[^>]*>/g, '').replace(/\(@[\w-]+\)/g, '').trim();
+  return `/search?q=${encodeURIComponent(cleanName || author.trim())}`;
 }
 
 export default function ProposalDetailPage() {
@@ -763,7 +753,11 @@ export default function ProposalDetailPage() {
                         {proposal.authors.map((author, index) => (
                           <Tooltip key={index}>
                             <TooltipTrigger asChild>
-                              <div className="cursor-default">
+                              <Link
+                                href={getAuthorHref(author)}
+                                aria-label={`View ${author}`}
+                                className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+                              >
                                 <Avatar className="h-7 w-7 border border-[var(--border)] bg-[var(--surface-2)] transition-colors hover:border-[var(--ink)]">
                                   <AvatarImage
                                     src={getGitHubAvatar(author) || undefined}
@@ -776,7 +770,7 @@ export default function ProposalDetailPage() {
                                     {getInitials(author)}
                                   </AvatarFallback>
                                 </Avatar>
-                              </div>
+                              </Link>
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="text-xs">{author}</p>
