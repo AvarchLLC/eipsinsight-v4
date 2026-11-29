@@ -28,7 +28,13 @@ async function fetchSpecMarkdown(eipNumber: number, repoHint?: string): Promise<
   for (const url of candidates) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-      if (res.ok) return await res.text();
+      if (res.ok) {
+        const text = await res.text();
+        if (/^status:\s*Moved\b/im.test(text) && !url.includes('/ERCs/')) {
+          continue;
+        }
+        return text;
+      }
     } catch {
       // try next
     }

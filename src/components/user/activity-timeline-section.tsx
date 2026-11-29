@@ -185,24 +185,23 @@ export function ActivityTimelineSection({
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="dec-title text-xl font-semibold tracking-tight text-foreground">
-            Activity Timeline
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{rangeLabel}</p>
+          <h3 className="t-h3 text-[var(--ink)]">Activity timeline</h3>
+          <p className="eyebrow mt-1">{rangeLabel}</p>
         </div>
         <button
           onClick={() => downloadCsv(`${actor.replace(/\s+/g, "-").toLowerCase()}-activity-timeline.csv`, csvRows)}
-          className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs text-primary hover:bg-primary/15"
+          className="btn btn-outline h-9 px-3 text-xs text-[var(--ink-muted)]"
         >
           <Download className="h-3.5 w-3.5" />
-          Download Reports
+          Download report
         </button>
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {(Object.keys(metricLabels) as MetricType[]).map((metric) => {
+      {/* Metric figure strip */}
+      <dl className="mb-5 grid grid-cols-2 overflow-hidden rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] sm:grid-cols-4">
+        {(Object.keys(metricLabels) as MetricType[]).map((metric, i) => {
           const active = selectedMetrics.includes(metric);
           return (
             <button
@@ -213,37 +212,32 @@ export function ActivityTimelineSection({
                 )
               }
               className={cn(
-                "rounded-lg border px-3 py-2 text-left",
-                active
-                  ? "border-primary/40 bg-primary/10"
-                  : "border-border bg-muted/20"
+                "p-4 text-left transition-colors",
+                i % 2 === 1 && "border-l border-[var(--border)]",
+                i >= 2 && "border-t border-[var(--border)] sm:border-t-0",
+                i === 2 && "sm:border-l sm:border-[var(--border)]",
+                active ? "bg-[var(--surface)]" : "bg-[var(--surface-2)] opacity-60 hover:opacity-100",
               )}
             >
-              <p className="text-[11px] text-muted-foreground">{metricLabels[metric]}</p>
-              <p className="text-base font-semibold text-foreground">{metricCounts[metric]}</p>
+              <dt className="eyebrow">{metricLabels[metric]}</dt>
+              <dd className="mt-1.5 font-mono text-xl font-semibold text-[var(--ink)]">{metricCounts[metric]}</dd>
             </button>
           );
         })}
-      </div>
+      </dl>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted-foreground">Filter by activity type</span>
-        <button
-          onClick={() => setSelectedEvents(allEventTypes)}
-          className="rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted/60"
-        >
-          Select All
+        <span className="eyebrow">Filter by type</span>
+        <button onClick={() => setSelectedEvents(allEventTypes)} className="chip cursor-pointer h-7 text-[11px]">
+          Select all
         </button>
-        <button
-          onClick={() => setSelectedEvents([])}
-          className="rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted/60"
-        >
-          Unselect All
+        <button onClick={() => setSelectedEvents([])} className="chip cursor-pointer h-7 text-[11px]">
+          Clear
         </button>
         <select
           value={repoFilter}
           onChange={(e) => setRepoFilter(e.target.value)}
-          className="ml-auto rounded-md border border-border bg-background px-2 py-1 text-[11px] text-foreground"
+          className="ml-auto text-[11px]"
         >
           {repoOptions.map((repo) => (
             <option key={repo} value={repo}>{repo}</option>
@@ -264,12 +258,8 @@ export function ActivityTimelineSection({
                     : [...prev, eventType]
                 )
               }
-              className={cn(
-                "rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-wide",
-                active
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border text-muted-foreground"
-              )}
+              className="chip cursor-pointer h-7 text-[11px]"
+              data-active={active ? "true" : undefined}
             >
               {eventType}
             </button>
@@ -277,42 +267,44 @@ export function ActivityTimelineSection({
         })}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {visibleActivities.map((activity, idx) => {
           const eventType = eventForActivity(activity);
           const link = githubLinkForActivity(activity);
           return (
-            <div key={`${activity.occurredAt}-${activity.prNumber}-${idx}`} className="rounded-lg border border-border bg-muted/20 p-3">
+            <div key={`${activity.occurredAt}-${activity.prNumber}-${idx}`} className="card-quiet p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-primary">{eventType}</span>
-                    <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground">{repoFamily(activity.repo)}</span>
-                    <span className="text-[11px] text-muted-foreground">{new Date(activity.occurredAt).toLocaleString()}</span>
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                    <span className="inline-flex rounded-[3px] border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-[var(--ink)]">{eventType}</span>
+                    <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">{repoFamily(activity.repo)}</span>
+                    <span className="font-mono text-[11px] text-[var(--ink-faint)]">{new Date(activity.occurredAt).toLocaleString()}</span>
                   </div>
-                  <p className="text-sm font-medium text-foreground">
-                    #{activity.prNumber} · {activity.prTitle || "Untitled PR"}
+                  <p className="truncate text-sm text-[var(--ink)]">
+                    <span className="font-mono font-semibold text-[var(--brand-strong)]">#{activity.prNumber}</span>
+                    <span className="text-[var(--ink-faint)]"> · </span>
+                    {activity.prTitle || "Untitled PR"}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 font-mono text-[11px] text-[var(--ink-faint)]">
                     {activity.repo || "Unknown repo"}
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-1">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {activity.prState && (
-                      <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground">{activity.prState}</span>
+                      <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">{activity.prState}</span>
                     )}
                     {activity.governanceState && (
-                      <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] text-primary">{activity.governanceState}</span>
+                      <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--brand-strong)]">{activity.governanceState}</span>
                     )}
                     {activity.commitSha && (
-                      <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] text-primary">commit {activity.commitSha.slice(0, 7)}</span>
+                      <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--brand-strong)]">commit {activity.commitSha.slice(0, 7)}</span>
                     )}
                     {activity.prLabels.slice(0, 5).map((label) => (
-                      <span key={label} className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">{label}</span>
+                      <span key={label} className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-faint)]">{label}</span>
                     ))}
                   </div>
                 </div>
-                <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted/60">
-                  View on GitHub
+                <a href={link} target="_blank" rel="noopener noreferrer" className="btn btn-outline h-8 shrink-0 gap-1 px-2.5 text-[11px] text-[var(--ink-muted)]">
+                  GitHub
                   <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
@@ -320,7 +312,7 @@ export function ActivityTimelineSection({
           );
         })}
         {filtered.length === 0 && (
-          <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+          <div className="card-quiet p-4 text-sm text-[var(--ink-muted)]">
             No activities for current filters.
           </div>
         )}
@@ -329,7 +321,7 @@ export function ActivityTimelineSection({
             <button
               type="button"
               onClick={() => setVisibleCount((prev) => prev + 10)}
-              className="rounded-md border border-border bg-muted/30 px-3 py-1.5 text-xs text-foreground hover:bg-muted/60"
+              className="btn btn-outline h-9 px-4 text-xs text-[var(--ink)]"
             >
               Show more
             </button>

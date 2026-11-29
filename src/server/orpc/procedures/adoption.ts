@@ -272,6 +272,12 @@ async function computeTokenUsd(window: Window): Promise<{ value: ValueMoved; bre
 
         const roundedUsd = Math.round(usd);
         if (roundedUsd <= 0) continue;
+        // Defensive sanity cap for DEX-derived (tier-2) prices: an implied
+        // average value per transfer above $50M almost always means a bad
+        // price (wrong decimals / illiquid pool), e.g. a single token showing
+        // $9.4B/transfer. Skip it so one mispriced token can't inflate the
+        // whole total. Tier-1 (stablecoins/WETH) prices are trusted.
+        if (tier === 2 && transfers > 0 && roundedUsd / transfers > 50_000_000) continue;
         if (tier === 1) tier1Usd += roundedUsd;
         else tier2Usd += roundedUsd;
 

@@ -10,6 +10,7 @@ interface FrontmatterData {
   discussions_to: string | null;
   requires: number[];
   title: string | null;
+  description: string | null;
   author: string | null;
   status: string | null;
   type: string | null;
@@ -162,6 +163,7 @@ async function fetchProposalContent(
     discussions_to: null,
     requires: [],
     title: null,
+    description: null,
     author: null,
     status: null,
     type: null,
@@ -181,6 +183,7 @@ async function fetchProposalContent(
 
     fm_data.discussions_to = str(/^discussions-to:\s*(.+)$/im);
     fm_data.title          = str(/^title:\s*(.+)$/im);
+    fm_data.description    = str(/^description:\s*(.+)$/im);
     fm_data.author         = str(/^author:\s*(.+)$/im);
     fm_data.status         = str(/^status:\s*(.+)$/im);
     fm_data.type           = str(/^type:\s*(.+)$/im);
@@ -285,13 +288,15 @@ export const proposalsProcedures = {
         ? eip.author.split(',').map(a => a.trim()).filter(Boolean)
         : [];
 
-      // Fetch discussions_to and requires from GitHub frontmatter
+      // Fetch discussions_to, description, and requires from GitHub frontmatter
       let discussions_to: string | null = null;
+      let description: string | null = null;
       let requires: number[] = [];
 
       try {
         const { frontmatter } = await fetchProposalContent(repoName, input.number);
         discussions_to = frontmatter.discussions_to;
+        description = frontmatter.description;
         requires = frontmatter.requires;
       } catch (error) {
         console.error(`Failed to fetch discussions_to for ${repoName}-${input.number}:`, error);
@@ -301,6 +306,7 @@ export const proposalsProcedures = {
         repo: repoName,
         number: eip.eip_number,
         title: eip.title || '',
+        description,
         authors,
         created: eip.created_at?.toISOString().split('T')[0] || null,
         type: snapshot?.type || null,

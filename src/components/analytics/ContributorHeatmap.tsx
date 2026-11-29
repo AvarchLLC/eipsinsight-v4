@@ -17,15 +17,16 @@ interface ContributorHeatmapProps {
 }
 
 /**
- * Calculates the color intensity level based on contribution count
- * Returns a CSS class for Tailwind styling
+ * Solid, opaque emerald intensity for a contribution count, built from the
+ * Ledger brand token mixed into the surface so every step stays clearly visible
+ * in both light and dark themes (the old faded cyan washes read as blank).
  */
-function getIntensityClass(count: number): string {
-  if (count === 0) return "bg-slate-100/40 dark:bg-slate-900/40";
-  if (count <= 2) return "bg-cyan-300/40 dark:bg-cyan-900/40";
-  if (count <= 5) return "bg-cyan-400/60 dark:bg-cyan-800/60";
-  if (count <= 10) return "bg-cyan-500/80 dark:bg-cyan-700/80";
-  return "bg-cyan-600/100 dark:bg-cyan-600/100";
+function intensityStyle(count: number): { background: string } {
+  if (count === 0) return { background: "var(--surface-2)" };
+  if (count <= 2) return { background: "color-mix(in oklch, var(--brand) 32%, var(--surface-2))" };
+  if (count <= 5) return { background: "color-mix(in oklch, var(--brand) 55%, var(--surface-2))" };
+  if (count <= 10) return { background: "color-mix(in oklch, var(--brand) 78%, var(--surface-2))" };
+  return { background: "var(--brand)" };
 }
 
 /**
@@ -122,8 +123,8 @@ export function ContributorHeatmap({ data }: ContributorHeatmapProps) {
 
   if (weeks.length === 0) {
     return (
-      <div className="flex items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 py-8 dark:border-slate-700 dark:bg-slate-900/50">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+      <div className="flex items-center justify-center rounded-[var(--l-radius)] border border-dashed border-[var(--border)] bg-[var(--surface-2)] py-8">
+        <p className="text-sm text-[var(--ink-muted)]">
           No activity data available
         </p>
       </div>
@@ -148,7 +149,7 @@ export function ContributorHeatmap({ data }: ContributorHeatmapProps) {
             {dayLabels.map((label, i) => (
               <div
                 key={`label-${i}`}
-                className="h-3 w-6 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400 font-semibold"
+                className="h-3 w-6 flex items-center justify-center font-mono text-[10px] text-[var(--ink-faint)] font-semibold"
               >
                 {dayLabels[dayLabelIndices.indexOf(dayLabelIndices[i])]}
               </div>
@@ -164,7 +165,7 @@ export function ContributorHeatmap({ data }: ContributorHeatmapProps) {
                 weeks[weekIdx].weekStart.getMonth() !==
                   weeks[weekIdx - 1].weekStart.getMonth()) ? (
                 <div className="h-6 flex items-center px-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+                  <span className="font-mono text-[10px] text-[var(--ink-faint)] font-medium whitespace-nowrap">
                     {week.weekStart.toLocaleDateString("en-US", {
                       month: "short",
                     })}
@@ -179,20 +180,20 @@ export function ContributorHeatmap({ data }: ContributorHeatmapProps) {
                 const dayData = week.days[dayIdx];
                 if (!dayData) return null;
 
-                const intensityClass = getIntensityClass(dayData.count);
                 const formattedDate = formatDate(dayData.date);
 
                 return (
                   <Tooltip key={`${week.weekStart.toISOString()}-${dayIdx}`}>
                     <TooltipTrigger asChild>
                       <button
-                        className={`h-3 w-3 rounded border border-slate-200 dark:border-slate-700 transition-opacity hover:opacity-80 ${intensityClass}`}
+                        className="h-3 w-3 rounded-[2px] border border-[var(--border)] transition-opacity hover:opacity-80"
+                        style={intensityStyle(dayData.count)}
                         aria-label={`${formattedDate}: ${dayData.count} contributions`}
                       />
                     </TooltipTrigger>
                     <TooltipContent className="text-xs">
                       <div className="whitespace-nowrap">
-                        {formattedDate} —{" "}
+                        {formattedDate}:{" "}
                         <span className="font-semibold">
                           {dayData.count}{" "}
                           {dayData.count === 1 ? "contribution" : "contributions"}
@@ -209,21 +210,19 @@ export function ContributorHeatmap({ data }: ContributorHeatmapProps) {
 
       {/* Legend */}
       <div className="flex flex-col gap-2">
-        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-          Contribution activity:
-        </p>
+        <p className="eyebrow">Contribution activity</p>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Less
-          </span>
+          <span className="text-xs text-[var(--ink-faint)]">Less</span>
           <div className="flex gap-1">
-            <div className="h-3 w-3 rounded border border-slate-200 bg-slate-100/40 dark:border-slate-700 dark:bg-slate-900/40" />
-            <div className="h-3 w-3 rounded border border-slate-200 bg-cyan-300/40 dark:border-slate-700 dark:bg-cyan-900/40" />
-            <div className="h-3 w-3 rounded border border-slate-200 bg-cyan-400/60 dark:border-slate-700 dark:bg-cyan-800/60" />
-            <div className="h-3 w-3 rounded border border-slate-200 bg-cyan-500/80 dark:border-slate-700 dark:bg-cyan-700/80" />
-            <div className="h-3 w-3 rounded border border-slate-200 bg-cyan-600 dark:border-slate-700 dark:bg-cyan-600" />
+            {[0, 2, 5, 10, 20].map((n) => (
+              <div
+                key={n}
+                className="h-3 w-3 rounded-[2px] border border-[var(--border)]"
+                style={intensityStyle(n)}
+              />
+            ))}
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400">More</span>
+          <span className="text-xs text-[var(--ink-faint)]">More</span>
         </div>
       </div>
     </div>

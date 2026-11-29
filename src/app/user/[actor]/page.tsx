@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Users,
+  ChevronRight,
+  Github,
+  ArrowRight,
 } from "lucide-react";
 import { client } from "@/lib/orpc";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,6 +15,9 @@ import { ActivityTimelineSection, type ActivityDetail } from "@/components/user/
 import { RepositoryBreakdownSection } from "@/components/user/repository-breakdown-section";
 import { ContributorHeatmap } from "@/components/analytics/ContributorHeatmap";
 import { InlineBrandLoader } from "@/components/inline-brand-loader";
+import { SectionHead } from "@/components/ledger/section-head";
+import { LedgerBadge } from "@/components/ledger/badge";
+import { CountUp } from "@/components/ledger/count-up";
 import { CANONICAL_EIP_EDITORS, CANONICAL_EIP_REVIEWERS } from "@/data/eip-contributor-roles";
 import {
   ChartContainer,
@@ -89,14 +94,35 @@ type AuthoredPR = {
 
 type RangePreset = "7d" | "30d" | "365d" | "all" | "custom";
 
+// Muted, editorial categorical palette driven by theme-aware tokens
+// (--act-* in globals.css): medium-dark in light mode, lighter in dark mode,
+// low chroma in both so it stays calm against the Ledger surfaces, never neon.
 const actionColors: Record<string, string> = {
-  reviewed: "#22c55e",
-  commented: "#60a5fa",
-  issue_comment: "#38bdf8",
-  committed: "#a78bfa",
-  opened: "#f59e0b",
-  status_change: "#ef4444",
+  reviewed: "var(--act-reviewed)",
+  commented: "var(--act-commented)",
+  issue_comment: "var(--act-issue)",
+  committed: "var(--act-committed)",
+  opened: "var(--act-opened)",
+  status_change: "var(--act-status)",
 };
+
+// The full set of action types is larger than the semantic map above (issue_*,
+// subscribed, mentioned, renamed, …). Give every action a visible muted color
+// from the --act palette instead of falling back to a near-invisible ink tone.
+const ACT_CYCLE = [
+  "var(--act-reviewed)",
+  "var(--act-commented)",
+  "var(--act-issue)",
+  "var(--act-committed)",
+  "var(--act-opened)",
+  "var(--act-status)",
+];
+function colorForAction(a: string): string {
+  if (actionColors[a]) return actionColors[a];
+  let h = 0;
+  for (let i = 0; i < a.length; i++) h = (h * 31 + a.charCodeAt(i)) >>> 0;
+  return ACT_CYCLE[h % ACT_CYCLE.length];
+}
 
 function prettyAction(action: string) {
   return action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -263,7 +289,7 @@ export default function PersonProfilePage() {
 
   if (profileQuery.isLoading) {
     return (
-      <div className="flex min-h-[420px] items-center justify-center">
+      <div data-ledger className="flex min-h-[420px] items-center justify-center bg-[var(--paper)]">
         <InlineBrandLoader size="md" label="Loading profile..." />
       </div>
     );
@@ -271,158 +297,188 @@ export default function PersonProfilePage() {
 
   if (profileQuery.isError || !data) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="rounded-xl border border-rose-300/50 bg-rose-50/80 p-6 dark:border-rose-400/30 dark:bg-rose-950/20">
-          <h1 className="text-lg font-semibold text-rose-700 dark:text-rose-300">
-            Failed to load contributor profile
-          </h1>
-          <p className="mt-1 text-sm text-rose-600 dark:text-rose-400">
-            Try again from search, or use a different name.
+      <div data-ledger className="wrap min-h-screen bg-[var(--paper)] py-12 text-[var(--ink)]">
+        <div className="card p-6">
+          <p className="eyebrow mb-2 text-[var(--brand-strong)]">Error</p>
+          <h1 className="t-h2 text-[var(--ink)]">Failed to load contributor profile</h1>
+          <p className="t-lead mt-2 max-w-xl">
+            Try again from search, or use a different handle.
           </p>
         </div>
       </div>
     );
   }
 
+  const kpis: { label: string; value: number }[] = [
+    { label: "Total activity", value: data.summary.totalActivities },
+    { label: "PRs touched", value: data.summary.prsTouched },
+    { label: "PRs authored", value: data.summary.prsAuthored },
+    { label: "EIPs authored", value: data.summary.eipsAuthored },
+  ];
+  const headFacts: { k: string; v: string; mono?: boolean }[] = [
+    { k: "Primary role", v: roleSummary },
+    { k: "Primary action", v: topAction ? prettyAction(topAction) : "None" },
+    { k: "First seen", v: data.summary.firstActivity ? new Date(data.summary.firstActivity).toLocaleDateString() : "None" },
+    { k: "Last active", v: data.summary.lastActivity ? new Date(data.summary.lastActivity).toLocaleDateString() : "None" },
+  ];
+  const standingFacts: { k: string; v: string; mono?: boolean }[] = [
+    { k: "All-time rank", v: `#${data.leaderboard.allTime.totalRank ?? "–"} / ${data.leaderboard.allTime.participants || "–"}`, mono: true },
+    { k: "This month rank", v: `#${data.leaderboard.thisMonth.totalRank ?? "–"} / ${data.leaderboard.thisMonth.participants || "–"}`, mono: true },
+    { k: "Peak month", v: data.peaks.topMonth ? `${monthLabel(data.peaks.topMonth.month)} (${data.peaks.topMonth.count})` : "None" },
+    { k: "Top repo", v: topRepo, mono: true },
+  ];
+  const ruledCell = (i: number) =>
+    cn(
+      i % 2 === 1 && "border-l border-[var(--border)]",
+      i >= 2 && "border-t border-[var(--border)] sm:border-t-0",
+      i === 2 && "sm:border-l sm:border-[var(--border)]",
+    );
+
   return (
-    <div className="mx-auto w-full px-3 py-6 sm:px-4 lg:px-5 xl:px-6">
-      <header className="mb-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs text-primary">
-          <Users className="h-3.5 w-3.5" />
-          {canonicalBadge}
-        </div>
-        <div className="mt-3 flex items-start gap-4">
-          <Avatar className="h-16 w-16 border border-border">
-            <AvatarImage src={githubAvatar} alt={data.actor} />
-            <AvatarFallback className="bg-primary/10 text-primary">
-              {initials(data.actor)}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <h1 className="dec-title persona-title text-3xl font-semibold tracking-tight sm:text-4xl">
-              {data.actor}
-            </h1>
-            <p className="mt-1.5 max-w-3xl text-sm text-muted-foreground">
-              {profileNarrative}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Primary role: <span className="font-medium text-foreground">{roleSummary}</span> · Primary action: <span className="font-medium text-foreground">{topAction ? prettyAction(topAction) : "—"}</span>
-            </p>
-            <a
-              href={`https://github.com/${encodeURIComponent(data.actor)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 inline-flex text-xs text-primary hover:underline"
-            >
-              View GitHub profile
-            </a>
+    <div data-ledger className="min-h-screen bg-[var(--paper)] text-[var(--ink)] pb-12">
+      {/* ── Masthead ─────────────────────────────────────────── */}
+      <header className="masthead">
+        <div className="wrap py-7 sm:py-9">
+          <nav className="flex items-center gap-1.5 font-mono text-xs text-[var(--ink-faint)]" aria-label="Breadcrumb">
+            <Link href="/" className="transition-colors hover:text-[var(--ink)]">Home</Link>
+            <ChevronRight className="h-3 w-3" />
+            <Link href="/analytics/contributors" className="transition-colors hover:text-[var(--ink)]">Contributors</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-[var(--ink-muted)]">{data.actor}</span>
+          </nav>
+
+          <div className="mt-6 flex items-start gap-4 sm:gap-5">
+            <Avatar className="h-16 w-16 shrink-0 border border-[var(--border)] bg-[var(--surface-2)]">
+              <AvatarImage src={githubAvatar} alt={data.actor} />
+              <AvatarFallback className="bg-[var(--surface-2)] font-mono text-sm font-semibold text-[var(--ink-muted)]">
+                {initials(data.actor)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {canonicalBadge.includes("Editor") && <LedgerBadge token="editor">Editor</LedgerBadge>}
+                {canonicalBadge.includes("Reviewer") && <LedgerBadge token="reviewer">Reviewer</LedgerBadge>}
+                {canonicalBadge === "Contributor Profile" && <LedgerBadge token="standards">Contributor</LedgerBadge>}
+              </div>
+              <h1 className="t-h1 text-[var(--ink)]">{data.actor}</h1>
+              <p className="t-lead mt-3 max-w-2xl">{profileNarrative}</p>
+              <a
+                href={`https://github.com/${encodeURIComponent(data.actor)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline mt-4 h-9 px-3 text-xs text-[var(--ink)]"
+              >
+                <Github className="h-3.5 w-3.5" />
+                GitHub profile
+              </a>
+            </div>
           </div>
+
+          {/* Record strip */}
+          <dl className="mt-7 grid grid-cols-2 border-t border-[var(--border)] sm:grid-cols-4">
+            {headFacts.map((f, i) => (
+              <div key={f.k} className={cn("py-4 sm:pl-6", ruledCell(i), i % 2 === 1 && "pl-4")}>
+                <dt className="eyebrow">{f.k}</dt>
+                <dd className={cn("mt-1.5 truncate text-sm text-[var(--ink)]", f.mono && "font-mono text-xs")}>{f.v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </header>
 
-      <section className="mb-6 rounded-xl border border-border bg-card/60 p-4">
-        <div className="mb-3 text-sm font-medium text-foreground">Active Window</div>
-        <div className="flex flex-wrap items-center gap-2">
-          {([
-            ["7d", "Last 7 Days"],
-            ["30d", "Last 30 Days"],
-            ["365d", "Last Year"],
-            ["all", "All Time"],
-            ["custom", "Custom"],
-          ] as [RangePreset, string][]).map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setRangePreset(key)}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs transition-colors",
-                rangePreset === key
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border text-muted-foreground hover:bg-muted/60"
-              )}
-            >
-              {label}
-            </button>
-          ))}
-          {rangePreset === "custom" && (
-            <div className="ml-1 flex items-center gap-2">
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
-              />
-              <span className="text-xs text-muted-foreground">to</span>
-              <input
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
-              />
+      <div className="wrap space-y-10 pt-8">
+        {/* ── KPI figure strip ───────────────────────────────── */}
+        <section>
+          <dl className="grid grid-cols-2 overflow-hidden rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] sm:grid-cols-4">
+            {kpis.map((k, i) => (
+              <div key={k.label} className={cn("p-5", ruledCell(i))}>
+                <dt className="eyebrow">{k.label}</dt>
+                <dd className="t-figure mt-2 text-[var(--ink)]">
+                  <CountUp to={k.value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* ── Active window + standing ───────────────────────── */}
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div>
+            <p className="eyebrow mb-3">Active window</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {([
+                ["7d", "Last 7 days"],
+                ["30d", "Last 30 days"],
+                ["365d", "Last year"],
+                ["all", "All time"],
+                ["custom", "Custom"],
+              ] as [RangePreset, string][]).map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setRangePreset(key)}
+                  className="chip cursor-pointer"
+                  data-active={rangePreset === key ? "true" : undefined}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
-      </section>
+            {rangePreset === "custom" && (
+              <div className="mt-3 flex items-center gap-2">
+                <input
+                  type="date"
+                  value={customFrom}
+                  onChange={(e) => setCustomFrom(e.target.value)}
+                  className="rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--ink)]"
+                />
+                <span className="text-xs text-[var(--ink-faint)]">to</span>
+                <input
+                  type="date"
+                  value={customTo}
+                  onChange={(e) => setCustomTo(e.target.value)}
+                  className="rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--ink)]"
+                />
+              </div>
+            )}
+          </div>
 
-      <section className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card/60 p-4">
-          <p className="text-xs text-muted-foreground">Total Activity</p>
-          <p className="mt-1 text-2xl font-bold text-foreground">
-            {data.summary.totalActivities.toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-card/60 p-4">
-          <p className="text-xs text-muted-foreground">PRs Touched</p>
-          <p className="mt-1 text-2xl font-bold text-foreground">
-            {data.summary.prsTouched.toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-card/60 p-4">
-          <p className="text-xs text-muted-foreground">PRs Authored</p>
-          <p className="mt-1 text-2xl font-bold text-foreground">
-            {data.summary.prsAuthored.toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-card/60 p-4">
-          <p className="text-xs text-muted-foreground">EIPs Authored</p>
-          <p className="mt-1 text-2xl font-bold text-foreground">
-            {data.summary.eipsAuthored.toLocaleString()}
-          </p>
-        </div>
-      </section>
+          <div>
+            <p className="eyebrow mb-3">Standing</p>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5">
+              {standingFacts.map((f) => (
+                <div key={f.k} className="flex items-baseline justify-between gap-3 border-b border-[var(--border)] pb-2">
+                  <dt className="text-xs text-[var(--ink-muted)]">{f.k}</dt>
+                  <dd className={cn("truncate text-right text-sm text-[var(--ink)]", f.mono && "font-mono text-xs")}>{f.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
 
-      <section className="mb-6 rounded-xl border border-border bg-card/60 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Profile Summary</p>
-        <div className="mt-2 grid grid-cols-1 gap-2 text-sm md:grid-cols-2">
-          <p className="text-muted-foreground">All-time rank: <span className="font-semibold text-foreground">#{data.leaderboard.allTime.totalRank ?? "—"}</span> / {data.leaderboard.allTime.participants || "—"}</p>
-          <p className="text-muted-foreground">This month rank: <span className="font-semibold text-foreground">#{data.leaderboard.thisMonth.totalRank ?? "—"}</span> / {data.leaderboard.thisMonth.participants || "—"}</p>
-          <p className="text-muted-foreground">Peak month: <span className="font-semibold text-foreground">{data.peaks.topMonth ? `${monthLabel(data.peaks.topMonth.month)} (${data.peaks.topMonth.count})` : "—"}</span></p>
-          <p className="text-muted-foreground">Top repo: <span className="font-semibold text-foreground">{topRepo}</span></p>
-          <p className="text-muted-foreground">First seen: <span className="font-semibold text-foreground">{data.summary.firstActivity ? new Date(data.summary.firstActivity).toLocaleDateString() : "—"}</span></p>
-          <p className="text-muted-foreground">Last active: <span className="font-semibold text-foreground">{data.summary.lastActivity ? new Date(data.summary.lastActivity).toLocaleDateString() : "—"}</span></p>
-        </div>
-      </section>
+      <section>
+        <SectionHead
+          eyebrow="Activity"
+          title="Contribution over time"
+          description="Monthly actions by type. Toggle action types to focus both charts."
+        />
 
-      <section className="mb-6 space-y-4">
-        {/* Check options — pick which action types to show in both charts below */}
+        {/* Action-type filters drive both charts below */}
         {allActions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card/60 px-4 py-3">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Show</span>
+          <div className="mb-5 flex flex-wrap items-center gap-2">
             {allActions.map((a) => {
               const on = activeActions.has(a);
-              const color = actionColors[a] ?? "#22d3ee";
+              const color = colorForAction(a);
               return (
                 <button
                   key={a}
                   type="button"
                   onClick={() => toggleAction(a)}
                   aria-pressed={on}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                    on ? "border-border bg-muted/60 text-foreground" : "border-border/50 text-muted-foreground opacity-55 hover:opacity-80",
-                  )}
+                  className={cn("chip cursor-pointer", !on && "opacity-55 hover:opacity-80")}
+                  data-active={on ? "true" : undefined}
                 >
                   <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                    className="h-2.5 w-2.5 shrink-0 rounded-[1px]"
                     style={{ background: on ? color : "transparent", border: `1.5px solid ${color}` }}
                   />
                   {prettyAction(a)}
@@ -433,7 +489,7 @@ export default function PersonProfilePage() {
               <button
                 type="button"
                 onClick={() => setSelectedActions(null)}
-                className="ml-1 text-xs font-medium text-primary hover:underline"
+                className="ml-1 text-xs font-medium text-[var(--brand-strong)] hover:underline"
               >
                 Reset
               </button>
@@ -442,18 +498,18 @@ export default function PersonProfilePage() {
         )}
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <div className="rounded-xl border border-border bg-card/60 p-4">
-            <h2 className="mb-3 text-sm font-semibold text-foreground">Activity over time</h2>
-            <p className="mb-2 text-[11px] text-muted-foreground">Monthly actions by type for the selected options.</p>
+          <div className="card p-5">
+            <h3 className="t-h3 mb-1 text-[var(--ink)]">Activity over time</h3>
+            <p className="eyebrow mb-4">Monthly actions by type</p>
             <ChartContainer
-              config={Object.fromEntries(allActions.map((a) => [a, { label: prettyAction(a), color: actionColors[a] ?? "#22d3ee" }]))}
+              config={Object.fromEntries(allActions.map((a) => [a, { label: prettyAction(a), color: colorForAction(a) }]))}
               className="h-72 w-full"
             >
               <ResponsiveContainer>
                 <LineChart data={monthlyByAction} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#33415533" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
-                  <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={32} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--ink-faint)" }} tickLine={false} axisLine={{ stroke: "var(--border)" }} minTickGap={24} />
+                  <YAxis tick={{ fontSize: 11, fill: "var(--ink-faint)" }} tickLine={false} axisLine={false} width={32} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="plainline" />
                   {allActions
@@ -464,7 +520,7 @@ export default function PersonProfilePage() {
                         type="monotone"
                         dataKey={a}
                         name={prettyAction(a)}
-                        stroke={actionColors[a] ?? "#22d3ee"}
+                        stroke={colorForAction(a)}
                         strokeWidth={2}
                         dot={false}
                         isAnimationActive={false}
@@ -475,19 +531,19 @@ export default function PersonProfilePage() {
             </ChartContainer>
           </div>
 
-          <div className="rounded-xl border border-border bg-card/60 p-4">
-            <h2 className="mb-3 text-sm font-semibold text-foreground">Activity by action type</h2>
-            <p className="mb-2 text-[11px] text-muted-foreground">Totals for the selected options.</p>
-            <ChartContainer config={{ count: { label: "Count", color: "#10b981" } }} className="h-72 w-full">
+          <div className="card p-5">
+            <h3 className="t-h3 mb-1 text-[var(--ink)]">Activity by action type</h3>
+            <p className="eyebrow mb-4">Totals for the selected options</p>
+            <ChartContainer config={{ count: { label: "Count", color: "var(--brand)" } }} className="h-72 w-full">
               <ResponsiveContainer>
                 <BarChart data={filteredActionBreakdown} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#33415533" vertical={false} />
-                  <XAxis dataKey="actionType" tickFormatter={(value) => prettyAction(value)} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={32} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="actionType" tickFormatter={(value) => prettyAction(value)} tick={{ fontSize: 11, fill: "var(--ink-faint)" }} tickLine={false} axisLine={{ stroke: "var(--border)" }} />
+                  <YAxis tick={{ fontSize: 11, fill: "var(--ink-faint)" }} tickLine={false} axisLine={false} width={32} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="count" radius={[6, 6, 0, 0]} isAnimationActive={false}>
+                  <Bar dataKey="count" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                     {filteredActionBreakdown.map((entry: ActionCount) => (
-                      <Cell key={entry.actionType} fill={actionColors[entry.actionType] ?? "#22d3ee"} />
+                      <Cell key={entry.actionType} fill={colorForAction(entry.actionType)} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -497,24 +553,21 @@ export default function PersonProfilePage() {
         </div>
       </section>
 
-      <section className="mb-6 rounded-xl border border-border bg-card/60 p-4">
-        <div className="mb-4 flex items-center gap-2">
+      <section>
+        <SectionHead eyebrow="Records" title="Contributions" />
+        <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
           {([
             { key: "timeline", label: "Timeline" },
-            { key: "eips", label: `EIPs Authored (${data.authoredEips.length})` },
-            { key: "authoredPrs", label: `PRs Authored (${data.authoredPRs.length})` },
-            { key: "prs", label: `PR Activity (${data.involvedPRs.length})` },
+            { key: "eips", label: `EIPs authored (${data.authoredEips.length})` },
+            { key: "authoredPrs", label: `PRs authored (${data.authoredPRs.length})` },
+            { key: "prs", label: `PR activity (${data.involvedPRs.length})` },
             { key: "issues", label: `Issues (${data.authoredIssues.length})` },
           ] as const).map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={cn(
-                "rounded-md border px-3 py-1.5 text-xs transition-colors",
-                activeTab === tab.key
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border text-muted-foreground hover:bg-muted/60"
-              )}
+              className="chip shrink-0 cursor-pointer"
+              data-active={activeTab === tab.key ? "true" : undefined}
             >
               {tab.label}
             </button>
@@ -538,37 +591,32 @@ export default function PersonProfilePage() {
                 <Link
                   key={`${eip.repo}-${eip.eipNumber}`}
                   href={`/${repoShort}/${eip.eipNumber}`}
-                  className="block rounded-lg border border-border bg-muted/20 p-3 transition-colors hover:border-primary/40 hover:bg-muted/40"
+                  className="tile group p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">
-                        <span className="font-mono text-primary">{prefix}-{eip.eipNumber}</span>
-                        <span className="text-muted-foreground"> · </span>
+                      <p className="truncate text-sm text-[var(--ink)]">
+                        <span className="font-mono font-semibold text-[var(--brand-strong)]">{prefix}-{eip.eipNumber}</span>
+                        <span className="text-[var(--ink-faint)]"> · </span>
                         {eip.title || "Untitled"}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] text-primary">{eip.status}</span>
-                        {eip.type && eip.type !== "Unknown" && (
-                          <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground">{eip.type}</span>
-                        )}
-                        {eip.category && eip.category !== eip.type && eip.category !== "Other" && (
-                          <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">{eip.category}</span>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <LedgerBadge token={eip.status}>{eip.status}</LedgerBadge>
+                        {eip.category && eip.category !== "Other" && (
+                          <LedgerBadge token={eip.category}>{eip.category}</LedgerBadge>
                         )}
                         {eip.createdAt && (
-                          <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">
-                            {new Date(eip.createdAt).getFullYear()}
-                          </span>
+                          <span className="font-mono text-[11px] text-[var(--ink-faint)]">{new Date(eip.createdAt).getFullYear()}</span>
                         )}
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground">View →</span>
+                    <ArrowRight className="tile-arrow mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-faint)] group-hover:text-[var(--ink)]" />
                   </div>
                 </Link>
               );
             })}
             {data.authoredEips.length === 0 && (
-              <p className="text-sm text-muted-foreground">No authored EIPs, ERCs or RIPs found for this handle.</p>
+              <p className="text-sm text-[var(--ink-muted)]">No authored EIPs, ERCs or RIPs found for this handle.</p>
             )}
           </div>
         )}
@@ -578,11 +626,15 @@ export default function PersonProfilePage() {
             {(data.authoredPRs as AuthoredPR[]).map((pr) => {
               const when = pr.mergedAt ?? pr.closedAt ?? pr.updatedAt ?? pr.createdAt;
               return (
-                <div key={`${pr.repo}-${pr.prNumber}`} className="rounded-lg border border-border bg-muted/20 p-3">
+                <div key={`${pr.repo}-${pr.prNumber}`} className="card-quiet p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">#{pr.prNumber} · {pr.title || "Untitled PR"}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="truncate text-sm text-[var(--ink)]">
+                        <span className="font-mono font-semibold text-[var(--brand-strong)]">#{pr.prNumber}</span>
+                        <span className="text-[var(--ink-faint)]"> · </span>
+                        {pr.title || "Untitled PR"}
+                      </p>
+                      <p className="mt-1 font-mono text-[11px] text-[var(--ink-faint)]">
                         {pr.repo ?? "Unknown"}
                         {pr.mergedAt
                           ? ` · Merged ${new Date(pr.mergedAt).toLocaleDateString()}`
@@ -590,15 +642,15 @@ export default function PersonProfilePage() {
                             ? ` · ${new Date(when).toLocaleDateString()}`
                             : ""}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">
                           {pr.mergedAt ? "merged" : pr.state || "unknown"}
                         </span>
                         {pr.governanceState && (
-                          <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] text-primary">{pr.governanceState}</span>
+                          <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--brand-strong)]">{pr.governanceState}</span>
                         )}
                         {pr.labels.slice(0, 3).map((label) => (
-                          <span key={label} className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">{label}</span>
+                          <span key={label} className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-faint)]">{label}</span>
                         ))}
                       </div>
                     </div>
@@ -606,7 +658,7 @@ export default function PersonProfilePage() {
                       href={`https://github.com/${pr.repo ?? "ethereum/EIPs"}/pull/${pr.prNumber}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted/60"
+                      className="btn btn-outline h-8 shrink-0 px-2.5 text-[11px] text-[var(--ink-muted)]"
                     >
                       Open
                     </a>
@@ -615,7 +667,7 @@ export default function PersonProfilePage() {
               );
             })}
             {data.authoredPRs.length === 0 && (
-              <p className="text-sm text-muted-foreground">No PRs authored by this handle.</p>
+              <p className="text-sm text-[var(--ink-muted)]">No PRs authored by this handle.</p>
             )}
           </div>
         )}
@@ -623,23 +675,27 @@ export default function PersonProfilePage() {
         {activeTab === "prs" && (
           <div className="space-y-3">
             {data.involvedPRs.map((pr: InvolvedPR) => (
-              <div key={`${pr.repo}-${pr.prNumber}`} className="rounded-lg border border-border bg-muted/20 p-3">
+              <div key={`${pr.repo}-${pr.prNumber}`} className="card-quiet p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-foreground">#{pr.prNumber} · {pr.title || "Untitled PR"}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {pr.repo ?? "Unknown"} · Last touched by contributor: {new Date(pr.lastOccurredAt).toLocaleDateString()}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-[var(--ink)]">
+                      <span className="font-mono font-semibold text-[var(--brand-strong)]">#{pr.prNumber}</span>
+                      <span className="text-[var(--ink-faint)]"> · </span>
+                      {pr.title || "Untitled PR"}
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground">{pr.state || "unknown"}</span>
+                    <p className="mt-1 font-mono text-[11px] text-[var(--ink-faint)]">
+                      {pr.repo ?? "Unknown"} · Last touched {new Date(pr.lastOccurredAt).toLocaleDateString()}
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">{pr.state || "unknown"}</span>
                       {pr.governanceState && (
-                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] text-primary">{pr.governanceState}</span>
+                        <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--brand-strong)]">{pr.governanceState}</span>
                       )}
-                      <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] text-primary">
+                      <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--brand-strong)]">
                         {pr.totalActions} actions
                       </span>
                       {pr.actionsBreakdown.slice(0, 3).map((action) => (
-                        <span key={action} className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">
+                        <span key={action} className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-faint)]">
                           {action.replace(":", " · ")}
                         </span>
                       ))}
@@ -649,7 +705,7 @@ export default function PersonProfilePage() {
                     href={`https://github.com/${pr.repo ?? "ethereum/EIPs"}/pull/${pr.prNumber}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted/60"
+                    className="btn btn-outline h-8 shrink-0 px-2.5 text-[11px] text-[var(--ink-muted)]"
                   >
                     Open
                   </a>
@@ -657,7 +713,7 @@ export default function PersonProfilePage() {
               </div>
             ))}
             {data.involvedPRs.length === 0 && (
-              <p className="text-sm text-muted-foreground">No PR activity records found in selected window.</p>
+              <p className="text-sm text-[var(--ink-muted)]">No PR activity records found in selected window.</p>
             )}
           </div>
         )}
@@ -665,17 +721,21 @@ export default function PersonProfilePage() {
         {activeTab === "issues" && (
           <div className="space-y-3">
             {data.authoredIssues.map((issue: AuthoredIssue) => (
-              <div key={`${issue.repo}-${issue.issueNumber}`} className="rounded-lg border border-border bg-muted/20 p-3">
+              <div key={`${issue.repo}-${issue.issueNumber}`} className="card-quiet p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-foreground">#{issue.issueNumber} · {issue.title || "Untitled Issue"}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {issue.repo ?? "Unknown"} · {issue.updatedAt ? new Date(issue.updatedAt).toLocaleDateString() : "—"}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-[var(--ink)]">
+                      <span className="font-mono font-semibold text-[var(--brand-strong)]">#{issue.issueNumber}</span>
+                      <span className="text-[var(--ink-faint)]"> · </span>
+                      {issue.title || "Untitled Issue"}
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[10px] text-muted-foreground">{issue.state || "unknown"}</span>
+                    <p className="mt-1 font-mono text-[11px] text-[var(--ink-faint)]">
+                      {issue.repo ?? "Unknown"} · {issue.updatedAt ? new Date(issue.updatedAt).toLocaleDateString() : "n/a"}
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">{issue.state || "unknown"}</span>
                       {issue.labels.slice(0, 3).map((label) => (
-                        <span key={label} className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">{label}</span>
+                        <span key={label} className="inline-flex rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-faint)]">{label}</span>
                       ))}
                     </div>
                   </div>
@@ -683,7 +743,7 @@ export default function PersonProfilePage() {
                     href={`https://github.com/${issue.repo ?? "ethereum/EIPs"}/issues/${issue.issueNumber}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted/60"
+                    className="btn btn-outline h-8 shrink-0 px-2.5 text-[11px] text-[var(--ink-muted)]"
                   >
                     Open
                   </a>
@@ -691,21 +751,21 @@ export default function PersonProfilePage() {
               </div>
             ))}
             {data.authoredIssues.length === 0 && (
-              <p className="text-sm text-muted-foreground">No authored issue records found.</p>
+              <p className="text-sm text-[var(--ink-muted)]">No authored issue records found.</p>
             )}
           </div>
         )}
       </section>
 
-      <div className="mb-6">
+      <section>
         <RepositoryBreakdownSection
           actor={data.actor}
           activities={data.activityDetails as ActivityDetail[]}
         />
-      </div>
+      </section>
 
-      <details className="rounded-xl border border-border bg-card/60 p-4">
-        <summary className="cursor-pointer text-sm font-medium text-foreground">Daily activity pattern</summary>
+      <details className="card p-5">
+        <summary className="cursor-pointer text-sm font-medium text-[var(--ink)]">Daily activity pattern</summary>
         <div className="mt-4">
           {dailyActivityQuery.isLoading ? (
             <div className="flex items-center justify-center py-8">
@@ -714,12 +774,13 @@ export default function PersonProfilePage() {
           ) : dailyActivityQuery.data && dailyActivityQuery.data.length > 0 ? (
             <ContributorHeatmap data={dailyActivityQuery.data} />
           ) : (
-            <div className="rounded-lg border border-dashed border-border bg-muted/20 py-8 text-center">
-              <p className="text-sm text-muted-foreground">No activity data available for the selected range</p>
+            <div className="rounded-[var(--l-radius)] border border-dashed border-[var(--border)] bg-[var(--surface-2)] py-8 text-center">
+              <p className="text-sm text-[var(--ink-muted)]">No activity data available for the selected range</p>
             </div>
           )}
         </div>
       </details>
+      </div>
     </div>
   );
 }

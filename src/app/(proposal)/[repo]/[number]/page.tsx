@@ -19,8 +19,6 @@ import {
   Users,
   ListTree,
   ChevronRight,
-  ChevronDown,
-  ChevronUp,
   FileText,
   ArrowUpRight,
   Video,
@@ -59,6 +57,7 @@ interface ProposalData {
   repo: string;
   number: number;
   title: string;
+  description?: string | null;
   authors: string[];
   created: string | null;
   type: string | null;
@@ -303,16 +302,6 @@ const STATUS_MEANING: Record<string, string> = {
   withdrawn: "Withdrawn by the authors and no longer pursued.",
 };
 
-function splitSpec(content: string): { head: string; rest: string } {
-  const abs = content.match(/##\s*Abstract/i);
-  if (!abs || abs.index == null) return { head: content, rest: "" };
-  const afterAbs = content.slice(abs.index + abs[0].length);
-  const nextRel = afterAbs.search(/\n#{1,2}\s/);
-  if (nextRel === -1) return { head: content, rest: "" };
-  const splitAt = abs.index + abs[0].length + nextRel;
-  return { head: content.slice(0, splitAt).trim(), rest: content.slice(splitAt).trim() };
-}
-
 function formatShortDate(value: string | null | undefined): string {
   if (!value) return "–";
   const d = new Date(value);
@@ -329,38 +318,28 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
+function getGitHubHandle(name: string): string | undefined {
+  if (!name || !name.trim()) return undefined;
+  const parenMatch = name.match(/\(@([\w-]+)\)/i);
+  if (parenMatch) return parenMatch[1];
+  const urlMatch = name.match(/github\.com\/([\w-]+)/i);
+  if (urlMatch) return urlMatch[1];
+  const emailMatch = name.match(/([\w-]+)@users\.noreply\.github\.com/i);
+  if (emailMatch) return emailMatch[1];
+  return undefined;
+}
+
 // Helper to get GitHub avatar URL
 function getGitHubAvatar(name: string): string | undefined {
-  if (!name || !name.trim()) return undefined;
-  
-  // Pattern 1: Extract from parentheses like "Name (@username)"
-  const parenMatch = name.match(/\(@([\w-]+)\)/i);
-  if (parenMatch) {
-    return `https://github.com/${parenMatch[1]}.png`;
-  }
-  
-  // Pattern 2: Extract from URL like "github.com/username"
-  const urlMatch = name.match(/github\.com\/([\w-]+)/i);
-  if (urlMatch) {
-    return `https://github.com/${urlMatch[1]}.png`;
-  }
-  
-  // Pattern 3: Extract from email domain (if it's a GitHub email)
-  const emailMatch = name.match(/([\w-]+)@users\.noreply\.github\.com/i);
-  if (emailMatch) {
-    return `https://github.com/${emailMatch[1]}.png`;
-  }
-  
-  // Pattern 4: If name looks like a GitHub username (no spaces, alphanumeric + hyphens)
-  const cleanName = name.trim();
-  if (/^[\w-]+$/.test(cleanName) && cleanName.length > 0 && cleanName.length < 40) {
-    // Could be a username, but don't assume - return undefined to use fallback
-    // This prevents false positives
-    return undefined;
-  }
-  
-  // If we can't determine, return undefined to show fallback
-  return undefined;
+  const handle = getGitHubHandle(name);
+  return handle ? `https://github.com/${handle}.png` : undefined;
+}
+
+function getAuthorHref(author: string): string {
+  const handle = getGitHubHandle(author);
+  if (handle) return `/user/${encodeURIComponent(handle)}`;
+  const cleanName = author.replace(/<[^>]*>/g, '').replace(/\(@[\w-]+\)/g, '').trim();
+  return `/search?q=${encodeURIComponent(cleanName || author.trim())}`;
 }
 
 export default function ProposalDetailPage() {
@@ -389,7 +368,6 @@ export default function ProposalDetailPage() {
   const [markdownCopied, setMarkdownCopied] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showFullSpecification, setShowFullSpecification] = useState(false);
   const [requiredBy, setRequiredBy] = useState<DepNode[]>([]);
   const [editorialPRs, setEditorialPRs] = useState<EditorialPRItem[]>([]);
   const [meetings, setMeetings] = useState<Array<{ title: string; date: string | null; url: string; snippet: string | null; mentionedBy: string | null }>>([]);
@@ -448,6 +426,7 @@ export default function ProposalDetailPage() {
     })[0] ?? null;
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setLoading(true);
@@ -466,14 +445,38 @@ export default function ProposalDetailPage() {
           client.proposals.getProposalExtras({ number }).catch(() => ({ requiredBy: [], editorialPRs: [], meetings: [] })),
         ]);
 
+        if (cancelled) return;
+
         setProposal(proposalData);
         setStatusEvents(statusData);
         setStageEvents(stageData);
         setGovernanceState(governanceData);
-        setCuration(curationData?.[0] ?? null);
+        const initialCuration = curationData?.[0] ?? null;
+        setCuration(initialCuration);
         setRequiredBy(extrasData?.requiredBy ?? []);
         setEditorialPRs(extrasData?.editorialPRs ?? []);
         setMeetings(extrasData?.meetings ?? []);
+
+        // Lazily generate & persist layman summary + enterprise impact in the background
+        // if this proposal doesn't have them yet (e.g., brand-new proposals).
+        if (!initialCuration?.layman_summary || !initialCuration?.enterprise_impact) {
+          fetch('/api/curations/ensure', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              number: Number(number),
+              repo: normalizedRepo,
+              title: proposalData.title,
+            }),
+          })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+              if (!cancelled && data?.curation) {
+                setCuration(data.curation);
+              }
+            })
+            .catch(() => {});
+        }
         const historical = getHistoricalIncludedUpgrades(number);
         const mergedBySlug = new Map<string, UpgradeInclusion>();
         upgradesData.forEach((entry) => mergedBySlug.set(entry.slug || entry.name.toLowerCase(), entry));
@@ -504,13 +507,18 @@ export default function ProposalDetailPage() {
           setError('Proposal not found');
         }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     if (number && normalizedRepo) {
       fetchData();
     }
+    return () => {
+      cancelled = true;
+    };
   }, [number, normalizedRepo, proposalRepo]);
 
   // Fetch markdown content lazily via getContent (includes discussions_to, requires from frontmatter)
@@ -639,7 +647,6 @@ export default function ProposalDetailPage() {
         : `https://eips.ethereum.org/EIPS/eip-${proposal.number}`;
   const discussionUrl = proposal.discussions_to || discussionsTo || null;
   const statusMeaning = proposal.status ? STATUS_MEANING[proposal.status.toLowerCase()] : null;
-  const { head: specHead, rest: specRest } = markdownContent ? splitSpec(markdownContent) : { head: '', rest: '' };
   const hasPlainCuration = Boolean(
     curation && (curation.layman_summary || (curation.benefits?.length ?? 0) > 0 || (curation.tradeoffs?.length ?? 0) > 0)
   );
@@ -733,8 +740,8 @@ export default function ProposalDetailPage() {
                 <span className="text-[var(--brand-strong)]">{proposalId}:</span> {proposal.title}
               </h1>
 
-              {curation?.layman_summary && (
-                <p className="t-lead mt-4 max-w-2xl text-[var(--ink-muted)]">{curation.layman_summary}</p>
+              {proposal.description && (
+                <p className="t-lead mt-4 max-w-2xl text-[var(--ink-muted)]">{proposal.description}</p>
               )}
 
               <div className="mt-7 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
@@ -746,7 +753,11 @@ export default function ProposalDetailPage() {
                         {proposal.authors.map((author, index) => (
                           <Tooltip key={index}>
                             <TooltipTrigger asChild>
-                              <div className="cursor-default">
+                              <Link
+                                href={getAuthorHref(author)}
+                                aria-label={`View ${author}`}
+                                className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+                              >
                                 <Avatar className="h-7 w-7 border border-[var(--border)] bg-[var(--surface-2)] transition-colors hover:border-[var(--ink)]">
                                   <AvatarImage
                                     src={getGitHubAvatar(author) || undefined}
@@ -759,7 +770,7 @@ export default function ProposalDetailPage() {
                                     {getInitials(author)}
                                   </AvatarFallback>
                                 </Avatar>
-                              </div>
+                              </Link>
                             </TooltipTrigger>
                             <TooltipContent>
                               <p className="text-xs">{author}</p>
@@ -1464,49 +1475,12 @@ export default function ProposalDetailPage() {
                   </a>
                 </div>
               ) : markdownContent ? (
-                <div>
-                  <MarkdownRenderer
-                    content={specHead || markdownContent}
-                    skipPreamble={true}
-                    stripDuplicateHeaders={true}
-                    collapsibleSections={false}
-                  />
-                  {specRest && (
-                    <div className="mt-6">
-                      {showFullSpecification ? (
-                        <div className="border-t border-[var(--border)] pt-6">
-                          <MarkdownRenderer
-                            content={specRest}
-                            skipPreamble={false}
-                            stripDuplicateHeaders={true}
-                            collapsibleSections={false}
-                          />
-                          <div className="mt-6 flex justify-center border-t border-[var(--border)] pt-4">
-                            <button
-                              type="button"
-                              onClick={() => setShowFullSpecification(false)}
-                              className="btn btn-outline cursor-pointer h-9 px-4 text-xs"
-                            >
-                              <ChevronUp className="h-4 w-4" />
-                              Collapse specification
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex justify-center border-t border-[var(--border)] pt-6">
-                          <button
-                            type="button"
-                            onClick={() => setShowFullSpecification(true)}
-                            className="btn btn-outline cursor-pointer h-9 px-5 text-xs font-medium"
-                          >
-                            <ChevronDown className="h-4 w-4" />
-                            Read full specification
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <MarkdownRenderer
+                  content={markdownContent}
+                  skipPreamble={true}
+                  stripDuplicateHeaders={true}
+                  collapsibleSections={false}
+                />
               ) : null}
             </section>
           </div>
@@ -1533,7 +1507,7 @@ export default function ProposalDetailPage() {
 
           {/* ── Rail: on this page ──────────────────────────────── */}
           <aside className="hidden lg:block">
-            <div className="sticky top-[calc(var(--header-h,3.75rem)+2rem)]">
+            <div className="sticky top-8">
               <p className="eyebrow">On this page</p>
               <OnThisPage items={activeRailItems} />
             </div>

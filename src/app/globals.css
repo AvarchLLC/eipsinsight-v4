@@ -120,6 +120,14 @@ html.persona-theme-transition *::after {
   --chart-6: oklch(0.55 0.2 300);
   --chart-7: oklch(0.6 0.2 25);
   --chart-8: oklch(0.55 0.02 260);
+  /* Muted editorial activity palette (light). Medium-dark, low chroma so it
+     reads clearly on the pale --surface without going neon. */
+  --act-reviewed: oklch(0.52 0.11 162);
+  --act-commented: oklch(0.52 0.10 250);
+  --act-issue: oklch(0.54 0.08 215);
+  --act-committed: oklch(0.52 0.11 300);
+  --act-opened: oklch(0.57 0.10 75);
+  --act-status: oklch(0.55 0.11 35);
   --sidebar: oklch(0.99 0.002 250);
   --sidebar-foreground: oklch(0.2 0.02 260);
   --sidebar-primary: var(--persona-primary);
@@ -179,6 +187,14 @@ html.persona-theme-transition *::after {
   --chart-6: oklch(0.62 0.25 300);
   --chart-7: oklch(0.65 0.24 25);
   --chart-8: oklch(0.7 0.03 260);
+  /* Muted editorial activity palette (dark). Lighter so it lifts off the dark
+     --surface, but held at low chroma so it stays calm, not neon. */
+  --act-reviewed: oklch(0.76 0.12 162);
+  --act-commented: oklch(0.72 0.11 250);
+  --act-issue: oklch(0.75 0.09 215);
+  --act-committed: oklch(0.73 0.12 300);
+  --act-opened: oklch(0.78 0.11 75);
+  --act-status: oklch(0.72 0.12 35);
   --page-bg: oklch(0.155 0.004 165);
   --card-bg: oklch(0.19 0.005 165);
   --card-border: oklch(0.275 0.007 165);

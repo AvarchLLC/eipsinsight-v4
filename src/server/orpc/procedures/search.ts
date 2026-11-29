@@ -1146,6 +1146,33 @@ const searchTerm = `%${input.query}%`;
         }
       }
 
+      // Handles resolved from an EXACT name/substring match — these are
+      // high-confidence and should outrank fuzzy-only candidates in the final
+      // ranking (so a high-activity fuzzy false-positive can't jump the queue).
+      const exactHandleList = Array.from(extractedHandles);
+
+      // Fuzzy (pg_trgm) name → handle resolution: typo-tolerant match of the
+      // real-name portion of each comma-separated author chunk, extracting its
+      // @handle (e.g. "tim beko" → timbeiko, "vitalic" → vbuterin). Threshold is
+      // conservative; downstream activity filtering drops any stray matches.
+      if (qTrim.length >= 3) {
+        const fuzzyHandleRows = await prisma.$queryRawUnsafe<Array<{ handle: string }>>(`
+          SELECT handle FROM (
+            SELECT (regexp_match(chunk, '@([a-zA-Z0-9_-]+)'))[1] AS handle,
+                   MAX(word_similarity($1, chunk)) AS sim
+            FROM eips, regexp_split_to_table(COALESCE(eips.author, ''), ',') AS chunk
+            WHERE eips.author IS NOT NULL
+            GROUP BY 1
+          ) t
+          WHERE handle IS NOT NULL AND sim >= 0.42
+          ORDER BY sim DESC
+          LIMIT 15;
+        `, qTrim);
+        for (const row of fuzzyHandleRows) {
+          if (row.handle) extractedHandles.add(row.handle);
+        }
+      }
+
       // Include canonical editors if query asks for "editor"
       if (isEditorQuery) {
         for (const ed of CANONICAL_EIP_EDITORS) {
@@ -1172,11 +1199,11 @@ const searchTerm = `%${input.query}%`;
         last_activity: Date | null;
       }>>(`
         WITH candidate_actors AS (
-          SELECT DISTINCT author AS actor FROM pull_requests WHERE author IS NOT NULL AND author != '' AND author ILIKE $1
+          SELECT DISTINCT author AS actor FROM pull_requests WHERE author IS NOT NULL AND author != '' AND (author ILIKE $1 OR word_similarity($6, author) > 0.45)
           UNION
-          SELECT DISTINCT author AS actor FROM issues WHERE author IS NOT NULL AND author != '' AND author ILIKE $1
+          SELECT DISTINCT author AS actor FROM issues WHERE author IS NOT NULL AND author != '' AND (author ILIKE $1 OR word_similarity($6, author) > 0.45)
           UNION
-          SELECT DISTINCT actor FROM contributor_activity WHERE actor IS NOT NULL AND actor != '' AND actor ILIKE $1
+          SELECT DISTINCT actor FROM contributor_activity WHERE actor IS NOT NULL AND actor != '' AND (actor ILIKE $1 OR word_similarity($6, actor) > 0.45)
           UNION
           SELECT DISTINCT actor FROM contributor_scores WHERE actor IS NOT NULL AND actor != '' AND actor ILIKE $1
           UNION
@@ -1236,14 +1263,18 @@ const searchTerm = `%${input.query}%`;
            OR COALESCE(pc.pr_count, 0) > 0 
            OR COALESCE(ic.issue_count, 0) > 0 
            OR COALESCE(act.review_count, 0) > 0
-        ORDER BY (
-          COALESCE(ec.eip_count, 0) * 3 +
-          COALESCE(pc.pr_count, 0) +
-          COALESCE(ic.issue_count, 0) +
-          COALESCE(act.review_count, 0) * 2
-        ) DESC, va.actor ASC
+        ORDER BY
+          -- relevance tier: exact handle/name match first, then fuzzy candidates
+          (va.actor ILIKE $1 OR va.actor = ANY($7::text[])) DESC,
+          (
+            COALESCE(ec.eip_count, 0) * 3 +
+            COALESCE(pc.pr_count, 0) +
+            COALESCE(ic.issue_count, 0) +
+            COALESCE(act.review_count, 0) * 2
+          ) DESC,
+          va.actor ASC
         LIMIT $2
-      `, searchTerm, input.limit, handleList, isEditorQuery, isReviewerQuery);
+      `, searchTerm, input.limit, handleList, isEditorQuery, isReviewerQuery, qTrim, exactHandleList);
 
       const canonicalEditorsLower = new Set(CANONICAL_EIP_EDITORS.map(e => e.toLowerCase()));
       const canonicalReviewersLower = new Set(CANONICAL_EIP_REVIEWERS.map(r => r.toLowerCase()));
