@@ -94,13 +94,15 @@ type AuthoredPR = {
 
 type RangePreset = "7d" | "30d" | "365d" | "all" | "custom";
 
+// Muted, editorial categorical palette (no neon) that sits calmly against the
+// Ledger paper/ink surfaces in both light and dark themes.
 const actionColors: Record<string, string> = {
-  reviewed: "#22c55e",
-  commented: "#60a5fa",
-  issue_comment: "#38bdf8",
-  committed: "#a78bfa",
-  opened: "#f59e0b",
-  status_change: "#ef4444",
+  reviewed: "#4b8f72",       // muted emerald
+  commented: "#5f7fa8",      // muted slate-blue
+  issue_comment: "#6f93a6",  // muted steel
+  committed: "#7e72a0",      // muted violet
+  opened: "#b58a4e",         // muted ochre
+  status_change: "#b07169",  // muted terracotta
 };
 
 function prettyAction(action: string) {
