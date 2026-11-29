@@ -289,7 +289,7 @@ export default function PersonProfilePage() {
 
   if (profileQuery.isLoading) {
     return (
-      <div className="flex min-h-[420px] items-center justify-center">
+      <div data-ledger className="flex min-h-[420px] items-center justify-center bg-[var(--paper)]">
         <InlineBrandLoader size="md" label="Loading profile..." />
       </div>
     );
@@ -297,7 +297,7 @@ export default function PersonProfilePage() {
 
   if (profileQuery.isError || !data) {
     return (
-      <div className="wrap py-12">
+      <div data-ledger className="wrap min-h-screen bg-[var(--paper)] py-12 text-[var(--ink)]">
         <div className="card p-6">
           <p className="eyebrow mb-2 text-[var(--brand-strong)]">Error</p>
           <h1 className="t-h2 text-[var(--ink)]">Failed to load contributor profile</h1>
@@ -335,7 +335,7 @@ export default function PersonProfilePage() {
     );
 
   return (
-    <div className="pb-12">
+    <div data-ledger className="min-h-screen bg-[var(--paper)] text-[var(--ink)] pb-12">
       {/* ── Masthead ─────────────────────────────────────────── */}
       <header className="masthead">
         <div className="wrap py-7 sm:py-9">
