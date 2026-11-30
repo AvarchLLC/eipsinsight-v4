@@ -16,7 +16,15 @@ export const CANONICAL_EIP_REVIEWERS = [
   "jtraglia",
 ] as const;
 
-export const ASSOCIATE_EIP_EDITORS = [] as const;
+// Associate EIP Editors (defined by EIP-5069): execute the EIP process
+// (review proposals, approve PRs, move EIPs through their lifecycle) with
+// editorial discretion but do NOT participate in governance, so they are not
+// listed as EIP editors in EIP-1. Tracked here as a distinct role.
+export const ASSOCIATE_EIP_EDITORS = [
+  "abcoathup",
+] as const;
+
+export const CANONICAL_ASSOCIATE_EDITOR_LOWER = ASSOCIATE_EIP_EDITORS.map((a) => a.toLowerCase());
 
 export const EXCLUDED_EDITOR_HANDLES = [
   "abcoathup",

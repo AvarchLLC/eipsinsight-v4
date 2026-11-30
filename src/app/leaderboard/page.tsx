@@ -28,8 +28,21 @@ import { InlineBrandLoader } from '@/components/inline-brand-loader';
 import { toast } from 'sonner';
 
 type DatePreset = 'this_year' | '30d' | '90d' | 'all' | 'custom';
-type RoleFilter = 'ALL' | 'EDITOR' | 'REVIEWER' | 'CONTRIBUTOR';
+type RoleFilter = 'ALL' | 'EDITOR' | 'ASSOCIATE_EDITOR' | 'REVIEWER' | 'CONTRIBUTOR';
+
+// Human label + Ledger badge token for a role value returned by the server.
+function roleDisplay(role: string): { label: string; token: string } {
+  switch (role) {
+    case 'EDITOR': return { label: 'Editor', token: 'editor' };
+    case 'ASSOCIATE_EDITOR': return { label: 'Associate Editor', token: 'associate-editor' };
+    case 'REVIEWER': return { label: 'Reviewer', token: 'reviewer' };
+    case 'CONTRIBUTOR': return { label: 'Contributor', token: 'standards' };
+    default: return { label: role, token: 'standards' };
+  }
+}
 type RepoFilter = 'all' | 'eips' | 'ercs' | 'rips';
+type TrendSeries = { actor: string; role: string; total: number; data: number[] };
+type TrendData = { months: string[]; series: TrendSeries[] };
 type SortBy = 'score' | 'actions' | 'reviews' | 'merged' | 'created' | 'comments' | 'prs_touched' | 'recent';
 type SortDir = 'asc' | 'desc';
 
@@ -77,6 +90,7 @@ const PRESET_OPTIONS: Array<{ value: DatePreset; label: string }> = [
 const ROLE_OPTIONS: Array<{ value: RoleFilter; label: string }> = [
   { value: 'ALL', label: 'All Roles' },
   { value: 'EDITOR', label: 'Editors' },
+  { value: 'ASSOCIATE_EDITOR', label: 'Associate Editors' },
   { value: 'REVIEWER', label: 'Reviewers' },
   { value: 'CONTRIBUTOR', label: 'Contributors' },
 ];
@@ -188,6 +202,9 @@ function LeaderboardContent() {
   });
   const [loading, setLoading] = useState<boolean>(true);
 
+  const [trend, setTrend] = useState<TrendData>({ months: [], series: [] });
+  const [trendLoading, setTrendLoading] = useState<boolean>(true);
+
   const [selectedActor, setSelectedActor] = useState<string | null>(null);
   const [breakdownRows, setBreakdownRows] = useState<ActorBreakdownRow[]>([]);
   const [breakdownLoading, setBreakdownLoading] = useState<boolean>(false);
@@ -258,6 +275,27 @@ function LeaderboardContent() {
     };
   }, [role, repo, from, to, sortBy, sortDir, debouncedSearch]);
 
+  // Fetch monthly contribution trend (independent of role/sort filters)
+  useEffect(() => {
+    let cancelled = false;
+    setTrendLoading(true);
+    client.explore
+      .getContributionTrend({ repo, from, to, limit: 10 })
+      .then((res) => {
+        if (!cancelled) setTrend(res as TrendData);
+      })
+      .catch((err) => {
+        console.error('Failed to load contribution trend:', err);
+        if (!cancelled) setTrend({ months: [], series: [] });
+      })
+      .finally(() => {
+        if (!cancelled) setTrendLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repo, from, to]);
+
   // Fetch actor breakdown when clicked
   useEffect(() => {
     if (!selectedActor) {
@@ -313,72 +351,64 @@ function LeaderboardContent() {
     }, 60);
   }, []);
 
-  const topChartOption = useMemo(() => {
-    const top10 = items.slice(0, 10).reverse();
-    const metricValue = (item: LeaderboardItem) => {
-      switch (sortBy) {
-        case 'actions':
-          return item.totalActions;
-        case 'reviews':
-          return item.prsReviewed;
-        case 'merged':
-          return item.prsMerged;
-        case 'created':
-          return item.prsCreated;
-        case 'comments':
-          return item.comments;
-        case 'prs_touched':
-          return item.prsTouched;
-        default:
-          return item.totalScore;
-      }
+  const trendChartOption = useMemo(() => {
+    const fmt = (m: string) => {
+      const [y, mo] = m.split('-');
+      return new Date(Number(y), Number(mo) - 1, 1).toLocaleDateString('en-US', {
+        month: 'short',
+        year: '2-digit',
+      });
     };
-
-    const colorForRole = (r: string) => {
-      if (r === 'EDITOR') return '#10b981';
-      if (r === 'REVIEWER') return '#0ea5e9';
-      return '#64748b';
-    };
-
+    // 10-colour categorical palette (one per top contributor).
+    const palette = [
+      '#10b981', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444',
+      '#14b8a6', '#ec4899', '#84cc16', '#f97316', '#6366f1',
+    ];
+    const roleTag = (r: string) =>
+      r === 'EDITOR' ? ' · Editor'
+      : r === 'ASSOCIATE_EDITOR' ? ' · Assoc. Editor'
+      : r === 'REVIEWER' ? ' · Reviewer'
+      : '';
+    const months = trend.months.map(fmt);
+    const names = trend.series.map((s) => `@${s.actor}${roleTag(s.role)}`);
     return {
       backgroundColor: 'transparent',
-      tooltip: chartTooltip({ trigger: 'axis', axisPointer: { type: 'shadow' } }),
-      grid: { top: 12, left: 118, right: 36, bottom: 20 },
+      tooltip: chartTooltip({ trigger: 'axis' }),
+      legend: {
+        type: 'scroll',
+        data: names,
+        textStyle: { color: 'var(--ink-muted)', fontSize: 11 },
+        top: 0,
+        icon: 'roundRect',
+        itemWidth: 10,
+        itemHeight: 10,
+      },
+      grid: { top: 44, left: 46, right: 20, bottom: 28 },
       xAxis: {
+        type: 'category',
+        data: months,
+        boundaryGap: false,
+        axisLabel: { color: 'var(--ink-faint)', fontSize: 11 },
+        axisLine: { lineStyle: { color: 'var(--border)' } },
+        axisTick: { show: false },
+      },
+      yAxis: {
         type: 'value',
         axisLabel: { color: 'var(--ink-faint)', fontSize: 11 },
         splitLine: { lineStyle: { color: 'var(--border)', type: 'dashed' } },
       },
-      yAxis: {
-        type: 'category',
-        data: top10.map((i) => `@${i.actor}`),
-        axisLabel: { color: 'var(--ink)', fontSize: 11, fontWeight: 600 },
-        axisLine: { show: false },
-        axisTick: { show: false },
-      },
-      series: [
-        {
-          name: SORT_LABELS[sortBy === 'recent' ? 'score' : sortBy],
-          type: 'bar',
-          data: top10.map((i) => ({
-            value: metricValue(i),
-            itemStyle: {
-              color: colorForRole(i.role),
-              borderRadius: [0, 4, 4, 0],
-            },
-          })),
-          barWidth: 16,
-          label: {
-            show: true,
-            position: 'right',
-            color: 'var(--ink)',
-            fontSize: 11,
-            fontWeight: 600,
-          },
-        },
-      ],
+      series: trend.series.map((s, i) => ({
+        name: names[i],
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        lineStyle: { width: 1.75, color: palette[i % palette.length] },
+        itemStyle: { color: palette[i % palette.length] },
+        emphasis: { focus: 'series' },
+        data: s.data,
+      })),
     };
-  }, [items, sortBy]);
+  }, [trend]);
 
   const exportCSV = () => {
     if (!items.length) return toast.error('No contributors to export');
@@ -729,8 +759,8 @@ function LeaderboardContent() {
                           </div>
                         </td>
                         <td className="px-4 py-2.5">
-                          <LedgerBadge token={item.role} className="text-[10px]">
-                            {item.role}
+                          <LedgerBadge token={roleDisplay(item.role).token} className="text-[10px]">
+                            {roleDisplay(item.role).label}
                           </LedgerBadge>
                         </td>
                         <td
@@ -843,8 +873,8 @@ function LeaderboardContent() {
                         </td>
                         <td className="px-4 py-2.5 font-mono text-[var(--ink-muted)]">{row.repoName}</td>
                         <td className="px-4 py-2.5">
-                          <LedgerBadge token={row.role} className="text-[10px]">
-                            {row.role}
+                          <LedgerBadge token={roleDisplay(row.role).token} className="text-[10px]">
+                            {roleDisplay(row.role).label}
                           </LedgerBadge>
                         </td>
                         <td className="px-4 py-2.5 font-mono text-[var(--ink)]">{row.actionType}</td>
@@ -886,23 +916,34 @@ function LeaderboardContent() {
           </section>
         )}
 
-        {/* Top 10 Visual Chart below the table */}
-        {items.length > 0 && (
-          <section>
-            <SectionHead
-              index={selectedActor ? '02' : '01'}
-              eyebrow={`TOP 10 BY ${SORT_LABELS[sortBy].toUpperCase()}`}
-              title="Leading Contributors"
-            />
-            <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-              <div className="relative h-[300px] w-full">
-                <ReactECharts option={topChartOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
-                <ChartWatermark />
+        {/* Monthly contribution trend below the table */}
+        <section>
+          <SectionHead
+            index={selectedActor ? '02' : '01'}
+            eyebrow="MONTHLY ACTIVITY"
+            title="Contribution Trend"
+            description="Monthly activity of the top 10 contributors (editors, reviewers and contributors) for the selected window and repository."
+          />
+          <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+            {trendLoading ? (
+              <div className="flex h-[320px] items-center justify-center">
+                <InlineBrandLoader label="Loading trend..." />
               </div>
-              <ChartFooter />
-            </div>
-          </section>
-        )}
+            ) : trend.series.length === 0 ? (
+              <div className="flex h-[320px] items-center justify-center text-sm text-[var(--ink-muted)]">
+                No activity in the selected window.
+              </div>
+            ) : (
+              <>
+                <div className="relative h-[320px] w-full">
+                  <ReactECharts option={trendChartOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+                  <ChartWatermark />
+                </div>
+                <ChartFooter />
+              </>
+            )}
+          </div>
+        </section>
       </main>
     </div>
   );

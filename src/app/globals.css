@@ -886,6 +886,7 @@ html, body, #__next {
 [data-token="informational"] { --token: var(--c-informational); --token-bg: #475569; --token-fg: #ffffff; }
 [data-token="standards"] { --token: var(--c-standards); --token-bg: #475569; --token-fg: #ffffff; }
 [data-token="editor"] { --token: var(--c-editor); --token-bg: #047857; --token-fg: #ffffff; }
+[data-token="associate-editor"] { --token-bg: #0f766e; --token-fg: #ffffff; }
 [data-token="reviewer"] { --token: var(--c-reviewer); --token-bg: #0e7490; --token-fg: #ffffff; }
 
 /* ── Ledger Badge Primitive (docs/DESIGN.md §5) ── */

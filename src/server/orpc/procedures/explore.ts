@@ -2,6 +2,7 @@ import { optionalAuthProcedure, publicProcedure, checkAPIToken } from './types'
 import {
   CANONICAL_EIP_EDITOR_LOWER,
   CANONICAL_EIP_REVIEWER_LOWER,
+  CANONICAL_ASSOCIATE_EDITOR_LOWER,
   OFFICIAL_EDITORS_BY_CATEGORY,
 } from '@/data/eip-contributor-roles'
 import { prisma } from '@/lib/prisma'
@@ -429,11 +430,27 @@ function repoKeyToGithubRepo(repoKey: 'eips' | 'ercs' | 'rips') {
 
 const CANONICAL_EDITOR_SET = new Set(CANONICAL_EIP_EDITOR_LOWER);
 const CANONICAL_REVIEWER_SET = new Set(CANONICAL_EIP_REVIEWER_LOWER);
+const CANONICAL_ASSOCIATE_EDITOR_SET = new Set(CANONICAL_ASSOCIATE_EDITOR_LOWER);
 
 function resolveCanonicalRole(actor: string | null | undefined): 'EDITOR' | 'REVIEWER' | 'CONTRIBUTOR' {
   const key = String(actor ?? '').trim().toLowerCase();
   if (!key) return 'CONTRIBUTOR';
   if (CANONICAL_EDITOR_SET.has(key)) return 'EDITOR';
+  if (CANONICAL_REVIEWER_SET.has(key)) return 'REVIEWER';
+  return 'CONTRIBUTOR';
+}
+
+// Finer-grained role for display surfaces (leaderboard, profiles). Associate
+// EIP Editors (EIP-5069) are a distinct role between editor and reviewer.
+// Kept separate from resolveCanonicalRole so the 3-bucket analytics
+// aggregations (which seed maps for EDITOR/REVIEWER/CONTRIBUTOR) are unaffected.
+function resolveDisplayRole(
+  actor: string | null | undefined,
+): 'EDITOR' | 'ASSOCIATE_EDITOR' | 'REVIEWER' | 'CONTRIBUTOR' {
+  const key = String(actor ?? '').trim().toLowerCase();
+  if (!key) return 'CONTRIBUTOR';
+  if (CANONICAL_EDITOR_SET.has(key)) return 'EDITOR';
+  if (CANONICAL_ASSOCIATE_EDITOR_SET.has(key)) return 'ASSOCIATE_EDITOR';
   if (CANONICAL_REVIEWER_SET.has(key)) return 'REVIEWER';
   return 'CONTRIBUTOR';
 }
@@ -1790,7 +1807,7 @@ export const exploreProcedures = {
 
   getLeaderboard: optionalAuthProcedure
     .input(z.object({
-      role: z.enum(['ALL', 'EDITOR', 'REVIEWER', 'CONTRIBUTOR']).default('ALL'),
+      role: z.enum(['ALL', 'EDITOR', 'ASSOCIATE_EDITOR', 'REVIEWER', 'CONTRIBUTOR']).default('ALL'),
       repo: z.enum(['all', 'eips', 'ercs', 'rips']).default('all'),
       from: z.string().optional(),
       to: z.string().optional(),
@@ -1843,7 +1860,7 @@ export const exploreProcedures = {
 
       const mapped = rows
         .map((entry) => {
-          const canonicalRole = resolveCanonicalRole(entry.actor);
+          const canonicalRole = resolveDisplayRole(entry.actor);
           const totalActions = Number(entry.total_actions);
           const prsTouched = Number(entry.prs_touched);
           const prsReviewed = Number(entry.reviews);
@@ -1919,6 +1936,84 @@ export const exploreProcedures = {
       }));
 
       return { items, summary };
+    }),
+
+  // Monthly contribution trend as per-actor series for the top-N contributors
+  // (editors, reviewers, contributors) in the window. Respects the same repo /
+  // date filters as getLeaderboard. Returns aligned months + one series per actor.
+  getContributionTrend: optionalAuthProcedure
+    .input(z.object({
+      repo: z.enum(['all', 'eips', 'ercs', 'rips']).default('all'),
+      from: z.string().optional(),
+      to: z.string().optional(),
+      limit: z.number().min(1).max(15).default(10),
+    }))
+    .handler(async ({ input }) => {
+      const repoFilter = input.repo === 'all' ? null : input.repo;
+      const fromDate = input.from ? new Date(`${input.from}T00:00:00.000Z`) : null;
+      const toDate = input.to ? new Date(`${input.to}T23:59:59.999Z`) : null;
+
+      const rows = await prisma.$queryRaw<Array<{
+        month: string;
+        actor: string;
+        n: bigint;
+        actor_total: bigint;
+      }>>`
+        WITH filtered AS (
+          SELECT ca.actor, ca.occurred_at
+          FROM contributor_activity ca
+          LEFT JOIN repositories r ON r.id = ca.repository_id
+          WHERE (${fromDate}::timestamp IS NULL OR ca.occurred_at >= ${fromDate})
+            AND (${toDate}::timestamp IS NULL OR ca.occurred_at <= ${toDate})
+            AND (${repoFilter}::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = ${repoFilter})
+            AND ca.occurred_at IS NOT NULL
+            AND ca.actor NOT LIKE '%[bot]%'
+            AND LOWER(ca.actor) NOT LIKE '%bot'
+            AND ca.actor NOT IN ('dependabot', 'github-actions', 'codecov', 'renovate', 'eth-bot', 'ethereum-bot')
+        ),
+        top_actors AS (
+          SELECT actor, COUNT(*) AS actor_total
+          FROM filtered
+          GROUP BY actor
+          ORDER BY COUNT(*) DESC
+          LIMIT ${input.limit}
+        )
+        SELECT
+          TO_CHAR(date_trunc('month', f.occurred_at), 'YYYY-MM') AS month,
+          f.actor,
+          COUNT(*) AS n,
+          t.actor_total
+        FROM filtered f
+        JOIN top_actors t ON t.actor = f.actor
+        GROUP BY date_trunc('month', f.occurred_at), f.actor, t.actor_total
+        ORDER BY date_trunc('month', f.occurred_at)
+      `;
+
+      // Aligned month axis
+      const months = Array.from(new Set(rows.map((r) => r.month))).sort();
+      const monthIdx = new Map(months.map((m, i) => [m, i]));
+
+      // Per-actor series, ordered by total activity desc
+      const byActor = new Map<string, { total: number; data: number[] }>();
+      for (const r of rows) {
+        let s = byActor.get(r.actor);
+        if (!s) {
+          s = { total: Number(r.actor_total), data: new Array(months.length).fill(0) };
+          byActor.set(r.actor, s);
+        }
+        s.data[monthIdx.get(r.month)!] = Number(r.n);
+      }
+
+      const series = Array.from(byActor.entries())
+        .map(([actor, s]) => ({
+          actor,
+          role: resolveDisplayRole(actor),
+          total: s.total,
+          data: s.data,
+        }))
+        .sort((a, b) => b.total - a.total);
+
+      return { months, series };
     }),
 
   getTopActorsByRole: optionalAuthProcedure

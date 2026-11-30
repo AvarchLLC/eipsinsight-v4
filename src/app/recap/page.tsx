@@ -27,6 +27,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { Area, AreaChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
 import { client } from '@/lib/orpc';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +37,7 @@ import { callSeriesShort } from '@/data/call-series';
 import { isExcludedEditor } from '@/data/eip-contributor-roles';
 
 type WeeklyData = Awaited<ReturnType<typeof client.dashboard.getWeeklyRecap>>;
+type PulseData = Awaited<ReturnType<typeof client.dashboard.getEditorialPulse>>;
 
 type RecapFilter = 'all' | 'new_proposals' | 'status_changes' | 'merged_prs' | 'editor_activity' | 'calls_devnets' | 'last_call';
 type RepoFilter = 'all' | 'eip' | 'erc' | 'rip';
@@ -98,9 +100,16 @@ function extractTldrSummary(tldr: unknown): string {
   return '';
 }
 
+function monthShort(ym: string): string {
+  const [y, m] = ym.split('-');
+  if (!y || !m) return ym;
+  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+}
+
 export default function DedicatedRecapPage() {
   const [days, setDays] = useState<number>(7);
   const [data, setData] = useState<WeeklyData | null>(null);
+  const [pulse, setPulse] = useState<PulseData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<RecapFilter>('all');
   const [repoFilter, setRepoFilter] = useState<RepoFilter>('all');
@@ -110,8 +119,12 @@ export default function DedicatedRecapPage() {
   const fetchRecap = async (daysRange: number) => {
     setLoading(true);
     try {
-      const res = await client.dashboard.getWeeklyRecap({ days: daysRange });
+      const [res, pulseRes] = await Promise.all([
+        client.dashboard.getWeeklyRecap({ days: daysRange }),
+        client.dashboard.getEditorialPulse({ days: daysRange }),
+      ]);
       setData(res);
+      setPulse(pulseRes);
     } catch (err) {
       console.error('Failed to load public weekly recap:', err);
       toast.error('Failed to load recap data.');
@@ -631,6 +644,109 @@ export default function DedicatedRecapPage() {
           <p className="text-[11px] text-muted-foreground mt-0.5">In last {days} days</p>
         </div>
       </div>
+
+      {/* ── Ethereum EIP Pulse: editorial scorecard ──────────────── */}
+      {pulse && (
+        <div className="mb-8 rounded-xl border border-border/80 bg-card/60 p-5 shadow-xs">
+          <div className="mb-4 flex items-center gap-2">
+            <Activity className="h-4 w-4 text-primary" />
+            <h2 className="text-base font-bold text-foreground">Ethereum EIP Pulse</h2>
+            <span className="text-xs text-muted-foreground">Weekly editorial scorecard · last {days} days</span>
+          </div>
+
+          {/* Scorecard: 6 tiles */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {([
+              { label: 'PRs opened', value: pulse.scorecard.prsOpened },
+              { label: 'PRs merged', value: pulse.scorecard.prsMerged },
+              { label: 'PRs closed', value: pulse.scorecard.prsClosed },
+              { label: 'Awaiting editor', value: pulse.scorecard.awaitingEditor },
+              { label: 'Awaiting author', value: pulse.scorecard.awaitingAuthor },
+              { label: 'Status transitions', value: pulse.scorecard.statusTransitions },
+            ]).map((t) => (
+              <div key={t.label} className="rounded-lg border border-border/60 bg-background/60 p-4">
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t.label}</p>
+                <p className="mt-1 text-2xl font-bold text-foreground">{t.value.toLocaleString()}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {/* Review backlog trend (12 months) */}
+            <div className="rounded-lg border border-border/60 bg-background/60 p-4">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Review backlog trend</p>
+              <p className="mb-3 text-[11px] text-muted-foreground">Open PRs at each month end, last 12 months</p>
+              <div className="h-44 w-full">
+                <ResponsiveContainer>
+                  <AreaChart data={pulse.backlog.map((b) => ({ ...b, label: monthShort(b.month) }))} margin={{ top: 4, right: 8, left: -14, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="backlogFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#6366f1" stopOpacity={0.35} />
+                        <stop offset="100%" stopColor="#6366f1" stopOpacity={0.03} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} minTickGap={16} />
+                    <YAxis tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} width={34} />
+                    <RTooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--popover)', color: 'var(--popover-foreground)' }} />
+                    <Area type="monotone" dataKey="open" name="Open PRs" stroke="#6366f1" strokeWidth={2} fill="url(#backlogFill)" isAnimationActive={false} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Pending review age buckets */}
+            <div className="rounded-lg border border-border/60 bg-background/60 p-4">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pending review</p>
+              <p className="mb-3 text-[11px] text-muted-foreground">Open PRs by time spent waiting</p>
+              <div className="grid grid-cols-2 gap-3">
+                {pulse.pendingBuckets.map((b) => (
+                  <div key={b.label} className="rounded-md border border-border/60 bg-card/60 px-3 py-2.5">
+                    <p className="text-[11px] text-muted-foreground">{b.label}</p>
+                    <p className="mt-0.5 text-xl font-bold text-foreground">{b.count.toLocaleString()}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Fun facts */}
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="rounded-lg border border-border/60 bg-background/60 p-4">
+              <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Flame className="h-3.5 w-3.5 text-orange-500" /> Most discussed this week
+              </p>
+              <ul className="space-y-2">
+                {pulse.funFacts.mostDiscussed.length === 0 && (
+                  <li className="text-xs text-muted-foreground">No active discussions in this window.</li>
+                )}
+                {pulse.funFacts.mostDiscussed.map((p) => (
+                  <li key={`d-${p.repo}-${p.prNumber}`} className="flex items-center justify-between gap-2 text-sm">
+                    <Link href={`/pr/${p.repo}/${p.prNumber}`} className="min-w-0 truncate text-foreground hover:text-primary hover:underline">
+                      <span className="font-mono text-xs text-muted-foreground">#{p.prNumber}</span> {p.title}
+                    </Link>
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground">{p.comments} 💬</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-background/60 p-4">
+              <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <User className="h-3.5 w-3.5 text-primary" /> Most unique contributors
+              </p>
+              <ul className="space-y-2">
+                {pulse.funFacts.mostContributors.map((p) => (
+                  <li key={`c-${p.repo}-${p.prNumber}`} className="flex items-center justify-between gap-2 text-sm">
+                    <Link href={`/pr/${p.repo}/${p.prNumber}`} className="min-w-0 truncate text-foreground hover:text-primary hover:underline">
+                      <span className="font-mono text-xs text-muted-foreground">#{p.prNumber}</span> {p.title}
+                    </Link>
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground">{p.participants} 👥</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Interactive Controls Bar */}
       <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-card/60 p-4">
