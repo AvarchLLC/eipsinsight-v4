@@ -717,4 +717,133 @@ export const dashboardProcedures = {
         })),
       };
     }),
+
+  /**
+   * Editorial Pulse: the weekly scorecard Pooja asked for plus supporting
+   * breakdowns, in one round trip.
+   *  - scorecard: window counts (PRs opened/merged/closed, status transitions)
+   *    and current awaiting-editor / awaiting-author counts
+   *  - pendingBuckets: open PRs grouped by how long they have been waiting
+   *  - backlog: open-PR backlog at the end of each of the last 12 months
+   *  - funFacts: most-discussed PRs this window + PRs with the most unique
+   *    technical contributors
+   */
+  getEditorialPulse: os
+    .$context<Ctx>()
+    .input(z.object({
+      days: z.number().int().min(1).max(90).optional().default(7),
+    }))
+    .handler(async ({ input }) => {
+      const daysAgo = new Date();
+      daysAgo.setDate(daysAgo.getDate() - (input?.days ?? 7));
+
+      const [scorecardRows, awaitingRows, bucketRows, backlogRows, discussedRows, contributorRows] = await Promise.all([
+        prisma.$queryRaw<Array<{ prs_opened: bigint; prs_merged: bigint; prs_closed: bigint; status_transitions: bigint }>>`
+          SELECT
+            (SELECT COUNT(*) FROM pull_requests WHERE created_at >= ${daysAgo}) AS prs_opened,
+            (SELECT COUNT(*) FROM pull_requests WHERE merged_at >= ${daysAgo}) AS prs_merged,
+            (SELECT COUNT(*) FROM pull_requests WHERE closed_at >= ${daysAgo} AND merged_at IS NULL) AS prs_closed,
+            (SELECT COUNT(*) FROM eip_status_events WHERE changed_at >= ${daysAgo}) AS status_transitions
+        `,
+        prisma.$queryRaw<Array<{ awaiting_editor: bigint; awaiting_author: bigint }>>`
+          SELECT
+            COUNT(*) FILTER (WHERE current_state = 'WAITING_ON_EDITOR') AS awaiting_editor,
+            COUNT(*) FILTER (WHERE current_state = 'WAITING_ON_AUTHOR') AS awaiting_author
+          FROM pr_governance_state
+        `,
+        prisma.$queryRaw<Array<{ d7: bigint; d14: bigint; d30: bigint; d90: bigint }>>`
+          SELECT
+            COUNT(*) FILTER (WHERE age >= 7  AND age < 14) AS d7,
+            COUNT(*) FILTER (WHERE age >= 14 AND age < 30) AS d14,
+            COUNT(*) FILTER (WHERE age >= 30 AND age < 90) AS d30,
+            COUNT(*) FILTER (WHERE age >= 90) AS d90
+          FROM (
+            SELECT EXTRACT(EPOCH FROM (now() - waiting_since)) / 86400 AS age
+            FROM pr_governance_state
+            WHERE current_state NOT IN ('MERGED', 'CLOSED') AND waiting_since IS NOT NULL
+          ) t
+        `,
+        prisma.$queryRaw<Array<{ month: string; open: bigint }>>`
+          WITH months AS (
+            SELECT
+              date_trunc('month', now()) - (interval '1 month' * g) + interval '1 month' - interval '1 second' AS month_end,
+              to_char(date_trunc('month', now()) - interval '1 month' * g, 'YYYY-MM') AS ym
+            FROM generate_series(0, 11) g
+          )
+          SELECT m.ym AS month,
+            (SELECT COUNT(*) FROM pull_requests p
+              WHERE p.created_at <= m.month_end
+                AND (p.merged_at IS NULL OR p.merged_at > m.month_end)
+                AND (p.closed_at IS NULL OR p.closed_at > m.month_end)) AS open
+          FROM months m
+          ORDER BY m.ym
+        `,
+        prisma.$queryRaw<Array<{ pr_number: number; title: string | null; comments: number | null; repo: string | null }>>`
+          SELECT p.pr_number, p.title, p.num_comments AS comments, r.name AS repo
+          FROM pull_requests p
+          LEFT JOIN repositories r ON r.id = p.repository_id
+          WHERE p.updated_at >= ${daysAgo} AND COALESCE(p.num_comments, 0) > 0
+          ORDER BY p.num_comments DESC NULLS LAST
+          LIMIT 5
+        `,
+        prisma.$queryRaw<Array<{ pr_number: number; title: string | null; participants: bigint; repo: string | null }>>`
+          SELECT ca.pr_number,
+                 MAX(pr.title) AS title,
+                 COUNT(DISTINCT ca.actor) AS participants,
+                 MAX(r.name) AS repo
+          FROM contributor_activity ca
+          JOIN pull_requests pr ON pr.pr_number = ca.pr_number AND pr.repository_id = ca.repository_id
+          LEFT JOIN repositories r ON r.id = ca.repository_id
+          WHERE ca.pr_number IS NOT NULL
+            AND ca.actor NOT LIKE '%[bot]%'
+            AND LOWER(ca.actor) NOT LIKE '%bot'
+          GROUP BY ca.pr_number, ca.repository_id
+          ORDER BY COUNT(DISTINCT ca.actor) DESC
+          LIMIT 5
+        `,
+      ]);
+
+      const sc = scorecardRows[0];
+      const aw = awaitingRows[0];
+      const bk = bucketRows[0];
+      const shortRepo = (name: string | null) => {
+        const n = (name || '').toLowerCase();
+        if (n.includes('erc')) return 'ercs';
+        if (n.includes('rip')) return 'rips';
+        return 'eips';
+      };
+
+      return {
+        days: input?.days ?? 7,
+        scorecard: {
+          prsOpened: Number(sc?.prs_opened ?? 0),
+          prsMerged: Number(sc?.prs_merged ?? 0),
+          prsClosed: Number(sc?.prs_closed ?? 0),
+          statusTransitions: Number(sc?.status_transitions ?? 0),
+          awaitingEditor: Number(aw?.awaiting_editor ?? 0),
+          awaitingAuthor: Number(aw?.awaiting_author ?? 0),
+        },
+        pendingBuckets: [
+          { label: '7–13d', count: Number(bk?.d7 ?? 0) },
+          { label: '14–29d', count: Number(bk?.d14 ?? 0) },
+          { label: '30–89d', count: Number(bk?.d30 ?? 0) },
+          { label: '90+ d', count: Number(bk?.d90 ?? 0) },
+        ],
+        backlog: backlogRows.map((r) => ({ month: r.month, open: Number(r.open) })),
+        funFacts: {
+          mostDiscussed: discussedRows.map((r) => ({
+            prNumber: r.pr_number,
+            title: r.title || `PR #${r.pr_number}`,
+            comments: Number(r.comments ?? 0),
+            repo: shortRepo(r.repo),
+          })),
+          mostContributors: contributorRows.map((r) => ({
+            prNumber: r.pr_number,
+            title: r.title || `PR #${r.pr_number}`,
+            participants: Number(r.participants ?? 0),
+            repo: shortRepo(r.repo),
+          })),
+        },
+      };
+    }),
 }
