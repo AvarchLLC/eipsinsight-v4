@@ -1938,6 +1938,69 @@ export const exploreProcedures = {
       return { items, summary };
     }),
 
+  // Monthly contribution-activity trend for the leaderboard, split by action
+  // type. Respects the same repo / date-window filters as getLeaderboard.
+  getContributionTrend: optionalAuthProcedure
+    .input(z.object({
+      repo: z.enum(['all', 'eips', 'ercs', 'rips']).default('all'),
+      from: z.string().optional(),
+      to: z.string().optional(),
+    }))
+    .handler(async ({ input }) => {
+      const repoFilter = input.repo === 'all' ? null : input.repo;
+      const fromDate = input.from ? new Date(`${input.from}T00:00:00.000Z`) : null;
+      const toDate = input.to ? new Date(`${input.to}T23:59:59.999Z`) : null;
+
+      const rows = await prisma.$queryRaw<Array<{
+        month: string;
+        reviews: bigint;
+        merged: bigint;
+        created: bigint;
+        comments: bigint;
+        total: bigint;
+      }>>`
+        WITH filtered AS (
+          SELECT ca.action_type, ca.occurred_at
+          FROM contributor_activity ca
+          LEFT JOIN repositories r ON r.id = ca.repository_id
+          WHERE (${fromDate}::timestamp IS NULL OR ca.occurred_at >= ${fromDate})
+            AND (${toDate}::timestamp IS NULL OR ca.occurred_at <= ${toDate})
+            AND (${repoFilter}::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = ${repoFilter})
+            AND ca.occurred_at IS NOT NULL
+            AND ca.actor NOT LIKE '%[bot]%'
+            AND LOWER(ca.actor) NOT LIKE '%bot'
+            AND ca.actor NOT IN ('dependabot', 'github-actions', 'codecov', 'renovate', 'eth-bot', 'ethereum-bot')
+        )
+        SELECT
+          TO_CHAR(date_trunc('month', occurred_at), 'YYYY-MM') AS month,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) = 'reviewed') AS reviews,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) = 'merged') AS merged,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) = 'opened') AS created,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) IN ('commented', 'issue_comment')) AS comments,
+          COUNT(*) AS total
+        FROM filtered
+        GROUP BY date_trunc('month', occurred_at)
+        ORDER BY date_trunc('month', occurred_at)
+      `;
+
+      return rows.map((r) => {
+        const reviews = Number(r.reviews);
+        const merged = Number(r.merged);
+        const created = Number(r.created);
+        const comments = Number(r.comments);
+        const total = Number(r.total);
+        return {
+          month: r.month,
+          reviews,
+          merged,
+          created,
+          comments,
+          other: Math.max(0, total - reviews - merged - created - comments),
+          total,
+        };
+      });
+    }),
+
   getTopActorsByRole: optionalAuthProcedure
     .input(z.object({
       role: z.enum(['EDITOR', 'REVIEWER', 'CONTRIBUTOR']),
