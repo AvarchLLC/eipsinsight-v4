@@ -28,7 +28,18 @@ import { InlineBrandLoader } from '@/components/inline-brand-loader';
 import { toast } from 'sonner';
 
 type DatePreset = 'this_year' | '30d' | '90d' | 'all' | 'custom';
-type RoleFilter = 'ALL' | 'EDITOR' | 'REVIEWER' | 'CONTRIBUTOR';
+type RoleFilter = 'ALL' | 'EDITOR' | 'ASSOCIATE_EDITOR' | 'REVIEWER' | 'CONTRIBUTOR';
+
+// Human label + Ledger badge token for a role value returned by the server.
+function roleDisplay(role: string): { label: string; token: string } {
+  switch (role) {
+    case 'EDITOR': return { label: 'Editor', token: 'editor' };
+    case 'ASSOCIATE_EDITOR': return { label: 'Associate Editor', token: 'associate-editor' };
+    case 'REVIEWER': return { label: 'Reviewer', token: 'reviewer' };
+    case 'CONTRIBUTOR': return { label: 'Contributor', token: 'standards' };
+    default: return { label: role, token: 'standards' };
+  }
+}
 type RepoFilter = 'all' | 'eips' | 'ercs' | 'rips';
 type SortBy = 'score' | 'actions' | 'reviews' | 'merged' | 'created' | 'comments' | 'prs_touched' | 'recent';
 type SortDir = 'asc' | 'desc';
@@ -77,6 +88,7 @@ const PRESET_OPTIONS: Array<{ value: DatePreset; label: string }> = [
 const ROLE_OPTIONS: Array<{ value: RoleFilter; label: string }> = [
   { value: 'ALL', label: 'All Roles' },
   { value: 'EDITOR', label: 'Editors' },
+  { value: 'ASSOCIATE_EDITOR', label: 'Associate Editors' },
   { value: 'REVIEWER', label: 'Reviewers' },
   { value: 'CONTRIBUTOR', label: 'Contributors' },
 ];
@@ -336,6 +348,7 @@ function LeaderboardContent() {
 
     const colorForRole = (r: string) => {
       if (r === 'EDITOR') return '#10b981';
+      if (r === 'ASSOCIATE_EDITOR') return '#14b8a6';
       if (r === 'REVIEWER') return '#0ea5e9';
       return '#64748b';
     };
@@ -729,8 +742,8 @@ function LeaderboardContent() {
                           </div>
                         </td>
                         <td className="px-4 py-2.5">
-                          <LedgerBadge token={item.role} className="text-[10px]">
-                            {item.role}
+                          <LedgerBadge token={roleDisplay(item.role).token} className="text-[10px]">
+                            {roleDisplay(item.role).label}
                           </LedgerBadge>
                         </td>
                         <td
@@ -843,8 +856,8 @@ function LeaderboardContent() {
                         </td>
                         <td className="px-4 py-2.5 font-mono text-[var(--ink-muted)]">{row.repoName}</td>
                         <td className="px-4 py-2.5">
-                          <LedgerBadge token={row.role} className="text-[10px]">
-                            {row.role}
+                          <LedgerBadge token={roleDisplay(row.role).token} className="text-[10px]">
+                            {roleDisplay(row.role).label}
                           </LedgerBadge>
                         </td>
                         <td className="px-4 py-2.5 font-mono text-[var(--ink)]">{row.actionType}</td>

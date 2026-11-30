@@ -19,6 +19,7 @@ export type LedgerToken =
   | "informational"
   | "standards"
   | "editor"
+  | "associate-editor"
   | "reviewer";
 
 export function normalizeToken(token: string | null | undefined): LedgerToken {
@@ -41,6 +42,7 @@ export function normalizeToken(token: string | null | undefined): LedgerToken {
   if (s === "informational") return "informational";
   if (s === "standards" || s === "standardstrack") return "standards";
   if (s === "editor") return "editor";
+  if (s === "associateeditor" || s === "associate") return "associate-editor";
   if (s === "reviewer") return "reviewer";
   return "standards";
 }

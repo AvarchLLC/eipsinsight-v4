@@ -2,6 +2,7 @@ import { optionalAuthProcedure, publicProcedure, checkAPIToken } from './types'
 import {
   CANONICAL_EIP_EDITOR_LOWER,
   CANONICAL_EIP_REVIEWER_LOWER,
+  CANONICAL_ASSOCIATE_EDITOR_LOWER,
   OFFICIAL_EDITORS_BY_CATEGORY,
 } from '@/data/eip-contributor-roles'
 import { prisma } from '@/lib/prisma'
@@ -429,11 +430,27 @@ function repoKeyToGithubRepo(repoKey: 'eips' | 'ercs' | 'rips') {
 
 const CANONICAL_EDITOR_SET = new Set(CANONICAL_EIP_EDITOR_LOWER);
 const CANONICAL_REVIEWER_SET = new Set(CANONICAL_EIP_REVIEWER_LOWER);
+const CANONICAL_ASSOCIATE_EDITOR_SET = new Set(CANONICAL_ASSOCIATE_EDITOR_LOWER);
 
 function resolveCanonicalRole(actor: string | null | undefined): 'EDITOR' | 'REVIEWER' | 'CONTRIBUTOR' {
   const key = String(actor ?? '').trim().toLowerCase();
   if (!key) return 'CONTRIBUTOR';
   if (CANONICAL_EDITOR_SET.has(key)) return 'EDITOR';
+  if (CANONICAL_REVIEWER_SET.has(key)) return 'REVIEWER';
+  return 'CONTRIBUTOR';
+}
+
+// Finer-grained role for display surfaces (leaderboard, profiles). Associate
+// EIP Editors (EIP-5069) are a distinct role between editor and reviewer.
+// Kept separate from resolveCanonicalRole so the 3-bucket analytics
+// aggregations (which seed maps for EDITOR/REVIEWER/CONTRIBUTOR) are unaffected.
+function resolveDisplayRole(
+  actor: string | null | undefined,
+): 'EDITOR' | 'ASSOCIATE_EDITOR' | 'REVIEWER' | 'CONTRIBUTOR' {
+  const key = String(actor ?? '').trim().toLowerCase();
+  if (!key) return 'CONTRIBUTOR';
+  if (CANONICAL_EDITOR_SET.has(key)) return 'EDITOR';
+  if (CANONICAL_ASSOCIATE_EDITOR_SET.has(key)) return 'ASSOCIATE_EDITOR';
   if (CANONICAL_REVIEWER_SET.has(key)) return 'REVIEWER';
   return 'CONTRIBUTOR';
 }
@@ -1790,7 +1807,7 @@ export const exploreProcedures = {
 
   getLeaderboard: optionalAuthProcedure
     .input(z.object({
-      role: z.enum(['ALL', 'EDITOR', 'REVIEWER', 'CONTRIBUTOR']).default('ALL'),
+      role: z.enum(['ALL', 'EDITOR', 'ASSOCIATE_EDITOR', 'REVIEWER', 'CONTRIBUTOR']).default('ALL'),
       repo: z.enum(['all', 'eips', 'ercs', 'rips']).default('all'),
       from: z.string().optional(),
       to: z.string().optional(),
@@ -1843,7 +1860,7 @@ export const exploreProcedures = {
 
       const mapped = rows
         .map((entry) => {
-          const canonicalRole = resolveCanonicalRole(entry.actor);
+          const canonicalRole = resolveDisplayRole(entry.actor);
           const totalActions = Number(entry.total_actions);
           const prsTouched = Number(entry.prs_touched);
           const prsReviewed = Number(entry.reviews);

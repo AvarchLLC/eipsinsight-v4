@@ -18,7 +18,7 @@ import { InlineBrandLoader } from "@/components/inline-brand-loader";
 import { SectionHead } from "@/components/ledger/section-head";
 import { LedgerBadge } from "@/components/ledger/badge";
 import { CountUp } from "@/components/ledger/count-up";
-import { CANONICAL_EIP_EDITORS, CANONICAL_EIP_REVIEWERS } from "@/data/eip-contributor-roles";
+import { CANONICAL_EIP_EDITORS, CANONICAL_EIP_REVIEWERS, ASSOCIATE_EIP_EDITORS } from "@/data/eip-contributor-roles";
 import {
   ChartContainer,
   ChartTooltip,
@@ -273,19 +273,32 @@ export default function PersonProfilePage() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—";
   }, [data?.activityDetails]);
 
-  const roleSummary = data ? deriveRoleSummary(data) : "Contributor";
+  const roleSummary = (() => {
+    const key = actorParam.toLowerCase();
+    if (CANONICAL_EIP_EDITORS.some((e) => e.toLowerCase() === key)) return "Editor";
+    if (ASSOCIATE_EIP_EDITORS.some((a) => a.toLowerCase() === key)) return "Associate Editor";
+    if (CANONICAL_EIP_REVIEWERS.some((r) => r.toLowerCase() === key)) return "Reviewer";
+    return data ? deriveRoleSummary(data) : "Contributor";
+  })();
   const profileNarrative = data
     ? `${roleSummary} with strongest ${topAction ? prettyAction(topAction).toLowerCase() : "activity"} contribution in ${rangeLabel.toLowerCase()}, mainly across ${topRepo}.`
     : "";
-  const canonicalBadge = useMemo(() => {
+  const roleFlags = useMemo(() => {
     const key = actorParam.toLowerCase();
-    const isEditor = CANONICAL_EIP_EDITORS.some((e) => e.toLowerCase() === key);
-    const isReviewer = CANONICAL_EIP_REVIEWERS.some((r) => r.toLowerCase() === key);
+    return {
+      isEditor: CANONICAL_EIP_EDITORS.some((e) => e.toLowerCase() === key),
+      isAssociateEditor: ASSOCIATE_EIP_EDITORS.some((a) => a.toLowerCase() === key),
+      isReviewer: CANONICAL_EIP_REVIEWERS.some((r) => r.toLowerCase() === key),
+    };
+  }, [actorParam]);
+  const canonicalBadge = useMemo(() => {
+    const { isEditor, isAssociateEditor, isReviewer } = roleFlags;
     if (isEditor && isReviewer) return "Editor & Reviewer Profile";
     if (isEditor) return "Editor Profile";
+    if (isAssociateEditor) return "Associate Editor Profile";
     if (isReviewer) return "Reviewer Profile";
     return "Contributor Profile";
-  }, [actorParam]);
+  }, [roleFlags]);
 
   if (profileQuery.isLoading) {
     return (
@@ -356,9 +369,12 @@ export default function PersonProfilePage() {
             </Avatar>
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                {canonicalBadge.includes("Editor") && <LedgerBadge token="editor">Editor</LedgerBadge>}
-                {canonicalBadge.includes("Reviewer") && <LedgerBadge token="reviewer">Reviewer</LedgerBadge>}
-                {canonicalBadge === "Contributor Profile" && <LedgerBadge token="standards">Contributor</LedgerBadge>}
+                {roleFlags.isEditor && <LedgerBadge token="editor">Editor</LedgerBadge>}
+                {roleFlags.isAssociateEditor && <LedgerBadge token="associate-editor">Associate Editor</LedgerBadge>}
+                {roleFlags.isReviewer && <LedgerBadge token="reviewer">Reviewer</LedgerBadge>}
+                {!roleFlags.isEditor && !roleFlags.isAssociateEditor && !roleFlags.isReviewer && (
+                  <LedgerBadge token="standards">Contributor</LedgerBadge>
+                )}
               </div>
               <h1 className="t-h1 text-[var(--ink)]">{data.actor}</h1>
               <p className="t-lead mt-3 max-w-2xl">{profileNarrative}</p>
