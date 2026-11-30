@@ -41,15 +41,8 @@ function roleDisplay(role: string): { label: string; token: string } {
   }
 }
 type RepoFilter = 'all' | 'eips' | 'ercs' | 'rips';
-type TrendPoint = {
-  month: string;
-  reviews: number;
-  merged: number;
-  created: number;
-  comments: number;
-  other: number;
-  total: number;
-};
+type TrendSeries = { actor: string; role: string; total: number; data: number[] };
+type TrendData = { months: string[]; series: TrendSeries[] };
 type SortBy = 'score' | 'actions' | 'reviews' | 'merged' | 'created' | 'comments' | 'prs_touched' | 'recent';
 type SortDir = 'asc' | 'desc';
 
@@ -209,7 +202,7 @@ function LeaderboardContent() {
   });
   const [loading, setLoading] = useState<boolean>(true);
 
-  const [trend, setTrend] = useState<TrendPoint[]>([]);
+  const [trend, setTrend] = useState<TrendData>({ months: [], series: [] });
   const [trendLoading, setTrendLoading] = useState<boolean>(true);
 
   const [selectedActor, setSelectedActor] = useState<string | null>(null);
@@ -287,13 +280,13 @@ function LeaderboardContent() {
     let cancelled = false;
     setTrendLoading(true);
     client.explore
-      .getContributionTrend({ repo, from, to })
+      .getContributionTrend({ repo, from, to, limit: 10 })
       .then((res) => {
-        if (!cancelled) setTrend(res as TrendPoint[]);
+        if (!cancelled) setTrend(res as TrendData);
       })
       .catch((err) => {
         console.error('Failed to load contribution trend:', err);
-        if (!cancelled) setTrend([]);
+        if (!cancelled) setTrend({ months: [], series: [] });
       })
       .finally(() => {
         if (!cancelled) setTrendLoading(false);
@@ -366,26 +359,31 @@ function LeaderboardContent() {
         year: '2-digit',
       });
     };
-    const months = trend.map((t) => fmt(t.month));
-    const series = [
-      { key: 'reviews', name: 'Reviews', color: '#0ea5e9' },
-      { key: 'merged', name: 'Merged', color: '#10b981' },
-      { key: 'created', name: 'Created', color: '#f59e0b' },
-      { key: 'comments', name: 'Comments', color: '#8b5cf6' },
-      { key: 'other', name: 'Other', color: '#64748b' },
-    ] as const;
+    // 10-colour categorical palette (one per top contributor).
+    const palette = [
+      '#10b981', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444',
+      '#14b8a6', '#ec4899', '#84cc16', '#f97316', '#6366f1',
+    ];
+    const roleTag = (r: string) =>
+      r === 'EDITOR' ? ' · Editor'
+      : r === 'ASSOCIATE_EDITOR' ? ' · Assoc. Editor'
+      : r === 'REVIEWER' ? ' · Reviewer'
+      : '';
+    const months = trend.months.map(fmt);
+    const names = trend.series.map((s) => `@${s.actor}${roleTag(s.role)}`);
     return {
       backgroundColor: 'transparent',
       tooltip: chartTooltip({ trigger: 'axis' }),
       legend: {
-        data: series.map((s) => s.name),
+        type: 'scroll',
+        data: names,
         textStyle: { color: 'var(--ink-muted)', fontSize: 11 },
         top: 0,
         icon: 'roundRect',
         itemWidth: 10,
         itemHeight: 10,
       },
-      grid: { top: 38, left: 46, right: 20, bottom: 28 },
+      grid: { top: 44, left: 46, right: 20, bottom: 28 },
       xAxis: {
         type: 'category',
         data: months,
@@ -399,17 +397,15 @@ function LeaderboardContent() {
         axisLabel: { color: 'var(--ink-faint)', fontSize: 11 },
         splitLine: { lineStyle: { color: 'var(--border)', type: 'dashed' } },
       },
-      series: series.map((s) => ({
-        name: s.name,
+      series: trend.series.map((s, i) => ({
+        name: names[i],
         type: 'line',
-        stack: 'total',
         smooth: true,
         showSymbol: false,
-        areaStyle: { opacity: 0.16, color: s.color },
-        lineStyle: { width: 1.5, color: s.color },
-        itemStyle: { color: s.color },
+        lineStyle: { width: 1.75, color: palette[i % palette.length] },
+        itemStyle: { color: palette[i % palette.length] },
         emphasis: { focus: 'series' },
-        data: trend.map((t) => t[s.key]),
+        data: s.data,
       })),
     };
   }, [trend]);
@@ -926,14 +922,14 @@ function LeaderboardContent() {
             index={selectedActor ? '02' : '01'}
             eyebrow="MONTHLY ACTIVITY"
             title="Contribution Trend"
-            description="Contributor actions per month, split by type, for the selected window and repository."
+            description="Monthly activity of the top 10 contributors (editors, reviewers and contributors) for the selected window and repository."
           />
           <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
             {trendLoading ? (
               <div className="flex h-[320px] items-center justify-center">
                 <InlineBrandLoader label="Loading trend..." />
               </div>
-            ) : trend.length === 0 ? (
+            ) : trend.series.length === 0 ? (
               <div className="flex h-[320px] items-center justify-center text-sm text-[var(--ink-muted)]">
                 No activity in the selected window.
               </div>

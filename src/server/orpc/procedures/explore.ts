@@ -1938,13 +1938,15 @@ export const exploreProcedures = {
       return { items, summary };
     }),
 
-  // Monthly contribution-activity trend for the leaderboard, split by action
-  // type. Respects the same repo / date-window filters as getLeaderboard.
+  // Monthly contribution trend as per-actor series for the top-N contributors
+  // (editors, reviewers, contributors) in the window. Respects the same repo /
+  // date filters as getLeaderboard. Returns aligned months + one series per actor.
   getContributionTrend: optionalAuthProcedure
     .input(z.object({
       repo: z.enum(['all', 'eips', 'ercs', 'rips']).default('all'),
       from: z.string().optional(),
       to: z.string().optional(),
+      limit: z.number().min(1).max(15).default(10),
     }))
     .handler(async ({ input }) => {
       const repoFilter = input.repo === 'all' ? null : input.repo;
@@ -1953,14 +1955,12 @@ export const exploreProcedures = {
 
       const rows = await prisma.$queryRaw<Array<{
         month: string;
-        reviews: bigint;
-        merged: bigint;
-        created: bigint;
-        comments: bigint;
-        total: bigint;
+        actor: string;
+        n: bigint;
+        actor_total: bigint;
       }>>`
         WITH filtered AS (
-          SELECT ca.action_type, ca.occurred_at
+          SELECT ca.actor, ca.occurred_at
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
           WHERE (${fromDate}::timestamp IS NULL OR ca.occurred_at >= ${fromDate})
@@ -1970,35 +1970,50 @@ export const exploreProcedures = {
             AND ca.actor NOT LIKE '%[bot]%'
             AND LOWER(ca.actor) NOT LIKE '%bot'
             AND ca.actor NOT IN ('dependabot', 'github-actions', 'codecov', 'renovate', 'eth-bot', 'ethereum-bot')
+        ),
+        top_actors AS (
+          SELECT actor, COUNT(*) AS actor_total
+          FROM filtered
+          GROUP BY actor
+          ORDER BY COUNT(*) DESC
+          LIMIT ${input.limit}
         )
         SELECT
-          TO_CHAR(date_trunc('month', occurred_at), 'YYYY-MM') AS month,
-          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) = 'reviewed') AS reviews,
-          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) = 'merged') AS merged,
-          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) = 'opened') AS created,
-          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) IN ('commented', 'issue_comment')) AS comments,
-          COUNT(*) AS total
-        FROM filtered
-        GROUP BY date_trunc('month', occurred_at)
-        ORDER BY date_trunc('month', occurred_at)
+          TO_CHAR(date_trunc('month', f.occurred_at), 'YYYY-MM') AS month,
+          f.actor,
+          COUNT(*) AS n,
+          t.actor_total
+        FROM filtered f
+        JOIN top_actors t ON t.actor = f.actor
+        GROUP BY date_trunc('month', f.occurred_at), f.actor, t.actor_total
+        ORDER BY date_trunc('month', f.occurred_at)
       `;
 
-      return rows.map((r) => {
-        const reviews = Number(r.reviews);
-        const merged = Number(r.merged);
-        const created = Number(r.created);
-        const comments = Number(r.comments);
-        const total = Number(r.total);
-        return {
-          month: r.month,
-          reviews,
-          merged,
-          created,
-          comments,
-          other: Math.max(0, total - reviews - merged - created - comments),
-          total,
-        };
-      });
+      // Aligned month axis
+      const months = Array.from(new Set(rows.map((r) => r.month))).sort();
+      const monthIdx = new Map(months.map((m, i) => [m, i]));
+
+      // Per-actor series, ordered by total activity desc
+      const byActor = new Map<string, { total: number; data: number[] }>();
+      for (const r of rows) {
+        let s = byActor.get(r.actor);
+        if (!s) {
+          s = { total: Number(r.actor_total), data: new Array(months.length).fill(0) };
+          byActor.set(r.actor, s);
+        }
+        s.data[monthIdx.get(r.month)!] = Number(r.n);
+      }
+
+      const series = Array.from(byActor.entries())
+        .map(([actor, s]) => ({
+          actor,
+          role: resolveDisplayRole(actor),
+          total: s.total,
+          data: s.data,
+        }))
+        .sort((a, b) => b.total - a.total);
+
+      return { months, series };
     }),
 
   getTopActorsByRole: optionalAuthProcedure
