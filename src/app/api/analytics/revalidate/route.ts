@@ -11,6 +11,13 @@ import { NextResponse } from 'next/server';
  */
 export async function POST(request: Request) {
   try {
+    // Cache revalidation is an operator/cron action. Require a shared secret so
+    // an unauthenticated caller cannot purge analytics cache tags on demand.
+    const secret = process.env.REVALIDATE_SECRET || process.env.CRON_SECRET;
+    if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const tag = searchParams.get('tag');
 

@@ -1,6 +1,7 @@
-import { os, ORPCError, optionalAuthProcedure, type Ctx } from './types'
+import { os, ORPCError, optionalAuthProcedure, requireScope, type Ctx } from './types'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
+import { API_SCOPES } from '@/lib/apiScopes'
 import * as z from 'zod'
 
 export const commentVoteProcedures = {
@@ -13,6 +14,11 @@ export const commentVoteProcedures = {
       }),
     )
     .handler(async ({ input, context }) => {
+      // API tokens authenticate as their owner; require a write scope so a
+      // read-only token cannot perform owner-attributed writes. Session (UI)
+      // callers have no apiToken and are unaffected.
+      if (context.apiToken) requireScope(context, API_SCOPES.ACCOUNT_WRITE)
+
       const session = context.user
       const userId = session?.id ?? null
 
