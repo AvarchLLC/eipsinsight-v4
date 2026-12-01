@@ -1,4 +1,5 @@
-import { os, ORPCError, optionalAuthProcedure, type Ctx } from './types'
+import { os, ORPCError, optionalAuthProcedure, requireScope, type Ctx } from './types'
+import { API_SCOPES } from '@/lib/apiScopes'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import * as z from 'zod'
@@ -34,6 +35,11 @@ export const feedbackProcedures = {
   createFeedback: optionalAuthProcedure
     .input(feedbackSchema)
     .handler(async ({ input, context }) => {
+      // API tokens authenticate as their owner; require a write scope so a
+      // read-only token cannot create owner-attributed feedback. Session (UI)
+      // callers have no apiToken and are unaffected.
+      if (context.apiToken) requireScope(context, API_SCOPES.ACCOUNT_WRITE)
+
       const session = context.user
       const userId = session?.id ?? null
 
