@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" font-family="ui-sans-serif,system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><defs><pattern id="grid2" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#181715" stroke-opacity="0.03"/></pattern></defs><rect width="1200" height="540" fill="#FAF8F4"/><rect width="1200" height="540" fill="url(#grid2)"/>
+<rect x="64" y="40" width="28" height="4" fill="#0F5E4D"/><text x="64" y="80" font-size="26" font-weight="700" fill="#181715" font-family="Georgia,'Times New Roman',serif">EIP &amp; ERC status transitions &#183; November 2026</text><text x="64" y="106" font-size="15" fill="#6E6A61" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">68 recorded transitions &#183; source: EIPsInsight Status Transition Dashboard</text>
+<!-- legend -->
+<rect x="940" y="54" width="16" height="16" rx="2" fill="#0F5E4D"/><text x="964" y="67" font-size="15" fill="#57534A">EIP</text><rect x="1020" y="54" width="16" height="16" rx="2" fill="#C98A2B"/><text x="1044" y="67" font-size="15" fill="#57534A">ERC</text>
+<!-- y axis: baseline y=430, 7px/unit, gridlines 0..40 -->
+<line x1="110" y1="430" x2="1140" y2="430" stroke="#181715" stroke-opacity="0.25"/>
+<line x1="110" y1="360" x2="1140" y2="360" stroke="#DDD8CE"/><line x1="110" y1="290" x2="1140" y2="290" stroke="#DDD8CE"/><line x1="110" y1="220" x2="1140" y2="220" stroke="#DDD8CE"/><line x1="110" y1="150" x2="1140" y2="150" stroke="#DDD8CE"/>
+<text x="98" y="435" font-size="13" fill="#9A958B" text-anchor="end" font-family="ui-monospace,monospace">0</text><text x="98" y="365" font-size="13" fill="#9A958B" text-anchor="end" font-family="ui-monospace,monospace">10</text><text x="98" y="295" font-size="13" fill="#9A958B" text-anchor="end" font-family="ui-monospace,monospace">20</text><text x="98" y="225" font-size="13" fill="#9A958B" text-anchor="end" font-family="ui-monospace,monospace">30</text><text x="98" y="155" font-size="13" fill="#9A958B" text-anchor="end" font-family="ui-monospace,monospace">40</text>
+<!-- Draft: EIP 17 -> h119 (y311) ; ERC 39 -> h273 (y157) -->
+<rect x="180" y="311" width="70" height="119" fill="#0F5E4D"/><text x="215" y="301" font-size="16" font-weight="700" fill="#0F5E4D" text-anchor="middle" font-family="ui-monospace,monospace">17</text>
+<rect x="260" y="157" width="70" height="273" fill="#C98A2B"/><text x="295" y="147" font-size="16" font-weight="700" fill="#A56E1E" text-anchor="middle" font-family="ui-monospace,monospace">39</text>
+<text x="255" y="458" font-size="16" fill="#57534A" text-anchor="middle">Draft</text>
+<!-- Review: ERC 1 -> h7 -->
+<rect x="440" y="426" width="70" height="4" fill="#0F5E4D" fill-opacity="0.25"/><text x="475" y="416" font-size="16" font-weight="700" fill="#9A958B" text-anchor="middle" font-family="ui-monospace,monospace">0</text>
+<rect x="520" y="423" width="70" height="7" fill="#C98A2B"/><text x="555" y="413" font-size="16" font-weight="700" fill="#A56E1E" text-anchor="middle" font-family="ui-monospace,monospace">1</text>
+<text x="515" y="458" font-size="16" fill="#57534A" text-anchor="middle">Review</text>
+<!-- Last Call: EIP 4 -> h28 (y402) ; ERC 2 -> h14 (y416) -->
+<rect x="700" y="402" width="70" height="28" fill="#0F5E4D"/><text x="735" y="392" font-size="16" font-weight="700" fill="#0F5E4D" text-anchor="middle" font-family="ui-monospace,monospace">4</text>
+<rect x="780" y="416" width="70" height="14" fill="#C98A2B"/><text x="815" y="406" font-size="16" font-weight="700" fill="#A56E1E" text-anchor="middle" font-family="ui-monospace,monospace">2</text>
+<text x="775" y="458" font-size="16" fill="#57534A" text-anchor="middle">Last Call</text>
+<!-- Final: ERC 5 -> h35 (y395) -->
+<rect x="960" y="426" width="70" height="4" fill="#0F5E4D" fill-opacity="0.25"/><text x="995" y="416" font-size="16" font-weight="700" fill="#9A958B" text-anchor="middle" font-family="ui-monospace,monospace">0</text>
+<rect x="1040" y="395" width="70" height="35" fill="#C98A2B"/><text x="1075" y="385" font-size="16" font-weight="700" fill="#A56E1E" text-anchor="middle" font-family="ui-monospace,monospace">5</text>
+<text x="1035" y="458" font-size="16" fill="#57534A" text-anchor="middle">Final</text>
+<rect x="64" y="492" width="1072" height="1" fill="#DDD8CE"/><text x="64" y="516" font-size="14" fill="#6E6A61" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">Living, Stagnant &amp; Withdrawn: 0 this month &#183; eipsinsight.com/insights</text></svg>
