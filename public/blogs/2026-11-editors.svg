@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="ui-sans-serif,system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><defs><pattern id="grid3" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#181715" stroke-opacity="0.03"/></pattern></defs><rect width="1200" height="560" fill="#FAF8F4"/><rect width="1200" height="560" fill="url(#grid3)"/>
+<rect x="64" y="40" width="28" height="4" fill="#0F5E4D"/><text x="64" y="80" font-size="26" font-weight="700" fill="#181715" font-family="Georgia,'Times New Roman',serif">Most active EIP editors &#183; November 2026</text><text x="64" y="106" font-size="15" fill="#6E6A61" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">review events on EIP &amp; ERC pull requests &#183; source: eipsinsight.com/leaderboard</text>
+<!-- rows: label x64, bar from x360, 8px/review -->
+<!-- jochem-brouwer 97 -->
+<text x="64" y="172" font-size="18" fill="#181715" font-family="ui-monospace,monospace">jochem-brouwer</text><rect x="360" y="152" width="776" height="30" rx="3" fill="#0F5E4D"/><text x="1126" y="173" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="end" font-family="ui-monospace,monospace">97</text>
+<!-- abcoathup 69 -->
+<text x="64" y="234" font-size="18" fill="#181715" font-family="ui-monospace,monospace">abcoathup</text><text x="64" y="252" font-size="11" fill="#0F766E" font-family="ui-monospace,monospace">Associate Editor &#183; EIP-5069</text><rect x="360" y="214" width="552" height="30" rx="3" fill="#0F766E"/><text x="902" y="235" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="end" font-family="ui-monospace,monospace">69</text>
+<!-- tcoratger 13 -->
+<text x="64" y="296" font-size="18" fill="#181715" font-family="ui-monospace,monospace">tcoratger</text><rect x="360" y="276" width="104" height="30" rx="3" fill="#0F5E4D"/><text x="474" y="297" font-size="16" font-weight="700" fill="#0F5E4D" text-anchor="start" font-family="ui-monospace,monospace">13</text>
+<!-- SamWilsn 9 -->
+<text x="64" y="358" font-size="18" fill="#181715" font-family="ui-monospace,monospace">SamWilsn</text><rect x="360" y="338" width="72" height="30" rx="3" fill="#0F5E4D"/><text x="442" y="359" font-size="16" font-weight="700" fill="#0F5E4D" text-anchor="start" font-family="ui-monospace,monospace">9</text>
+<!-- lightclient 7 -->
+<text x="64" y="420" font-size="18" fill="#181715" font-family="ui-monospace,monospace">lightclient</text><rect x="360" y="400" width="56" height="30" rx="3" fill="#0F5E4D"/><text x="426" y="421" font-size="16" font-weight="700" fill="#0F5E4D" text-anchor="start" font-family="ui-monospace,monospace">7</text>
+<!-- nerolation 5 -->
+<text x="64" y="482" font-size="18" fill="#181715" font-family="ui-monospace,monospace">nerolation</text><rect x="360" y="462" width="40" height="30" rx="3" fill="#0F5E4D"/><text x="410" y="483" font-size="16" font-weight="700" fill="#0F5E4D" text-anchor="start" font-family="ui-monospace,monospace">5</text>
+<rect x="64" y="516" width="1072" height="1" fill="#DDD8CE"/><text x="64" y="540" font-size="14" fill="#6E6A61" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">Bots (eip-review-bot, eth-bot) excluded &#183; see the full per-month trend at eipsinsight.com/leaderboard</text></svg>
