@@ -163,7 +163,7 @@ export default function Footer() {
 
         {/* Colophon */}
         <div className="mt-8 border-t border-[var(--border)] pt-5 flex items-center justify-between text-xs text-[var(--ink-faint)]">
-          <p>© {currentYear} EIPsInsight. Open data under CC0 & MIT.</p>
+          <p>© {currentYear} EIPsInsight.</p>
           <button
             type="button"
             onClick={() => {

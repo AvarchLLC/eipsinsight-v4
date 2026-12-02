@@ -44,6 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title: `${recap.title} · Ethereum Protocol Calls`,
         description: recap.summary.slice(0, 160),
         path: `/calls/${series}/${number}`,
+        image: null, // use the per-call opengraph-image.tsx card, not the logo
       });
     }
     const provisional = findProvisionalCallRecap(series, number);
@@ -69,6 +70,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${call.title} · Ethereum Protocol Calls`,
     description: desc.slice(0, 160),
     path: `/calls/${series}/${number}`,
+    image: null, // use the per-call opengraph-image.tsx card, not the logo
   });
 }
 

@@ -28,6 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: `Spec, EIP scope, and client support for the ${id} Ethereum devnet.`,
     path: `/upgrade/devnets/${id}`,
     keywords: ['Ethereum devnet', id],
+    image: null, // use the route's opengraph-image.tsx card, not the logo
   });
 }
 

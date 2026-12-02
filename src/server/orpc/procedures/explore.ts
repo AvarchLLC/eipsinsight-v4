@@ -3,6 +3,7 @@ import {
   CANONICAL_EIP_EDITOR_LOWER,
   CANONICAL_EIP_REVIEWER_LOWER,
   CANONICAL_ASSOCIATE_EDITOR_LOWER,
+  EIP_COORDINATOR_LOWER,
   OFFICIAL_EDITORS_BY_CATEGORY,
 } from '@/data/eip-contributor-roles'
 import { prisma } from '@/lib/prisma'
@@ -431,6 +432,7 @@ function repoKeyToGithubRepo(repoKey: 'eips' | 'ercs' | 'rips') {
 const CANONICAL_EDITOR_SET = new Set(CANONICAL_EIP_EDITOR_LOWER);
 const CANONICAL_REVIEWER_SET = new Set(CANONICAL_EIP_REVIEWER_LOWER);
 const CANONICAL_ASSOCIATE_EDITOR_SET = new Set(CANONICAL_ASSOCIATE_EDITOR_LOWER);
+const CANONICAL_COORDINATOR_SET = new Set(EIP_COORDINATOR_LOWER);
 
 function resolveCanonicalRole(actor: string | null | undefined): 'EDITOR' | 'REVIEWER' | 'CONTRIBUTOR' {
   const key = String(actor ?? '').trim().toLowerCase();
@@ -446,9 +448,10 @@ function resolveCanonicalRole(actor: string | null | undefined): 'EDITOR' | 'REV
 // aggregations (which seed maps for EDITOR/REVIEWER/CONTRIBUTOR) are unaffected.
 function resolveDisplayRole(
   actor: string | null | undefined,
-): 'EDITOR' | 'ASSOCIATE_EDITOR' | 'REVIEWER' | 'CONTRIBUTOR' {
+): 'COORDINATOR' | 'EDITOR' | 'ASSOCIATE_EDITOR' | 'REVIEWER' | 'CONTRIBUTOR' {
   const key = String(actor ?? '').trim().toLowerCase();
   if (!key) return 'CONTRIBUTOR';
+  if (CANONICAL_COORDINATOR_SET.has(key)) return 'COORDINATOR';
   if (CANONICAL_EDITOR_SET.has(key)) return 'EDITOR';
   if (CANONICAL_ASSOCIATE_EDITOR_SET.has(key)) return 'ASSOCIATE_EDITOR';
   if (CANONICAL_REVIEWER_SET.has(key)) return 'REVIEWER';
@@ -1807,11 +1810,11 @@ export const exploreProcedures = {
 
   getLeaderboard: optionalAuthProcedure
     .input(z.object({
-      role: z.enum(['ALL', 'EDITOR', 'ASSOCIATE_EDITOR', 'REVIEWER', 'CONTRIBUTOR']).default('ALL'),
+      role: z.enum(['ALL', 'COORDINATOR', 'EDITOR', 'ASSOCIATE_EDITOR', 'REVIEWER', 'CONTRIBUTOR']).default('ALL'),
       repo: z.enum(['all', 'eips', 'ercs', 'rips']).default('all'),
       from: z.string().optional(),
       to: z.string().optional(),
-      sortBy: z.enum(['score', 'actions', 'reviews', 'merged', 'created', 'comments', 'prs_touched', 'recent']).default('score'),
+      sortBy: z.enum(['score', 'actions', 'reviews', 'merged', 'created', 'comments', 'prs_touched', 'recent']).default('actions'),
       sortDir: z.enum(['asc', 'desc']).default('desc'),
       search: z.string().trim().optional(),
       limit: z.number().min(1).max(250).default(150),
@@ -1882,7 +1885,14 @@ export const exploreProcedures = {
             lastActivity: entry.last_activity?.toISOString() || null,
           };
         })
-        .filter((entry) => input.role === 'ALL' || entry.role === input.role);
+        // "Contributors" is an inclusive bucket: everyone contributes, so it
+        // also surfaces coordinators, editors, associate editors and reviewers.
+        .filter(
+          (entry) =>
+            input.role === 'ALL' ||
+            input.role === 'CONTRIBUTOR' ||
+            entry.role === input.role,
+        );
 
       mapped.sort((a, b) => {
         const dir = input.sortDir === 'asc' ? 1 : -1;
@@ -1947,11 +1957,60 @@ export const exploreProcedures = {
       from: z.string().optional(),
       to: z.string().optional(),
       limit: z.number().min(1).max(15).default(10),
+      // When set, returns the monthly trend for this single contributor instead
+      // of the top-N. With splitByRepo, one series per repository (EIPs/ERCs/RIPs).
+      actor: z.string().trim().min(1).optional(),
+      splitByRepo: z.boolean().default(false),
     }))
     .handler(async ({ input }) => {
       const repoFilter = input.repo === 'all' ? null : input.repo;
       const fromDate = input.from ? new Date(`${input.from}T00:00:00.000Z`) : null;
       const toDate = input.to ? new Date(`${input.to}T23:59:59.999Z`) : null;
+
+      // ── Single-contributor mode (search / row-click focus) ─────────────────
+      if (input.actor) {
+        const actor = input.actor;
+        const arows = await prisma.$queryRaw<Array<{ month: string; repo: string | null; n: bigint }>>`
+          SELECT
+            TO_CHAR(date_trunc('month', ca.occurred_at), 'YYYY-MM') AS month,
+            LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) AS repo,
+            COUNT(*) AS n
+          FROM contributor_activity ca
+          LEFT JOIN repositories r ON r.id = ca.repository_id
+          WHERE LOWER(ca.actor) = LOWER(${actor})
+            AND (${fromDate}::timestamp IS NULL OR ca.occurred_at >= ${fromDate})
+            AND (${toDate}::timestamp IS NULL OR ca.occurred_at <= ${toDate})
+            AND (${repoFilter}::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = ${repoFilter})
+            AND ca.occurred_at IS NOT NULL
+          GROUP BY date_trunc('month', ca.occurred_at), LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2))
+          ORDER BY date_trunc('month', ca.occurred_at)
+        `;
+        const months = Array.from(new Set(arows.map((r) => r.month))).sort();
+        const monthIdx = new Map(months.map((m, i) => [m, i]));
+        const repoLabel: Record<string, string> = { eips: 'EIPs', ercs: 'ERCs', rips: 'RIPs' };
+
+        if (input.splitByRepo) {
+          const byRepo = new Map<string, { total: number; data: number[] }>();
+          for (const r of arows) {
+            const key = r.repo && repoLabel[r.repo] ? r.repo : 'other';
+            let s = byRepo.get(key);
+            if (!s) { s = { total: 0, data: new Array(months.length).fill(0) }; byRepo.set(key, s); }
+            s.data[monthIdx.get(r.month)!] += Number(r.n);
+            s.total += Number(r.n);
+          }
+          const series = Array.from(byRepo.entries())
+            .map(([k, s]) => ({ actor: repoLabel[k] || 'Other', role: 'REPO', total: s.total, data: s.data }))
+            .sort((a, b) => b.total - a.total);
+          return { months, series };
+        }
+
+        const data = new Array(months.length).fill(0);
+        for (const r of arows) data[monthIdx.get(r.month)!] += Number(r.n);
+        return {
+          months,
+          series: [{ actor, role: resolveDisplayRole(actor), total: data.reduce((a, b) => a + b, 0), data }],
+        };
+      }
 
       const rows = await prisma.$queryRaw<Array<{
         month: string;

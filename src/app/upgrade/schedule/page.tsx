@@ -40,6 +40,7 @@ export const metadata: Metadata = buildMetadata({
     'Phase-by-phase timelines for upcoming Ethereum network upgrades - headliner selection, EIP deadlines, devnets, testnets, and mainnet targets.',
   path: '/upgrade/schedule',
   keywords: ['Ethereum upgrade schedule', 'devnets', 'fork timeline'],
+  image: null, // use the route's opengraph-image.tsx card, not the logo
 });
 
 function daysUntil(date: string, today: string): number {

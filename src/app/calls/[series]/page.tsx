@@ -28,6 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${label} calls`,
     description: `Recordings, summaries, decisions, and transcripts for the ${label} protocol call series.`,
     path: `/calls/${series}`,
+    image: null, // use the series opengraph-image.tsx card, not the logo
   });
 }
 

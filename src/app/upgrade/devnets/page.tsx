@@ -16,6 +16,7 @@ export const metadata: Metadata = buildMetadata({
     'Ethereum devnets for in-progress network upgrades - specs, EIP scope, live status, and client support, scraped automatically from ethpandaops.',
   path: '/upgrade/devnets',
   keywords: ['Ethereum devnets', 'glamsterdam devnet', 'devnet spec'],
+  image: null, // use the route's opengraph-image.tsx card, not the logo
 });
 
 /** Series shown first; anything else (historical) follows alphabetically. */
