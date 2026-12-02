@@ -263,7 +263,7 @@ function BlogsContent() {
               [
                 { id: "all", label: "All", count: posts.length },
                 { id: "weekly", label: "Standards Weekly", count: weeklyPosts.length },
-                { id: "monthly", label: "Network Upgrades", count: monthlyPosts.length },
+                { id: "monthly", label: "Monthly Reports", count: monthlyPosts.length },
                 { id: "articles", label: "Deep Dives & Reports", count: posts.length - weeklyPosts.length - monthlyPosts.length },
               ] as const
             ).map((t) => (
