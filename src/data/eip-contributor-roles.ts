@@ -26,6 +26,13 @@ export const ASSOCIATE_EIP_EDITORS = [
 
 export const CANONICAL_ASSOCIATE_EDITOR_LOWER = ASSOCIATE_EIP_EDITORS.map((a) => a.toLowerCase());
 
+// EIP Coordinator: a coordination/stewardship role (the "EIP Coordinator"
+// added to EIP-1) that sits above the editor track. Currently Pooja Ranjan.
+// `poojaranjan` is the GitHub handle; `pooja ranjan` catches the display-name
+// actor that some activity rows are keyed by.
+export const EIP_COORDINATORS = ['poojaranjan'] as const;
+export const EIP_COORDINATOR_LOWER = ['poojaranjan', 'pooja ranjan'];
+
 export const EXCLUDED_EDITOR_HANDLES = [
   "abcoathup",
   "eip-review-bot",

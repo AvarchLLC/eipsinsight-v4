@@ -10,8 +10,10 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Check,
   Download,
   Info,
+  Link2,
   Search,
   X,
 } from 'lucide-react';
@@ -28,11 +30,12 @@ import { InlineBrandLoader } from '@/components/inline-brand-loader';
 import { toast } from 'sonner';
 
 type DatePreset = 'this_year' | '30d' | '90d' | 'all' | 'custom';
-type RoleFilter = 'ALL' | 'EDITOR' | 'ASSOCIATE_EDITOR' | 'REVIEWER' | 'CONTRIBUTOR';
+type RoleFilter = 'ALL' | 'COORDINATOR' | 'EDITOR' | 'ASSOCIATE_EDITOR' | 'REVIEWER' | 'CONTRIBUTOR';
 
 // Human label + Ledger badge token for a role value returned by the server.
 function roleDisplay(role: string): { label: string; token: string } {
   switch (role) {
+    case 'COORDINATOR': return { label: 'Coordinator', token: 'editor' };
     case 'EDITOR': return { label: 'Editor', token: 'editor' };
     case 'ASSOCIATE_EDITOR': return { label: 'Associate Editor', token: 'associate-editor' };
     case 'REVIEWER': return { label: 'Reviewer', token: 'reviewer' };
@@ -89,6 +92,7 @@ const PRESET_OPTIONS: Array<{ value: DatePreset; label: string }> = [
 
 const ROLE_OPTIONS: Array<{ value: RoleFilter; label: string }> = [
   { value: 'ALL', label: 'All Roles' },
+  { value: 'COORDINATOR', label: 'Coordinator' },
   { value: 'EDITOR', label: 'Editors' },
   { value: 'ASSOCIATE_EDITOR', label: 'Associate Editors' },
   { value: 'REVIEWER', label: 'Reviewers' },
@@ -181,7 +185,7 @@ function LeaderboardContent() {
     (searchParams.get('repo') as RepoFilter) || 'all',
   );
   const [sortBy, setSortBy] = useState<SortBy>(
-    (searchParams.get('sortBy') as SortBy) || 'score',
+    (searchParams.get('sortBy') as SortBy) || 'actions',
   );
   const [sortDir, setSortDir] = useState<SortDir>(
     (searchParams.get('sortDir') as SortDir) || 'desc',
@@ -189,7 +193,7 @@ function LeaderboardContent() {
   const [searchInput, setSearchInput] = useState<string>(searchParams.get('q') || '');
   const [debouncedSearch, setDebouncedSearch] = useState<string>(searchInput);
   const [page, setPage] = useState<number>(1);
-  const pageSize = 25;
+  const pageSize = 5;
 
   const [items, setItems] = useState<LeaderboardItem[]>([]);
   const [summary, setSummary] = useState<LeaderboardSummary>({
@@ -275,12 +279,29 @@ function LeaderboardContent() {
     };
   }, [role, repo, from, to, sortBy, sortDir, debouncedSearch]);
 
-  // Fetch monthly contribution trend (independent of role/sort filters)
+  // Focused contributor: an explicit row-click wins; otherwise the top search
+  // match. Drives the per-contributor trend + contribution-mix charts.
+  const focusActor = useMemo(() => {
+    if (selectedActor) return selectedActor;
+    const q = debouncedSearch.trim();
+    if (q && items.length) return items[0].actor;
+    return null;
+  }, [selectedActor, debouncedSearch, items]);
+
+  const focusItem = useMemo(
+    () => (focusActor ? items.find((i) => i.actor.toLowerCase() === focusActor.toLowerCase()) ?? null : null),
+    [focusActor, items],
+  );
+
+  // Fetch contribution trend — top-10 by default, or a single contributor's
+  // monthly activity split by repository when the search bar / a row focuses one.
   useEffect(() => {
     let cancelled = false;
     setTrendLoading(true);
-    client.explore
-      .getContributionTrend({ repo, from, to, limit: 10 })
+    const req = focusActor
+      ? client.explore.getContributionTrend({ repo, from, to, actor: focusActor, splitByRepo: true })
+      : client.explore.getContributionTrend({ repo, from, to, limit: 10 });
+    req
       .then((res) => {
         if (!cancelled) setTrend(res as TrendData);
       })
@@ -294,7 +315,7 @@ function LeaderboardContent() {
     return () => {
       cancelled = true;
     };
-  }, [repo, from, to]);
+  }, [repo, from, to, focusActor]);
 
   // Fetch actor breakdown when clicked
   useEffect(() => {
@@ -351,6 +372,19 @@ function LeaderboardContent() {
     }, 60);
   }, []);
 
+  const [copied, setCopied] = useState(false);
+  const copyTableLink = useCallback(() => {
+    try {
+      const url = `${window.location.origin}${window.location.pathname}${window.location.search}#standings`;
+      navigator.clipboard.writeText(url);
+      setCopied(true);
+      toast.success('Leaderboard link copied');
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error('Could not copy link');
+    }
+  }, []);
+
   const trendChartOption = useMemo(() => {
     const fmt = (m: string) => {
       const [y, mo] = m.split('-');
@@ -369,8 +403,11 @@ function LeaderboardContent() {
       : r === 'ASSOCIATE_EDITOR' ? ' · Assoc. Editor'
       : r === 'REVIEWER' ? ' · Reviewer'
       : '';
+    const repoColor: Record<string, string> = { EIPs: '#0F5E4D', ERCs: '#C98A2B', RIPs: '#0ea5e9', Other: '#8b5cf6' };
     const months = trend.months.map(fmt);
-    const names = trend.series.map((s) => `@${s.actor}${roleTag(s.role)}`);
+    const names = trend.series.map((s) => (focusActor ? s.actor : `@${s.actor}${roleTag(s.role)}`));
+    const colorAt = (s: { actor: string }, i: number) =>
+      focusActor ? (repoColor[s.actor] ?? palette[i % palette.length]) : palette[i % palette.length];
     return {
       backgroundColor: 'transparent',
       tooltip: chartTooltip({ trigger: 'axis' }),
@@ -402,13 +439,55 @@ function LeaderboardContent() {
         type: 'line',
         smooth: true,
         showSymbol: false,
-        lineStyle: { width: 1.75, color: palette[i % palette.length] },
-        itemStyle: { color: palette[i % palette.length] },
+        lineStyle: { width: 1.75, color: colorAt(s, i) },
+        itemStyle: { color: colorAt(s, i) },
+        areaStyle: focusActor ? { opacity: 0.08, color: colorAt(s, i) } : undefined,
         emphasis: { focus: 'series' },
         data: s.data,
       })),
     };
-  }, [trend]);
+  }, [trend, focusActor]);
+
+  // Contribution mix for the focused contributor (task: contribution area by
+  // action — created, reviewed, merged, comments, PRs touched).
+  const actionMixOption = useMemo(() => {
+    if (!focusItem) return null;
+    const cats = ['PRs Created', 'PRs Reviewed', 'PRs Merged', 'Comments', 'PRs Touched'];
+    const vals = [
+      focusItem.prsCreated,
+      focusItem.prsReviewed,
+      focusItem.prsMerged,
+      focusItem.comments,
+      focusItem.prsTouched,
+    ];
+    const colors = ['#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#6366f1'];
+    return {
+      backgroundColor: 'transparent',
+      tooltip: chartTooltip({ trigger: 'axis' }),
+      grid: { top: 8, left: 8, right: 44, bottom: 8, containLabel: true },
+      xAxis: {
+        type: 'value',
+        axisLabel: { color: 'var(--ink-faint)', fontSize: 11 },
+        splitLine: { lineStyle: { color: 'var(--border)', type: 'dashed' } },
+      },
+      yAxis: {
+        type: 'category',
+        inverse: true,
+        data: cats,
+        axisLabel: { color: 'var(--ink-muted)', fontSize: 11 },
+        axisLine: { lineStyle: { color: 'var(--border)' } },
+        axisTick: { show: false },
+      },
+      series: [
+        {
+          type: 'bar',
+          barWidth: '58%',
+          data: vals.map((v, i) => ({ value: v, itemStyle: { color: colors[i], borderRadius: [0, 3, 3, 0] } })),
+          label: { show: true, position: 'right', color: 'var(--ink-muted)', fontSize: 11, fontFamily: 'monospace' },
+        },
+      ],
+    };
+  }, [focusItem]);
 
   const exportCSV = () => {
     if (!items.length) return toast.error('No contributors to export');
@@ -470,7 +549,7 @@ function LeaderboardContent() {
   return (
     <div data-ledger className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
       <PageHead
-        eyebrow="GOVERNANCE RANKINGS"
+        eyebrow="CONTRIBUTORS"
         title="Contributor Leaderboard"
         lead="Ranked Ethereum standards contributors with custom date windows, role filters, and score/action sorting."
       >
@@ -626,7 +705,22 @@ function LeaderboardContent() {
         </div>
 
         {/* Immediate Leaderboard Table */}
-        <section className="space-y-4">
+        <section id="standings" className="scroll-mt-24 space-y-4">
+          <SectionHead
+            eyebrow="RANKINGS"
+            title="Contributor Standings"
+            action={
+              <button
+                type="button"
+                onClick={copyTableLink}
+                title="Copy a shareable link to this table with the current filters"
+                className="btn h-8 gap-1.5 px-2.5 text-xs"
+              >
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
+                {copied ? 'Copied' : 'Copy link'}
+              </button>
+            }
+          />
           <div className="overflow-x-auto rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)]">
             {loading ? (
               <div className="flex min-h-[280px] items-center justify-center">
@@ -921,26 +1015,58 @@ function LeaderboardContent() {
           <SectionHead
             index={selectedActor ? '02' : '01'}
             eyebrow="MONTHLY ACTIVITY"
-            title="Contribution Trend"
-            description="Monthly activity of the top 10 contributors (editors, reviewers and contributors) for the selected window and repository."
+            title={
+              focusActor ? (
+                <>
+                  Contribution Trend ·{' '}
+                  <span className="font-mono text-[var(--brand-strong)]">@{focusActor}</span>
+                </>
+              ) : (
+                'Contribution Trend'
+              )
+            }
+            description={
+              focusActor
+                ? 'Monthly activity for this contributor, split by repository (EIPs, ERCs, RIPs) across the selected window. Clear the search or close the selection to return to the top-10 view.'
+                : 'Monthly activity of the top 10 contributors (editors, reviewers and contributors) for the selected window and repository.'
+            }
           />
-          <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-            {trendLoading ? (
-              <div className="flex h-[320px] items-center justify-center">
-                <InlineBrandLoader label="Loading trend..." />
-              </div>
-            ) : trend.series.length === 0 ? (
-              <div className="flex h-[320px] items-center justify-center text-sm text-[var(--ink-muted)]">
-                No activity in the selected window.
-              </div>
-            ) : (
-              <>
-                <div className="relative h-[320px] w-full">
-                  <ReactECharts option={trendChartOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
-                  <ChartWatermark />
+          <div className={cn('grid gap-4', focusActor && actionMixOption ? 'lg:grid-cols-5' : 'grid-cols-1')}>
+            <div
+              className={cn(
+                'rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5',
+                focusActor && actionMixOption && 'lg:col-span-3',
+              )}
+            >
+              {trendLoading ? (
+                <div className="flex h-[320px] items-center justify-center">
+                  <InlineBrandLoader label="Loading trend..." />
                 </div>
-                <ChartFooter />
-              </>
+              ) : trend.series.length === 0 ? (
+                <div className="flex h-[320px] items-center justify-center text-sm text-[var(--ink-muted)]">
+                  No activity in the selected window.
+                </div>
+              ) : (
+                <>
+                  <div className="relative h-[320px] w-full">
+                    <ReactECharts option={trendChartOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+                    <ChartWatermark />
+                  </div>
+                  <ChartFooter />
+                </>
+              )}
+            </div>
+
+            {focusActor && actionMixOption && (
+              <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-2">
+                <p className="eyebrow mb-1">Contribution Mix</p>
+                <p className="mb-3 font-mono text-[11px] text-[var(--ink-muted)]">
+                  PR actions for @{focusActor} in this window
+                </p>
+                <div className="relative h-[260px] w-full">
+                  <ReactECharts option={actionMixOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+                </div>
+              </div>
             )}
           </div>
         </section>
