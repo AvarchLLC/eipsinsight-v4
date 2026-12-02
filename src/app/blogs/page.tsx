@@ -27,10 +27,11 @@ type BlogPost = {
 };
 
 type BlogCategory = { id: string; slug: string; name: string };
-type SeriesTab = "all" | "weekly" | "articles";
+type SeriesTab = "all" | "weekly" | "monthly" | "articles";
 type SortMode = "newest" | "oldest";
 
 const isWeekly = (p: BlogPost) => /ethereum standards weekly/i.test(p.title);
+const isMonthly = (p: BlogPost) => /network upgrades\s*\|/i.test(p.title);
 
 function readTime(post: BlogPost) {
   return (
@@ -189,10 +190,13 @@ function BlogsContent() {
     [posts]
   );
 
+  const monthlyPosts = useMemo(() => posts.filter(isMonthly), [posts]);
+
   const filteredPosts = useMemo(() => {
     let result = posts;
     if (tab === "weekly") result = result.filter(isWeekly);
-    else if (tab === "articles") result = result.filter((p) => !isWeekly(p));
+    else if (tab === "monthly") result = result.filter(isMonthly);
+    else if (tab === "articles") result = result.filter((p) => !isWeekly(p) && !isMonthly(p));
 
     if (categoryFilter) {
       result = result.filter((p) => p.category?.slug === categoryFilter);
@@ -259,7 +263,8 @@ function BlogsContent() {
               [
                 { id: "all", label: "All", count: posts.length },
                 { id: "weekly", label: "Standards Weekly", count: weeklyPosts.length },
-                { id: "articles", label: "Deep Dives & Reports", count: posts.length - weeklyPosts.length },
+                { id: "monthly", label: "Network Upgrades", count: monthlyPosts.length },
+                { id: "articles", label: "Deep Dives & Reports", count: posts.length - weeklyPosts.length - monthlyPosts.length },
               ] as const
             ).map((t) => (
               <button
