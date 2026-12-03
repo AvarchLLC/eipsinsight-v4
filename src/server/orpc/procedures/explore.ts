@@ -1847,6 +1847,9 @@ export const exploreProcedures = {
             ca.*,
             CASE
               WHEN LOWER(TRIM(ca.actor)) = 'pooja ranjan' THEN 'poojaranjan'
+              WHEN LOWER(TRIM(ca.actor)) = 'marc harvey-hill' THEN 'marchhill'
+              WHEN LOWER(TRIM(ca.actor)) = 'thomas coratger' THEN 'tcoratger'
+              WHEN LOWER(TRIM(ca.actor)) = 'manu nalepa' THEN 'nalepae'
               ELSE LOWER(TRIM(ca.actor))
             END AS canonical_actor
           FROM contributor_activity ca

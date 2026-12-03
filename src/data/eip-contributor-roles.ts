@@ -35,6 +35,9 @@ export const EIP_COORDINATOR_LOWER = ['poojaranjan', 'pooja ranjan'];
 
 export const CANONICAL_ACTOR_ALIASES: Record<string, string> = {
   'pooja ranjan': 'poojaranjan',
+  'marc harvey-hill': 'Marchhill',
+  'thomas coratger': 'tcoratger',
+  'manu nalepa': 'nalepae',
 };
 
 export function canonicalizeActor(actor: string): string {

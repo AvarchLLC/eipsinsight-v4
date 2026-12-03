@@ -91,6 +91,14 @@ function CopyLinkButton({ anchor, label }: { anchor: string; label?: string }) {
   );
 }
 
+function actorAvatarImage(actor: string): string {
+  const clean = actor.trim();
+  if (/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(clean)) {
+    return `https://github.com/${clean}.png`;
+  }
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(clean)}&background=1e293b&color=f8fafc&size=48`;
+}
+
 function formatBucketLabel(bucket: string) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(bucket)) {
     const [y, m, d] = bucket.split("-").map(Number);
@@ -541,7 +549,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 height: 18,
                 width: 18,
                 borderRadius: 9,
-                backgroundColor: { image: `https://github.com/${e.editor}.png` },
+                backgroundColor: { image: actorAvatarImage(e.editor) },
               },
             ])
           ),
@@ -630,7 +638,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 height: 18,
                 width: 18,
                 borderRadius: 9,
-                backgroundColor: { image: `https://github.com/${r.actor}.png` },
+                backgroundColor: { image: actorAvatarImage(r.actor) },
               },
             ])
           ),
@@ -711,7 +719,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 height: 18,
                 width: 18,
                 borderRadius: 9,
-                backgroundColor: { image: `https://github.com/${c.actor}.png` },
+                backgroundColor: { image: actorAvatarImage(c.actor) },
               },
             ])
           ),
@@ -1417,7 +1425,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                               <div className="flex min-w-0 items-center gap-2.5">
                                 <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
                                 <img
-                                  src={`https://github.com/${ed.editor}.png`}
+                                  src={actorAvatarImage(ed.editor)}
                                   alt={ed.editor}
                                   onError={(ev) => {
                                     (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(ed.editor)}&background=0f172a&color=f8fafc&size=48`;
@@ -1463,7 +1471,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                             <div className="flex min-w-0 items-center gap-2.5">
                               <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
                               <img
-                                src={`https://github.com/${person.actor}.png`}
+                                src={actorAvatarImage(person.actor)}
                                 alt={person.actor}
                                 onError={(ev) => {
                                   (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.actor)}&background=0f172a&color=f8fafc&size=48`;
@@ -1544,7 +1552,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                           <div className="flex min-w-0 items-center gap-2.5">
                             <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
                             <img
-                              src={`https://github.com/${person.actor}.png`}
+                              src={actorAvatarImage(person.actor)}
                               alt={person.actor}
                               onError={(ev) => {
                                 (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.actor)}&background=0f172a&color=f8fafc&size=48`;
