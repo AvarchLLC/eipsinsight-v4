@@ -159,9 +159,10 @@ function getPresetMonths(preset: "30d" | "90d" | "6m" | "1y" | "ytd", now: Date 
 export interface MonthlyDrilldownProps {
   initialMonth?: string;
   basePath?: string;
+  initialDateMode?: "month" | "range";
 }
 
-export function MonthlyDrilldown({ initialMonth, basePath = "/insights" }: MonthlyDrilldownProps) {
+export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initialDateMode }: MonthlyDrilldownProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -176,7 +177,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights" }: Month
   const toParam = searchParams.get("to");
 
   const [dateMode, setDateMode] = useState<"month" | "range">(
-    rangeParam || (fromParam && toParam && fromParam !== toParam) ? "range" : "month"
+    initialDateMode ?? (rangeParam || (fromParam && toParam && fromParam !== toParam) ? "range" : "month")
   );
   const [activePreset, setActivePreset] = useState<"30d" | "90d" | "6m" | "1y" | "ytd" | "custom">(
     (rangeParam as "30d" | "90d" | "6m" | "1y" | "ytd" | "custom") || (fromParam ? "custom" : "90d")

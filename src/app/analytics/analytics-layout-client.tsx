@@ -158,9 +158,9 @@ const ACTIVITY_TABS: TabDef[] = [
 ];
 
 const INSIGHTS_TABS: TabDef[] = [
-  { label: "This Week", href: "/insights/weekly" },
+  { label: "Weekly", href: "/insights/weekly" },
   { label: "Monthly", href: "/insights" },
-  { label: "Commentary", href: "/insights/commentary" },
+  { label: "Custom (Timeline)", href: "/insights/custom" },
 ];
 
 function isInsightsPath(pathname: string | null): boolean {
@@ -171,12 +171,13 @@ function tabActive(pathname: string | null, href: string): boolean {
   if (!pathname) return false;
   // "Monthly" owns the /insights root plus its dynamic drilldowns
   // (/insights/[year]/[month], /insights/review/[year]) — but not the
-  // sibling weekly/commentary routes.
+  // sibling weekly/custom/commentary routes.
   if (href === "/insights") {
     return (
       pathname === "/insights" ||
       (pathname.startsWith("/insights/") &&
         !pathname.startsWith("/insights/weekly") &&
+        !pathname.startsWith("/insights/custom") &&
         !pathname.startsWith("/insights/commentary"))
     );
   }
@@ -255,41 +256,49 @@ function AnalyticsLayoutInner({
     searchParams.get("toMonth") || ""
   );
 
-  const [localFromMonth, setLocalFromMonth] = useState<string>(
-    searchParams.get("fromMonth") || ""
+  const [localFromDate, setLocalFromDate] = useState<string>(
+    searchParams.get("fromDate") || (searchParams.get("fromMonth") ? `${searchParams.get("fromMonth")}-01` : "")
   );
-  const [localToMonth, setLocalToMonth] = useState<string>(
-    searchParams.get("toMonth") || ""
+  const [localToDate, setLocalToDate] = useState<string>(
+    searchParams.get("toDate") || (searchParams.get("toMonth") ? `${searchParams.get("toMonth")}-28` : "")
   );
 
   React.useEffect(() => {
-    setLocalFromMonth(customFromMonth);
-  }, [customFromMonth]);
+    if (customFromMonth && !localFromDate.startsWith(customFromMonth)) {
+      setLocalFromDate(`${customFromMonth}-01`);
+    }
+  }, [customFromMonth, localFromDate]);
 
   React.useEffect(() => {
-    setLocalToMonth(customToMonth);
-  }, [customToMonth]);
+    if (customToMonth && !localToDate.startsWith(customToMonth)) {
+      setLocalToDate(`${customToMonth}-28`);
+    }
+  }, [customToMonth, localToDate]);
 
   const handleApplyCustomRange = useCallback(() => {
-    if (!localFromMonth || !localToMonth) {
-      toast.error("Please select both start and end months");
+    if (!localFromDate || !localToDate) {
+      toast.error("Please select both start and end dates");
       return;
     }
-    if (localFromMonth > localToMonth) {
-      toast.error("Start month cannot be after end month");
+    if (localFromDate > localToDate) {
+      toast.error("Start date cannot be after end date");
       return;
     }
-    
-    setCustomFromMonthState(localFromMonth);
-    setCustomToMonthState(localToMonth);
-    
+
+    const fromMonth = localFromDate.slice(0, 7);
+    const toMonth = localToDate.slice(0, 7);
+    setCustomFromMonthState(fromMonth);
+    setCustomToMonthState(toMonth);
+
     const params = new URLSearchParams(searchParams.toString());
-    params.set("fromMonth", localFromMonth);
-    params.set("toMonth", localToMonth);
+    params.set("fromDate", localFromDate);
+    params.set("toDate", localToDate);
+    params.set("fromMonth", fromMonth);
+    params.set("toMonth", toMonth);
     router.replace(`${pathname}?${params.toString()}`);
-    
+
     toast.success("Date range applied");
-  }, [localFromMonth, localToMonth, searchParams, router, pathname]);
+  }, [localFromDate, localToDate, searchParams, router, pathname]);
 
   const setTimeRange = useCallback((range: TimeRange) => {
     setTimeRangeState(range);
@@ -440,21 +449,21 @@ function AnalyticsLayoutInner({
         <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] p-1">
           <span className="px-1 text-[11px] font-medium text-[var(--ink-muted)]">From:</span>
           <input
-            type="month"
-            value={localFromMonth}
-            max={localToMonth || undefined}
-            onChange={(e) => setLocalFromMonth(e.target.value)}
+            type="date"
+            value={localFromDate}
+            max={localToDate || undefined}
+            onChange={(e) => setLocalFromDate(e.target.value)}
             className="h-7 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs text-[var(--ink)] outline-none"
-            aria-label="Custom range start month"
+            aria-label="Custom range start date"
           />
           <span className="px-1 text-[11px] font-medium text-[var(--ink-muted)]">To:</span>
           <input
-            type="month"
-            value={localToMonth}
-            min={localFromMonth || undefined}
-            onChange={(e) => setLocalToMonth(e.target.value)}
+            type="date"
+            value={localToDate}
+            min={localFromDate || undefined}
+            onChange={(e) => setLocalToDate(e.target.value)}
             className="h-7 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs text-[var(--ink)] outline-none"
-            aria-label="Custom range end month"
+            aria-label="Custom range end date"
           />
           <button
             type="button"
@@ -543,11 +552,11 @@ function AnalyticsLayoutInner({
             </div>
             )}
 
-            {/* View switcher — grouped segmented tabs (Activity · Insights) */}
+            {/* View switcher — grouped segmented tabs (Insights · Activity) */}
             <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 overflow-x-auto", !onInsights && "mt-4")}>
-              <TabGroup label="Activity" tabs={ACTIVITY_TABS} pathname={pathname} />
-              <span className="hidden h-4 w-px shrink-0 bg-border sm:block" aria-hidden />
               <TabGroup label="Insights" tabs={INSIGHTS_TABS} pathname={pathname} />
+              <span className="hidden h-4 w-px shrink-0 bg-border sm:block" aria-hidden />
+              <TabGroup label="Activity" tabs={ACTIVITY_TABS} pathname={pathname} />
             </div>
           </div>
         </div>
