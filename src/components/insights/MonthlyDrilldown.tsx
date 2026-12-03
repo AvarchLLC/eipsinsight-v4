@@ -87,7 +87,7 @@ function CopyLinkButton({ anchor, label }: { anchor: string; label?: string }) {
       onClick={copy}
       aria-label={`Copy link to ${label ?? "section"}`}
       title={copied ? "Link copied" : "Copy link to this section"}
-      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
     >
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5" />}
     </button>
@@ -1596,8 +1596,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
           </div>
 
           {loading ? (
-            <div className="flex min-h-[360px] items-center justify-center rounded-xl border border-border bg-card">
-              <InlineBrandLoader size="md" label="Loading monthly insight..." />
+            <div className="flex min-h-[360px] items-center justify-center rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)]">
+              <InlineBrandLoader size="md" label="Loading protocol digest..." />
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -1779,155 +1779,101 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 </div>
               </div>
 
-              <div id="contributors-leaderboard" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Contributors - {displayPeriodLabel}</h3>
-                    <CopyLinkButton anchor="contributors-leaderboard" label="Contributors" />
+              <div className="grid items-stretch gap-4 xl:grid-cols-12">
+                <div id="contributors-leaderboard" className="scroll-mt-24 xl:col-span-6 flex flex-col rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Contributors - {displayPeriodLabel}</h3>
+                        <CopyLinkButton anchor="contributors-leaderboard" label="Contributors" />
+                      </div>
+                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                        Top contributors by PRs opened, reviews, and other actions. Click any bar to open profile.
+                      </p>
+                    </div>
                   </div>
+
+                  {contributors.length === 0 ? (
+                    <p className="flex-1 border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No contributor activity for this period.</p>
+                  ) : (
+                    <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
+                      <div className="relative h-[300px]">
+                        <ChartWatermark position="center" />
+                        <ReactECharts
+                          option={contributorBarOption}
+                          style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
+                          opts={{ renderer: "canvas" }}
+                          onEvents={{
+                            click: (params: { name?: string }) => {
+                              if (params?.name) router.push(`/contributors/${encodeURIComponent(params.name)}`);
+                            },
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  <ChartFooter />
                 </div>
 
-                {contributors.length === 0 ? (
-                  <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No contributor activity for this period.</p>
-                ) : (
-                  <div className="min-h-[300px] border-t border-[var(--border)] pt-3">
-                    <div className="relative h-[300px]">
-                      <ChartWatermark position="center" />
-                      <ReactECharts
-                        option={contributorBarOption}
-                        style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
-                        opts={{ renderer: "canvas" }}
-                        onEvents={{
-                          click: (params: { name?: string }) => {
-                            if (params?.name) router.push(`/contributors/${encodeURIComponent(params.name)}`);
-                          },
-                        }}
-                      />
+                <div id="pr-analytics" className="scroll-mt-24 xl:col-span-6 flex flex-col rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                  <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <GitPullRequest className="h-4 w-4 text-[var(--brand-strong)]" />
+                        <h3 className="dec-title text-base font-semibold text-[var(--ink)]">PR Activity</h3>
+                        <CopyLinkButton anchor="pr-analytics" label="PR Activity" />
+                      </div>
+                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                        Created, merged, closed, and end-of-month open pull requests.
+                      </p>
                     </div>
-                  </div>
-                )}
-                <ChartFooter />
-              </div>
-
-              <div id="pr-analytics" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <GitPullRequest className="h-4 w-4 text-[var(--brand-strong)]" />
-                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">PR Activity</h3>
-                      <CopyLinkButton anchor="pr-analytics" label="PR Activity" />
-                    </div>
-                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                      Created, merged, closed, and end-of-month open pull requests. Click to open full PR analytics.
-                    </p>
-                  </div>
-                  <Link
-                    href={`/analytics/prs?range=custom&fromMonth=${effectiveFrom}&toMonth=${effectiveTo}${repo !== "all" ? `&repo=${repo}` : ""}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand-strong)] hover:underline"
-                  >
-                    Open PR Analytics <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-                {prMonthlyActivity.length === 0 ? (
-                  <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No PR activity data for this period.</p>
-                ) : (
-                  <div className="relative h-[300px] border-t border-[var(--border)] pt-3">
-                    <ChartWatermark position="center" />
-                    <ReactECharts
-                      option={prActivityOption}
-                      style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
-                      opts={{ renderer: "svg" }}
-                      onEvents={{
-                        click: () => {
-                          router.push(`/analytics/prs?range=custom&fromMonth=${effectiveFrom}&toMonth=${effectiveTo}${repo !== "all" ? `&repo=${repo}` : ""}`);
-                        },
-                      }}
-                    />
-                  </div>
-                )}
-                <ChartFooter />
-              </div>
-
-              <div id="change-timeline" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Change Timeline</h3>
-                      <CopyLinkButton anchor="change-timeline" label="Change Timeline" />
-                    </div>
-                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                      {isSingleMonth
-                        ? `Daily status, content, and metadata changes across ${displayPeriodLabel}.`
-                        : `Monthly status, content, and metadata changes from ${monthLabel(chartFromMonth)} to ${monthLabel(chartToMonth)}.`}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={exportBreakdownCsv}
-                    title="Download CSV"
-                    aria-label="Download CSV"
-                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                {changeMixTrend.length === 0 ? (
-                  <p className="text-sm text-[var(--ink-muted)]">No historical change data yet.</p>
-                ) : (
-                  <div className="relative h-[300px] min-h-[300px] border-t border-[var(--border)] pt-3">
-                    <ChartWatermark position="center" />
-                    <ReactECharts
-                      option={changeMixOption}
-                      style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
-                      opts={{ renderer: "svg" }}
-                      onEvents={{
-                        click: (params: { seriesName?: string }) => {
-                          const s = params?.seriesName;
-                          if (s === "Status Changes") setChangeFilter("status-change");
-                          else if (s === "Content Changes") setChangeFilter("content-change");
-                          else if (s === "Metadata Changes") setChangeFilter("metadata-change");
-                          tableSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                        },
-                      }}
-                    />
-                  </div>
-                )}
-                <ChartFooter />
-              </div>
-
-              <div id="draft-vs-final-history" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-                <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <div className="inline-flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-[var(--brand-strong)]" />
-                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Draft vs Final History</h3>
-                      <CopyLinkButton anchor="draft-vs-final-history" label="Draft vs Final History" />
-                    </div>
-                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                      {isSingleMonth
-                        ? `Daily Draft and Final status transitions across ${displayPeriodLabel}${draftFinalCategory !== "ALL" ? ` (${draftFinalCategory})` : ""}.`
-                        : `Monthly status transitions from ${monthLabel(historyFrom)} to ${monthLabel(historyTo)}${draftFinalCategory !== "ALL" ? ` (${draftFinalCategory})` : ""}.`}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={draftFinalCategory}
-                      onChange={(e) => setDraftFinalCategory(e.target.value)}
-                      className="h-8 text-xs"
-                      aria-label="Filter Draft vs Final by category or type"
+                    <Link
+                      href={`/analytics/prs?range=custom&fromMonth=${effectiveFrom}&toMonth=${effectiveTo}${repo !== "all" ? `&repo=${repo}` : ""}`}
+                      className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--brand-strong)] hover:underline"
                     >
-                      <option value="ALL">All Categories</option>
-                      <option value="Core">Core</option>
-                      <option value="Networking">Networking</option>
-                      <option value="Interface">Interface</option>
-                      <option value="ERC">ERC</option>
-                      <option value="RIP">RIP</option>
-                      <option value="Meta">Meta</option>
-                      <option value="Informational">Informational</option>
-                    </select>
+                      PR Analytics <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                  {prMonthlyActivity.length === 0 ? (
+                    <p className="flex-1 border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No PR activity data for this period.</p>
+                  ) : (
+                    <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
+                      <div className="relative h-[300px]">
+                        <ChartWatermark position="center" />
+                        <ReactECharts
+                          option={prActivityOption}
+                          style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
+                          opts={{ renderer: "svg" }}
+                          onEvents={{
+                            click: () => {
+                              router.push(`/analytics/prs?range=custom&fromMonth=${effectiveFrom}&toMonth=${effectiveTo}${repo !== "all" ? `&repo=${repo}` : ""}`);
+                            },
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  <ChartFooter />
+                </div>
+              </div>
+
+              <div className="grid items-stretch gap-4 xl:grid-cols-12">
+                <div id="change-timeline" className="scroll-mt-24 xl:col-span-6 flex flex-col rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                  <div className="mb-3 flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Change Timeline</h3>
+                        <CopyLinkButton anchor="change-timeline" label="Change Timeline" />
+                      </div>
+                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                        {isSingleMonth
+                          ? `Daily status, content, and metadata changes across ${displayPeriodLabel}.`
+                          : `Monthly status, content, and metadata changes from ${monthLabel(chartFromMonth)} to ${monthLabel(chartToMonth)}.`}
+                      </p>
+                    </div>
                     <button
                       type="button"
-                      onClick={exportDraftFinalCsv}
+                      onClick={exportBreakdownCsv}
                       title="Download CSV"
                       aria-label="Download CSV"
                       className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
@@ -1935,24 +1881,93 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                       <Download className="h-3.5 w-3.5" />
                     </button>
                   </div>
+                  {changeMixTrend.length === 0 ? (
+                    <p className="flex-1 border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No historical change data yet.</p>
+                  ) : (
+                    <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
+                      <div className="relative h-[300px]">
+                        <ChartWatermark position="center" />
+                        <ReactECharts
+                          option={changeMixOption}
+                          style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
+                          opts={{ renderer: "svg" }}
+                          onEvents={{
+                            click: (params: { seriesName?: string }) => {
+                              const s = params?.seriesName;
+                              if (s === "Status Changes") setChangeFilter("status-change");
+                              else if (s === "Content Changes") setChangeFilter("content-change");
+                              else if (s === "Metadata Changes") setChangeFilter("metadata-change");
+                              tableSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            },
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  <ChartFooter />
                 </div>
-                <div className="relative h-[320px] border-t border-[var(--border)] pt-3">
-                  <ChartWatermark position="center" />
-                  <ReactECharts
-                    option={draftVsFinalOption}
-                    style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
-                    opts={{ renderer: "svg" }}
-                    onEvents={{
-                      click: (params: { seriesName?: string }) => {
-                        if (params?.seriesName === "Draft" || params?.seriesName === "Final") {
-                          setTableStatusFilter(params.seriesName);
-                          tableSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                        }
-                      },
-                    }}
-                  />
+
+                <div id="draft-vs-final-history" className="scroll-mt-24 xl:col-span-6 flex flex-col rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                  <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="inline-flex items-center gap-2">
+                        <TrendingUp className="h-4 w-4 text-[var(--brand-strong)]" />
+                        <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Draft vs Final History</h3>
+                        <CopyLinkButton anchor="draft-vs-final-history" label="Draft vs Final History" />
+                      </div>
+                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                        {isSingleMonth
+                          ? `Daily Draft and Final status transitions across ${displayPeriodLabel}${draftFinalCategory !== "ALL" ? ` (${draftFinalCategory})` : ""}.`
+                          : `Monthly status transitions from ${monthLabel(historyFrom)} to ${monthLabel(historyTo)}${draftFinalCategory !== "ALL" ? ` (${draftFinalCategory})` : ""}.`}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={draftFinalCategory}
+                        onChange={(e) => setDraftFinalCategory(e.target.value)}
+                        className="h-8 text-xs"
+                        aria-label="Filter Draft vs Final by category or type"
+                      >
+                        <option value="ALL">All Categories</option>
+                        <option value="Core">Core</option>
+                        <option value="Networking">Networking</option>
+                        <option value="Interface">Interface</option>
+                        <option value="ERC">ERC</option>
+                        <option value="RIP">RIP</option>
+                        <option value="Meta">Meta</option>
+                        <option value="Informational">Informational</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={exportDraftFinalCsv}
+                        title="Download CSV"
+                        aria-label="Download CSV"
+                        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
+                    <div className="relative h-[300px]">
+                      <ChartWatermark position="center" />
+                      <ReactECharts
+                        option={draftVsFinalOption}
+                        style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
+                        opts={{ renderer: "svg" }}
+                        onEvents={{
+                          click: (params: { seriesName?: string }) => {
+                            if (params?.seriesName === "Draft" || params?.seriesName === "Final") {
+                              setTableStatusFilter(params.seriesName);
+                              tableSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }
+                          },
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <ChartFooter nextUpdateAt={historyUpdatedAt} />
                 </div>
-                <ChartFooter nextUpdateAt={historyUpdatedAt} />
               </div>
 
               <div id="category-trend-by-status" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
@@ -2015,25 +2030,27 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
               </div>
 
               <div ref={tableSectionRef} id="proposal-changes" className="scroll-mt-24 overflow-hidden rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h3 className="dec-title text-base font-semibold text-[var(--ink)]">
                       Proposal Changes - {displayPeriodLabel}
                       {rangeDays != null ? ` · last ${rangeDays} days` : ""}
                     </h3>
                     <CopyLinkButton anchor="proposal-changes" label="Proposal Changes" />
                   </div>
-                  <span className="text-xs text-muted-foreground">{rangeFilteredRows.length} shown</span>
+                  <span className="font-mono text-xs text-[var(--ink-muted)]">{rangeFilteredRows.length} shown</span>
                 </div>
                 {/* Filter bar — defaults to status changes, most recent first. */}
-                <div className="space-y-2.5 border-b border-border bg-muted/20 px-3 py-3">
+                <div className="space-y-2.5 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex rounded-md border border-border bg-background p-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {changeTabs.map((tab) => (
                         <button
                           key={tab.key}
+                          type="button"
+                          data-active={changeFilter === tab.key ? "true" : undefined}
                           onClick={() => { setChangeFilter(tab.key); setParams({ page: "1" }); }}
-                          className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${changeFilter === tab.key ? "bg-primary/10 text-primary ring-1 ring-primary/30" : "text-muted-foreground hover:text-foreground"}`}
+                          className="chip cursor-pointer"
                         >
                           {tab.label}
                         </button>
@@ -2042,7 +2059,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <select
                       value={tableRepoFilter ?? "all"}
                       onChange={(e) => { setTableRepoFilter(e.target.value === "all" ? null : (e.target.value as "eips" | "ercs" | "rips")); setParams({ page: "1" }); }}
-                      className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                      className="h-8 text-xs"
                       aria-label="Repository"
                     >
                       <option value="all">All repos</option>
@@ -2053,7 +2070,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <select
                       value={tableStatusFilter ?? "all"}
                       onChange={(e) => { setTableStatusFilter(e.target.value === "all" ? null : e.target.value); setParams({ page: "1" }); }}
-                      className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                      className="h-8 text-xs"
                       aria-label="Target status"
                     >
                       <option value="all">Any status</option>
@@ -2062,7 +2079,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <select
                       value={sortFilter}
                       onChange={(e) => { setSortFilter(e.target.value as typeof sortFilter); setParams({ page: "1" }); }}
-                      className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                      className="h-8 text-xs"
                       aria-label="Sort"
                     >
                       {sortOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
@@ -2071,9 +2088,9 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                       value={globalSearch}
                       onChange={(e) => { setGlobalSearch(e.target.value); setParams({ page: "1" }); }}
                       placeholder="Search proposals, authors…"
-                      className="h-8 flex-1 min-w-[160px] rounded-md border border-border bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground/70"
+                      className="h-8 flex-1 min-w-[160px] rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none"
                     />
-                    <button onClick={clearTableFilters} className="h-8 rounded-md border border-border bg-background px-2.5 text-xs text-foreground hover:bg-muted/60">
+                    <button type="button" onClick={clearTableFilters} className="btn btn-outline h-8 px-3 text-xs">
                       Reset
                     </button>
                   </div>
@@ -2134,47 +2151,47 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                           <td className="px-4 py-3 align-top">
                             <LedgerBadge token={r.currentStatus}>{r.currentStatus}</LedgerBadge>
                           </td>
-                          <td className="px-3 py-2 align-top text-xs text-muted-foreground">
+                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">
                             {r.statusTransition ? (
                               <>
-                                <p>{r.statusTransition.from || "Unknown"} {"->"} {r.statusTransition.to}</p>
-                                <p>{formatDateTime(r.statusTransition.changedAt)}</p>
+                                <p className="text-[var(--ink)]">{r.statusTransition.from || "Unknown"} {"->"} {r.statusTransition.to}</p>
+                                <p className="font-mono text-[11px]">{formatDateTime(r.statusTransition.changedAt)}</p>
                               </>
                             ) : "—"}
                           </td>
-                          <td className="px-3 py-2 align-top">
+                          <td className="px-4 py-3 align-top">
                             <div className="mb-1 flex flex-wrap gap-1">
                               {r.changedTypes.map((ct) => (
-                                <span key={ct} className="rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                                <span key={ct} className="chip font-mono text-[10px]">
                                   {CHANGE_LABELS[ct]}
                                 </span>
                               ))}
                             </div>
-                            <p className="max-w-[260px] text-xs text-muted-foreground">{r.changeSummary}</p>
+                            <p className="max-w-[260px] text-xs text-[var(--ink-muted)]">{r.changeSummary}</p>
                           </td>
-                          <td className="px-3 py-2 align-top text-xs">
+                          <td className="px-4 py-3 align-top text-xs">
                             {r.primaryPrNumber ? (
                               <>
-                                <Link href={r.primaryPrUrl || `/pr/${r.repo}/${r.primaryPrNumber}`} className="font-medium text-primary hover:underline">
+                                <Link href={r.primaryPrUrl || `/pr/${r.repo}/${r.primaryPrNumber}`} className="font-mono font-medium text-[var(--brand-strong)] hover:underline">
                                   PR #{r.primaryPrNumber}
                                 </Link>
-                                <p className="text-muted-foreground">+{Math.max(0, r.allPrNumbers.length - 1)} more</p>
+                                <p className="font-mono text-[11px] text-[var(--ink-faint)]">+{Math.max(0, r.allPrNumbers.length - 1)} more</p>
                               </>
                             ) : "—"}
                           </td>
-                          <td className="px-3 py-2 align-top text-xs text-muted-foreground">{r.author || "—"}</td>
-                          <td className="px-3 py-2 align-top text-xs text-muted-foreground">
+                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">{r.author || "—"}</td>
+                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">
                             {(() => {
                               const latest = latestChangeDescriptor(r);
                               return (
                                 <>
-                                  <p className="font-medium text-foreground/90">{latest.source}</p>
-                                  <p>{formatDateTime(latest.at)}</p>
+                                  <p className="font-medium text-[var(--ink)]">{latest.source}</p>
+                                  <p className="font-mono text-[11px]">{formatDateTime(latest.at)}</p>
                                 </>
                               );
                             })()}
                           </td>
-                          <td className="px-3 py-2 align-top text-xs text-muted-foreground">
+                          <td className="px-4 py-3 align-top text-right font-mono text-[11px] text-[var(--ink-muted)]">
                             <p>PRs: {r.linkedPrCount}</p>
                             <p>Commits: {r.commits}</p>
                             <p>Files: {r.filesChanged}</p>
@@ -2187,20 +2204,24 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 </div>
 
                 {meta && meta.totalPages > 1 && (
-                  <div className="flex items-center justify-between border-t border-border bg-muted/30 px-3 py-2">
-                    <span className="text-xs text-muted-foreground">Page {meta.page} of {meta.totalPages} · {meta.total} rows</span>
+                  <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-2)] px-5 py-2.5">
+                    <span className="font-mono text-xs text-[var(--ink-muted)]">Page {meta.page} of {meta.totalPages} · {meta.total} rows</span>
                     <div className="flex items-center gap-1">
                       <button
+                        type="button"
                         onClick={() => setParams({ page: String(Math.max(1, meta.page - 1)) })}
                         disabled={meta.page <= 1}
-                        className="inline-flex h-7 items-center rounded border border-border px-2 text-xs text-foreground disabled:opacity-40"
+                        className="btn h-7 w-7 p-0 disabled:opacity-40"
+                        aria-label="Previous page"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => setParams({ page: String(Math.min(meta.totalPages, meta.page + 1)) })}
                         disabled={meta.page >= meta.totalPages}
-                        className="inline-flex h-7 items-center rounded border border-border px-2 text-xs text-foreground disabled:opacity-40"
+                        className="btn h-7 w-7 p-0 disabled:opacity-40"
+                        aria-label="Next page"
                       >
                         <ChevronRight className="h-3.5 w-3.5" />
                       </button>
