@@ -2077,6 +2077,9 @@ export const exploreProcedures = {
       from: z.string().optional(),
       to: z.string().optional(),
       limit: z.number().min(1).max(15).default(10),
+      // Role filter for the top-N view — mirrors getLeaderboard (CONTRIBUTOR and
+      // ALL are both unfiltered; the specific roles filter by resolveDisplayRole).
+      role: z.enum(['ALL', 'COORDINATOR', 'EDITOR', 'ASSOCIATE_EDITOR', 'REVIEWER', 'CONTRIBUTOR']).default('ALL'),
       // When set, returns the monthly trend for this single contributor instead
       // of the top-N. With splitByRepo, one series per repository (EIPs/ERCs/RIPs).
       actor: z.string().trim().min(1).optional(),
@@ -2133,19 +2136,30 @@ export const exploreProcedures = {
         };
       }
 
-      const rows = await prisma.$queryRaw<Array<{
+      // Role filter mirrors getLeaderboard: ALL and CONTRIBUTOR are unfiltered;
+      // the specific roles keep only actors whose resolveDisplayRole matches.
+      const roleNeedsFilter = input.role !== 'ALL' && input.role !== 'CONTRIBUTOR';
+      // When filtering by a specific role we pull a wider candidate pool (the
+      // role is resolved in JS, not SQL) and then slice to `limit` after; the
+      // canonical role sets are small, so a generous pool always covers them.
+      const candidatePool = roleNeedsFilter ? 500 : input.limit;
+
+      // Canonicalize actors (fold display-name rows into their handle) exactly
+      // like getLeaderboard, so top-N / roles / series all agree with the table.
+      const rows = await prisma.$queryRawUnsafe<Array<{
         month: string;
         actor: string;
         n: bigint;
         actor_total: bigint;
-      }>>`
+      }>>(
+        `
         WITH filtered AS (
-          SELECT ca.actor, ca.occurred_at
+          SELECT ${actorCanonicalSql('ca.actor')} AS actor, ca.occurred_at
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE (${fromDate}::timestamp IS NULL OR ca.occurred_at >= ${fromDate})
-            AND (${toDate}::timestamp IS NULL OR ca.occurred_at <= ${toDate})
-            AND (${repoFilter}::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = ${repoFilter})
+          WHERE ($1::timestamp IS NULL OR ca.occurred_at >= $1::timestamp)
+            AND ($2::timestamp IS NULL OR ca.occurred_at <= $2::timestamp)
+            AND ($3::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = $3)
             AND ca.occurred_at IS NOT NULL
             AND ca.actor NOT LIKE '%[bot]%'
             AND LOWER(ca.actor) NOT LIKE '%bot'
@@ -2156,7 +2170,7 @@ export const exploreProcedures = {
           FROM filtered
           GROUP BY actor
           ORDER BY COUNT(*) DESC
-          LIMIT ${input.limit}
+          LIMIT $4
         )
         SELECT
           TO_CHAR(date_trunc('month', f.occurred_at), 'YYYY-MM') AS month,
@@ -2167,7 +2181,12 @@ export const exploreProcedures = {
         JOIN top_actors t ON t.actor = f.actor
         GROUP BY date_trunc('month', f.occurred_at), f.actor, t.actor_total
         ORDER BY date_trunc('month', f.occurred_at)
-      `;
+        `,
+        fromDate,
+        toDate,
+        repoFilter,
+        candidatePool,
+      );
 
       // Aligned month axis
       const months = Array.from(new Set(rows.map((r) => r.month))).sort();
@@ -2184,7 +2203,7 @@ export const exploreProcedures = {
         s.data[monthIdx.get(r.month)!] = Number(r.n);
       }
 
-      const series = Array.from(byActor.entries())
+      let series = Array.from(byActor.entries())
         .map(([actor, s]) => ({
           actor,
           role: resolveDisplayRole(actor),
@@ -2192,6 +2211,9 @@ export const exploreProcedures = {
           data: s.data,
         }))
         .sort((a, b) => b.total - a.total);
+
+      if (roleNeedsFilter) series = series.filter((e) => e.role === input.role);
+      series = series.slice(0, input.limit);
 
       return { months, series };
     }),

@@ -323,7 +323,7 @@ function LeaderboardContent() {
     setTrendLoading(true);
     const req = focusActor
       ? client.explore.getContributionTrend({ repo, from, to, actor: focusActor, splitByRepo: true })
-      : client.explore.getContributionTrend({ repo, from, to, limit: 10 });
+      : client.explore.getContributionTrend({ repo, from, to, limit: 10, role });
     req
       .then((res) => {
         if (!cancelled) setTrend(res as TrendData);
@@ -338,7 +338,7 @@ function LeaderboardContent() {
     return () => {
       cancelled = true;
     };
-  }, [repo, from, to, focusActor]);
+  }, [repo, from, to, focusActor, role]);
 
   // Fetch per-repo contribution mix for the focused contributor so the right-hand
   // bar chart can stack EIPs / ERCs / RIPs (mirrors the trend chart's repo split).
@@ -1143,7 +1143,9 @@ function LeaderboardContent() {
             description={
               focusActor
                 ? 'Monthly activity for this contributor, split by repository (EIPs, ERCs, RIPs) across the selected window. Clear the search or close the selection to return to the top-10 view.'
-                : 'Monthly activity of the top 10 contributors (editors, reviewers and contributors) for the selected window and repository.'
+                : role === 'ALL' || role === 'CONTRIBUTOR'
+                  ? 'Monthly activity of the top 10 contributors (editors, reviewers and contributors) for the selected window and repository.'
+                  : `Monthly activity of the top 10 ${(ROLE_OPTIONS.find((o) => o.value === role)?.label ?? 'contributors').toLowerCase()} for the selected window and repository.`
             }
           />
           <div className={cn('grid gap-4', focusActor && actionMixOption ? 'lg:grid-cols-5' : 'grid-cols-1')}>
