@@ -33,6 +33,27 @@ export const CANONICAL_ASSOCIATE_EDITOR_LOWER = ASSOCIATE_EIP_EDITORS.map((a) =>
 export const EIP_COORDINATORS = ['poojaranjan'] as const;
 export const EIP_COORDINATOR_LOWER = ['poojaranjan', 'pooja ranjan'];
 
+export const CANONICAL_ACTOR_ALIASES: Record<string, string> = {
+  'pooja ranjan': 'poojaranjan',
+};
+
+export function canonicalizeActor(actor: string): string {
+  const trimmed = actor.trim();
+  const lower = trimmed.toLowerCase();
+  return CANONICAL_ACTOR_ALIASES[lower] ?? trimmed;
+}
+
+export function actorAliases(actor: string): string[] {
+  const lower = canonicalizeActor(actor).toLowerCase();
+  const aliases = new Set<string>([lower, actor.trim().toLowerCase()]);
+  for (const [alias, target] of Object.entries(CANONICAL_ACTOR_ALIASES)) {
+    if (target.toLowerCase() === lower) {
+      aliases.add(alias);
+    }
+  }
+  return Array.from(aliases);
+}
+
 export const EXCLUDED_EDITOR_HANDLES = [
   "abcoathup",
   "eip-review-bot",
