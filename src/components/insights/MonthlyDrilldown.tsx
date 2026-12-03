@@ -247,9 +247,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [statusTrendStatus, setStatusTrendStatus] = useState<string>("ALL");
   const [statusCategoryTrend, setStatusCategoryTrend] = useState<Array<{ month: string; status: string; category: string; count: number }>>([]);
   const [changeMixTrend, setChangeMixTrend] = useState<Array<{ month: string; status: number; content: number; metadata: number }>>([]);
-  const [editorView, setEditorView] = useState<"chart" | "list">("chart");
   const [editorChartMode, setEditorChartMode] = useState<"action" | "repo">("action");
-  const [contributorView, setContributorView] = useState<"chart" | "list">("chart");
   const [statusCategoryUpdatedAt, setStatusCategoryUpdatedAt] = useState<string | null>(null);
   const [columnSearch, setColumnSearch] = useState<Record<string, string>>({});
   const [tableStatusFilter, setTableStatusFilter] = useState<string | null>(null);
@@ -1610,7 +1608,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                           {t.label} <span className="ml-1 font-mono opacity-75">{t.count}</span>
                         </button>
                       ))}
-                      {peopleRoleTab === "editors" && editorView === "chart" && (
+                      {peopleRoleTab === "editors" && (
                         <div role="radiogroup" aria-label="Editor chart breakdown" className="ml-1 inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
                           <button
                             type="button"
@@ -1632,33 +1630,13 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                           </button>
                         </div>
                       )}
-                      <div role="radiogroup" aria-label="Leaderboard view" className="ml-1 inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={editorView === "chart"}
-                          onClick={() => setEditorView("chart")}
-                          className={`rounded px-2 py-0.5 transition-colors ${editorView === "chart" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
-                        >
-                          Chart
-                        </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={editorView === "list"}
-                          onClick={() => setEditorView("list")}
-                          className={`rounded px-2 py-0.5 transition-colors ${editorView === "list" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
-                        >
-                          List
-                        </button>
-                      </div>
                     </div>
                   </div>
 
                   {peopleRoleTab === "editors" ? (
                     editors.length === 0 ? (
                       <p className="text-sm text-[var(--ink-muted)]">No editor activity for this period.</p>
-                    ) : editorView === "chart" ? (
+                    ) : (
                       <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
                         <div className="relative h-full min-h-[280px]">
                           <ChartWatermark position="center" />
@@ -1674,38 +1652,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                           />
                         </div>
                       </div>
-                    ) : (
-                      <div className="min-h-[300px] flex-1 overflow-y-auto border-t border-[var(--border)] pt-3">
-                        <div className="divide-y divide-[var(--border)]">
-                          {editors.slice(0, 8).map((ed, idx) => (
-                            <Link
-                              key={ed.editor}
-                              href={`/contributors/${encodeURIComponent(ed.editor)}`}
-                              className="flex items-center justify-between gap-3 py-2 text-xs transition-colors hover:bg-[var(--surface-2)] px-2"
-                            >
-                              <div className="flex min-w-0 items-center gap-2.5">
-                                <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
-                                <img
-                                  src={actorAvatarImage(ed.editor)}
-                                  alt={ed.editor}
-                                  onError={(ev) => {
-                                    (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(ed.editor)}&background=0f172a&color=f8fafc&size=48`;
-                                  }}
-                                  className="h-7 w-7 rounded-full border border-[var(--border)] object-cover"
-                                />
-                                <span className="truncate font-mono font-semibold text-[var(--brand-strong)]">@{ed.editor}</span>
-                              </div>
-                              <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
-                                {ed.totalActions} actions · {ed.prsTouched} PRs
-                              </span>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
                     )
                   ) : reviewers.length === 0 ? (
                     <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No reviewer activity for this period.</p>
-                  ) : editorView === "chart" ? (
+                  ) : (
                     <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
                       <div className="relative h-full min-h-[280px]">
                         <ChartWatermark position="center" />
@@ -1721,34 +1671,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                         />
                       </div>
                     </div>
-                  ) : (
-                    <div className="min-h-[300px] flex-1 overflow-y-auto border-t border-[var(--border)] pt-2">
-                      <div className="divide-y divide-[var(--border)]">
-                        {reviewers.slice(0, 8).map((person, idx) => (
-                          <Link
-                            key={person.actor}
-                            href={`/contributors/${encodeURIComponent(person.actor)}`}
-                            className="flex items-center justify-between gap-3 px-2 py-2 text-xs transition-colors hover:bg-[var(--surface-2)]"
-                          >
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
-                              <img
-                                src={actorAvatarImage(person.actor)}
-                                alt={person.actor}
-                                onError={(ev) => {
-                                  (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.actor)}&background=0f172a&color=f8fafc&size=48`;
-                                }}
-                                className="h-7 w-7 rounded-full border border-[var(--border)] object-cover"
-                              />
-                              <span className="truncate font-mono font-semibold text-[var(--brand-strong)]">@{person.actor}</span>
-                            </div>
-                            <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
-                              {person.prsReviewed} reviews · {person.totalActions} actions
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
                   )}
                   <ChartFooter />
                 </div>
@@ -1760,31 +1682,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Contributors - {displayPeriodLabel}</h3>
                     <CopyLinkButton anchor="contributors-leaderboard" label="Contributors" />
                   </div>
-                  <div role="radiogroup" aria-label="Contributors view" className="inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={contributorView === "chart"}
-                      onClick={() => setContributorView("chart")}
-                      className={`rounded px-2 py-0.5 transition-colors ${contributorView === "chart" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
-                    >
-                      Chart
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={contributorView === "list"}
-                      onClick={() => setContributorView("list")}
-                      className={`rounded px-2 py-0.5 transition-colors ${contributorView === "list" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
-                    >
-                      List
-                    </button>
-                  </div>
                 </div>
 
                 {contributors.length === 0 ? (
                   <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No contributor activity for this period.</p>
-                ) : contributorView === "chart" ? (
+                ) : (
                   <div className="min-h-[300px] border-t border-[var(--border)] pt-3">
                     <div className="relative h-[300px]">
                       <ChartWatermark position="center" />
@@ -1798,34 +1700,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                           },
                         }}
                       />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="border-t border-[var(--border)] pt-2">
-                    <div className="grid gap-x-6 divide-y divide-[var(--border)] md:grid-cols-2 md:divide-y-0">
-                      {contributors.slice(0, 10).map((person, idx) => (
-                        <Link
-                          key={person.actor}
-                          href={`/contributors/${encodeURIComponent(person.actor)}`}
-                          className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-2 py-2 text-xs transition-colors hover:bg-[var(--surface-2)]"
-                        >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
-                            <img
-                              src={actorAvatarImage(person.actor)}
-                              alt={person.actor}
-                              onError={(ev) => {
-                                (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.actor)}&background=0f172a&color=f8fafc&size=48`;
-                              }}
-                              className="h-7 w-7 rounded-full border border-[var(--border)] object-cover"
-                            />
-                            <span className="truncate font-mono font-semibold text-[var(--brand-strong)]">@{person.actor}</span>
-                          </div>
-                          <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
-                            {person.totalActions} actions · {person.prsTouched} PRs
-                          </span>
-                        </Link>
-                      ))}
                     </div>
                   </div>
                 )}
