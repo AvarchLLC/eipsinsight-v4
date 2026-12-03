@@ -7,6 +7,7 @@ import {
   OFFICIAL_EDITORS_BY_CATEGORY,
   actorAliases,
   canonicalizeActor,
+  actorCanonicalSql,
 } from '@/data/eip-contributor-roles'
 import { prisma } from '@/lib/prisma'
 import * as z from 'zod'
@@ -1989,6 +1990,84 @@ export const exploreProcedures = {
       return { items, summary };
     }),
 
+  // Per-repository breakdown of a single contributor's PR-action metrics
+  // (created, reviewed, merged, comments, PRs touched), so the Contribution Mix
+  // bars can be stacked by repo (EIPs/ERCs/RIPs) like the trend chart. Metric
+  // SQL mirrors getLeaderboard so segment sums match the leaderboard totals;
+  // aliases fold in via actorCanonicalSql (single source of truth).
+  getActorContributionMix: optionalAuthProcedure
+    .input(z.object({
+      actor: z.string().trim().min(1),
+      repo: z.enum(['all', 'eips', 'ercs', 'rips']).default('all'),
+      from: z.string().optional(),
+      to: z.string().optional(),
+    }))
+    .handler(async ({ input }) => {
+      const canonicalActor = canonicalizeActor(input.actor).toLowerCase();
+      const repoFilter = input.repo === 'all' ? null : input.repo;
+      const fromIso = input.from ? `${input.from}T00:00:00.000Z` : null;
+      const toIso = input.to ? `${input.to}T23:59:59.999Z` : null;
+
+      const rows = await prisma.$queryRawUnsafe<Array<{
+        repo_short: string;
+        prs_touched: bigint;
+        prs_created: bigint;
+        prs_merged: bigint;
+        comments: bigint;
+        reviews: bigint;
+      }>>(
+        `
+        WITH filtered AS (
+          SELECT
+            ca.pr_number,
+            ca.action_type,
+            ${actorCanonicalSql('ca.actor')} AS canonical_actor,
+            LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) AS repo_short
+          FROM contributor_activity ca
+          LEFT JOIN repositories r ON r.id = ca.repository_id
+          WHERE ($1::timestamp IS NULL OR ca.occurred_at >= $1::timestamp)
+            AND ($2::timestamp IS NULL OR ca.occurred_at <= $2::timestamp)
+            AND ($3::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = $3)
+        )
+        SELECT
+          repo_short,
+          COUNT(DISTINCT pr_number) AS prs_touched,
+          COUNT(DISTINCT CASE WHEN LOWER(COALESCE(action_type, '')) = 'opened' THEN pr_number END) AS prs_created,
+          COUNT(DISTINCT CASE WHEN LOWER(COALESCE(action_type, '')) = 'merged' THEN pr_number END) AS prs_merged,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) IN ('commented', 'issue_comment')) AS comments,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) = 'reviewed') AS reviews
+        FROM filtered
+        WHERE canonical_actor = $4
+          AND repo_short IN ('eips', 'ercs', 'rips')
+        GROUP BY repo_short
+        `,
+        fromIso,
+        toIso,
+        repoFilter,
+        canonicalActor,
+      );
+
+      const byRepo = (short: string) => {
+        const r = rows.find((x) => x.repo_short === short);
+        return {
+          prsCreated: Number(r?.prs_created ?? 0),
+          prsReviewed: Number(r?.reviews ?? 0),
+          prsMerged: Number(r?.prs_merged ?? 0),
+          comments: Number(r?.comments ?? 0),
+          prsTouched: Number(r?.prs_touched ?? 0),
+        };
+      };
+
+      return {
+        actor: canonicalizeActor(input.actor),
+        repos: {
+          eips: byRepo('eips'),
+          ercs: byRepo('ercs'),
+          rips: byRepo('rips'),
+        },
+      };
+    }),
+
   // Monthly contribution trend as per-actor series for the top-N contributors
   // (editors, reviewers, contributors) in the window. Respects the same repo /
   // date filters as getLeaderboard. Returns aligned months + one series per actor.
@@ -1998,6 +2077,9 @@ export const exploreProcedures = {
       from: z.string().optional(),
       to: z.string().optional(),
       limit: z.number().min(1).max(15).default(10),
+      // Role filter for the top-N view — mirrors getLeaderboard (CONTRIBUTOR and
+      // ALL are both unfiltered; the specific roles filter by resolveDisplayRole).
+      role: z.enum(['ALL', 'COORDINATOR', 'EDITOR', 'ASSOCIATE_EDITOR', 'REVIEWER', 'CONTRIBUTOR']).default('ALL'),
       // When set, returns the monthly trend for this single contributor instead
       // of the top-N. With splitByRepo, one series per repository (EIPs/ERCs/RIPs).
       actor: z.string().trim().min(1).optional(),
@@ -2054,19 +2136,30 @@ export const exploreProcedures = {
         };
       }
 
-      const rows = await prisma.$queryRaw<Array<{
+      // Role filter mirrors getLeaderboard: ALL and CONTRIBUTOR are unfiltered;
+      // the specific roles keep only actors whose resolveDisplayRole matches.
+      const roleNeedsFilter = input.role !== 'ALL' && input.role !== 'CONTRIBUTOR';
+      // When filtering by a specific role we pull a wider candidate pool (the
+      // role is resolved in JS, not SQL) and then slice to `limit` after; the
+      // canonical role sets are small, so a generous pool always covers them.
+      const candidatePool = roleNeedsFilter ? 500 : input.limit;
+
+      // Canonicalize actors (fold display-name rows into their handle) exactly
+      // like getLeaderboard, so top-N / roles / series all agree with the table.
+      const rows = await prisma.$queryRawUnsafe<Array<{
         month: string;
         actor: string;
         n: bigint;
         actor_total: bigint;
-      }>>`
+      }>>(
+        `
         WITH filtered AS (
-          SELECT ca.actor, ca.occurred_at
+          SELECT ${actorCanonicalSql('ca.actor')} AS actor, ca.occurred_at
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE (${fromDate}::timestamp IS NULL OR ca.occurred_at >= ${fromDate})
-            AND (${toDate}::timestamp IS NULL OR ca.occurred_at <= ${toDate})
-            AND (${repoFilter}::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = ${repoFilter})
+          WHERE ($1::timestamp IS NULL OR ca.occurred_at >= $1::timestamp)
+            AND ($2::timestamp IS NULL OR ca.occurred_at <= $2::timestamp)
+            AND ($3::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = $3)
             AND ca.occurred_at IS NOT NULL
             AND ca.actor NOT LIKE '%[bot]%'
             AND LOWER(ca.actor) NOT LIKE '%bot'
@@ -2077,7 +2170,7 @@ export const exploreProcedures = {
           FROM filtered
           GROUP BY actor
           ORDER BY COUNT(*) DESC
-          LIMIT ${input.limit}
+          LIMIT $4
         )
         SELECT
           TO_CHAR(date_trunc('month', f.occurred_at), 'YYYY-MM') AS month,
@@ -2088,7 +2181,12 @@ export const exploreProcedures = {
         JOIN top_actors t ON t.actor = f.actor
         GROUP BY date_trunc('month', f.occurred_at), f.actor, t.actor_total
         ORDER BY date_trunc('month', f.occurred_at)
-      `;
+        `,
+        fromDate,
+        toDate,
+        repoFilter,
+        candidatePool,
+      );
 
       // Aligned month axis
       const months = Array.from(new Set(rows.map((r) => r.month))).sort();
@@ -2105,7 +2203,7 @@ export const exploreProcedures = {
         s.data[monthIdx.get(r.month)!] = Number(r.n);
       }
 
-      const series = Array.from(byActor.entries())
+      let series = Array.from(byActor.entries())
         .map(([actor, s]) => ({
           actor,
           role: resolveDisplayRole(actor),
@@ -2113,6 +2211,9 @@ export const exploreProcedures = {
           data: s.data,
         }))
         .sort((a, b) => b.total - a.total);
+
+      if (roleNeedsFilter) series = series.filter((e) => e.role === input.role);
+      series = series.slice(0, input.limit);
 
       return { months, series };
     }),

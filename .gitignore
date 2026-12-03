@@ -56,3 +56,7 @@ scripts/*
 
 # Original (unoptimized) event photo drops — keep only the optimized web copies under public/events/<slug>/
 public/events/devcon 8/
+
+# Playwright
+test-results/
+playwright-report/

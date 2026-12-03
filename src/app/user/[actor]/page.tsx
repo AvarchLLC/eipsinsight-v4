@@ -36,6 +36,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuCheckboxItem,
+} from "@/components/ui/dropdown-menu";
+import { ListFilter, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ActionCount = { actionType: string; count: number };
@@ -252,6 +261,11 @@ export default function PersonProfilePage() {
   const filteredActionBreakdown = (data?.actionBreakdown ?? []).filter((a: ActionCount) =>
     activeActions.has(a.actionType),
   );
+  // Totals per action type for the filter menu, and how many are currently shown.
+  const actionCountMap = new Map<string, number>(
+    (data?.actionBreakdown ?? []).map((a: ActionCount) => [a.actionType, a.count]),
+  );
+  const activeActionCount = allActions.filter((a) => activeActions.has(a)).length;
   // Per-action-type monthly series so the timeline can show the selected actions over time.
   const monthlyByAction = useMemo(() => {
     if (!data) return [];
@@ -478,37 +492,74 @@ export default function PersonProfilePage() {
           description="Monthly actions by type. Toggle action types to focus both charts."
         />
 
-        {/* Action-type filters drive both charts below */}
+        {/* Action-type filters drive both charts below — collapsed into a single
+            menu with Select all / Clear all, plus per-type toggles. */}
         {allActions.length > 0 && (
           <div className="mb-5 flex flex-wrap items-center gap-2">
-            {allActions.map((a) => {
-              const on = activeActions.has(a);
-              const color = colorForAction(a);
-              return (
-                <button
-                  key={a}
-                  type="button"
-                  onClick={() => toggleAction(a)}
-                  aria-pressed={on}
-                  className={cn("chip cursor-pointer", !on && "opacity-55 hover:opacity-80")}
-                  data-active={on ? "true" : undefined}
-                >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-[1px]"
-                    style={{ background: on ? color : "transparent", border: `1.5px solid ${color}` }}
-                  />
-                  {prettyAction(a)}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="chip cursor-pointer gap-1.5">
+                  <ListFilter className="h-3.5 w-3.5" />
+                  Action types
+                  <span className="font-mono text-[var(--ink-muted)]">
+                    {activeActionCount}/{allActions.length}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                 </button>
-              );
-            })}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-64">
+                <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+                  <DropdownMenuLabel className="p-0 text-[var(--ink-muted)]">Action types</DropdownMenuLabel>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedActions(null)}
+                      className="text-xs font-medium text-[var(--brand-strong)] hover:underline"
+                    >
+                      Select all
+                    </button>
+                    <span className="text-[var(--border)]">|</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedActions(new Set())}
+                      className="text-xs font-medium text-[var(--ink-muted)] hover:underline"
+                    >
+                      Clear all
+                    </button>
+                  </div>
+                </div>
+                <DropdownMenuSeparator />
+                {allActions.map((a) => {
+                  const on = activeActions.has(a);
+                  const color = colorForAction(a);
+                  return (
+                    <DropdownMenuCheckboxItem
+                      key={a}
+                      checked={on}
+                      onCheckedChange={() => toggleAction(a)}
+                      onSelect={(e) => e.preventDefault()}
+                      className="gap-2"
+                    >
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-[1px]"
+                        style={{ background: color, border: `1.5px solid ${color}` }}
+                      />
+                      <span className="flex-1">{prettyAction(a)}</span>
+                      <span className="font-mono text-[11px] text-[var(--ink-faint)]">
+                        {(actionCountMap.get(a) ?? 0).toLocaleString()}
+                      </span>
+                    </DropdownMenuCheckboxItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             {selectedActions && (
-              <button
-                type="button"
-                onClick={() => setSelectedActions(null)}
-                className="ml-1 text-xs font-medium text-[var(--brand-strong)] hover:underline"
-              >
-                Reset
-              </button>
+              <span className="text-xs text-[var(--ink-muted)]">
+                {activeActionCount === 0
+                  ? "No action types selected"
+                  : `${activeActionCount} of ${allActions.length} shown`}
+              </span>
             )}
           </div>
         )}

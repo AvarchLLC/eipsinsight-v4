@@ -23,6 +23,8 @@ export const MACHINE_ACTORS = new Set([
   'ai:groq',
   'ai:anthropic',
   'ai:gemini',
+  'ai:grok',
+  'grok-4.7',
   'scraper:groq',
   'scraper:anthropic',
   'scraper:gemini',
@@ -30,6 +32,7 @@ export const MACHINE_ACTORS = new Set([
 
 export function isMachineAuthored(updatedBy: string | null | undefined): boolean {
   if (!updatedBy || MACHINE_ACTORS.has(updatedBy)) return true;
+  if (updatedBy.startsWith('grok-')) return true;
   // The layer backfill is a mechanical script that only sets the `layer` flag
   // (no prose); its actor carries a parenthetical suffix, e.g.
   // "layer-backfill (unambiguous EL)". Treat any such row as machine-authored so
