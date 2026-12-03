@@ -278,7 +278,7 @@ export const insightsProcedures = {
   getStatusCategoryTrend: optionalAuthProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
-      status: z.string(),
+      status: z.string().optional(),
       fromMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       toMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       granularity: z.enum(['month', 'day']).optional().default('month'),
@@ -296,9 +296,11 @@ export const insightsProcedures = {
       const toExclusive = new Date(Date.UTC(toYear, toMon, 1)).toISOString().slice(0, 10);
       const isDay = input.granularity === 'day';
       const bucketExpr = isDay ? `TO_CHAR(date_trunc('day', se.changed_at), 'YYYY-MM-DD')` : `TO_CHAR(date_trunc('month', se.changed_at), 'YYYY-MM')`;
+      const statusFilter = input.status && input.status !== 'ALL' ? input.status : null;
 
       const rows = await prisma.$queryRawUnsafe<Array<{
         month: string;
+        status: string;
         category: string;
         count: bigint;
         latest_changed_at: Date | null;
@@ -306,6 +308,7 @@ export const insightsProcedures = {
         `
         SELECT
           ${bucketExpr} AS month,
+          se.to_status AS status,
           COALESCE(
             NULLIF(latest_category.to_category, ''),
             NULLIF(s.category, ''),
@@ -327,14 +330,14 @@ export const insightsProcedures = {
           ORDER BY ce.changed_at DESC
           LIMIT 1
         ) latest_category ON TRUE
-        WHERE se.to_status = $1
+        WHERE ($1::text IS NULL OR se.to_status = $1)
           AND se.changed_at >= $2::date
           AND se.changed_at < $3::date
           AND ($4::int[] IS NULL OR se.repository_id = ANY($4))
-        GROUP BY 1, 2
-        ORDER BY 1 ASC, 3 DESC, 2 ASC
+        GROUP BY 1, 2, 3
+        ORDER BY 1 ASC, 4 DESC, 3 ASC
         `,
-        input.status,
+        statusFilter,
         fromDate,
         toExclusive,
         repoIds
@@ -349,6 +352,7 @@ export const insightsProcedures = {
       return {
         rows: rows.map((row) => ({
           month: row.month,
+          status: row.status,
           category: row.category,
           count: Number(row.count),
         })),

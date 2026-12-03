@@ -243,8 +243,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [peopleRoleTab, setPeopleRoleTab] = useState<"editors" | "reviewers">("editors");
   const [draftFinalHistory, setDraftFinalHistory] = useState<Array<{ month: string; draft: number; final: number }>>([]);
   const [historyUpdatedAt, setHistoryUpdatedAt] = useState<string | null>(null);
-  const [statusTrendStatus, setStatusTrendStatus] = useState<string>("Review");
-  const [statusCategoryTrend, setStatusCategoryTrend] = useState<Array<{ month: string; category: string; count: number }>>([]);
+  const [statusTrendStatus, setStatusTrendStatus] = useState<string>("ALL");
+  const [statusCategoryTrend, setStatusCategoryTrend] = useState<Array<{ month: string; status: string; category: string; count: number }>>([]);
   const [changeMixTrend, setChangeMixTrend] = useState<Array<{ month: string; status: number; content: number; metadata: number }>>([]);
   const [editorView, setEditorView] = useState<"chart" | "list">("chart");
   const [contributorView, setContributorView] = useState<"chart" | "list">("chart");
@@ -883,6 +883,84 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     const months = Array.from(new Set(statusCategoryTrend.map((row) => row.month))).sort();
     const categories = Array.from(new Set(statusCategoryTrend.map((row) => row.category)));
     const monthLabels = months.map((m) => formatBucketLabel(m));
+
+    if (statusTrendStatus === "ALL") {
+      const statusesInData = STATUS_ORDER.filter((st) =>
+        statusCategoryTrend.some((row) => row.status === st && row.count > 0)
+      );
+      const monthIdx = new Map(months.map((m, i) => [m, i]));
+      const catIdx = new Map(categories.map((c, i) => [c, i]));
+
+      const series = statusesInData.map((st, sIdx) => {
+        const points = statusCategoryTrend
+          .filter((row) => row.status === st && row.count > 0)
+          .map((row) => [
+            monthIdx.get(row.month) ?? 0,
+            catIdx.get(row.category) ?? 0,
+            row.count,
+            row.month,
+            row.category,
+          ]);
+        return {
+          name: st,
+          type: "scatter",
+          symbolSize: (val: number[]) => Math.min(34, Math.max(10, 8 + Math.sqrt(val[2] ?? 1) * 6)),
+          // Slight horizontal jitter per status so multiple statuses on same (date, category) don't overlap
+          data: points.map((p) => [
+            Number(p[0]) + ((sIdx - (statusesInData.length - 1) / 2) * 0.12),
+            p[1],
+            p[2],
+            p[3],
+            p[4],
+          ]),
+          itemStyle: {
+            color: STATUS_COLORS[st] || "#64748b",
+            opacity: 0.9,
+            borderColor: isDark ? "#0f172a" : "#ffffff",
+            borderWidth: 1.5,
+          },
+        };
+      });
+
+      return {
+        backgroundColor: "transparent",
+        tooltip: chartTooltip({
+          trigger: "item",
+          formatter: (param: { seriesName: string; color: string; value: [number, number, number, string, string] }) => {
+            const [, , count, rawMonth, category] = param.value;
+            return [
+              `<div style="font-weight:600;color:${CHART_TOOLTIP_FG};margin-bottom:4px">${formatBucketLabel(rawMonth)} · ${category}</div>`,
+              `<span style="display:inline-block;margin-right:6px;color:${param.color}">●</span>${param.seriesName}: <b>${count}</b>`,
+            ].join("<br/>");
+          },
+        }),
+        legend: {
+          top: 0,
+          left: 0,
+          icon: "circle",
+          itemWidth: 10,
+          itemHeight: 10,
+          textStyle: { color: chartInkMuted, fontSize: 11 },
+        },
+        grid: { left: 105, right: 24, top: 48, bottom: 32 },
+        xAxis: {
+          type: "category",
+          data: monthLabels,
+          axisLabel: { color: chartInkFaint, fontSize: 11, rotate: monthLabels.length > 10 ? 35 : 0 },
+          axisLine: { lineStyle: { color: chartBorder } },
+          splitLine: { show: true, lineStyle: { color: chartBorder, type: "dashed" } },
+        },
+        yAxis: {
+          type: "category",
+          data: categories,
+          axisLabel: { color: chartInk, fontSize: 11 },
+          axisLine: { lineStyle: { color: chartBorder } },
+          splitLine: { show: true, lineStyle: { color: chartBorder, type: "dashed" } },
+        },
+        series,
+      };
+    }
+
     const series = categories.map((category, index) => ({
       name: category,
       type: "line",
@@ -923,7 +1001,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       },
       series,
     };
-  }, [statusCategoryTrend, chartInkMuted, chartInkFaint, chartBorder]);
+  }, [statusCategoryTrend, statusTrendStatus, isDark, chartInk, chartInkMuted, chartInkFaint, chartBorder]);
 
   const exportDraftFinalCsv = () => {
     const header = ["month", "draft", "final"].join(",");
@@ -940,9 +1018,9 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   };
 
   const exportStatusCategoryCsv = () => {
-    const header = ["month", "status", "category", "count"].join(",");
+    const header = ["date", "status", "category", "count"].join(",");
     const rows = statusCategoryTrend.map((row) =>
-      [row.month, statusTrendStatus, row.category, row.count].map(csvEscape).join(",")
+      [row.month, row.status || statusTrendStatus, row.category, row.count].map(csvEscape).join(",")
     );
     const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -1707,9 +1785,13 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                       <CopyLinkButton anchor="category-trend-by-status" label="Category Trend by Status" />
                     </div>
                     <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                      {isSingleMonth
-                        ? `Daily category breakdown for ${statusTrendStatus} across ${displayPeriodLabel}.`
-                        : `Monthly category breakdown for ${statusTrendStatus} from ${monthLabel(historyFrom)} to ${monthLabel(historyTo)}.`}
+                      {statusTrendStatus === "ALL"
+                        ? isSingleMonth
+                          ? `All statuses × categories by day across ${displayPeriodLabel}. Click any bubble to filter.`
+                          : `All statuses × categories from ${monthLabel(chartFromMonth)} to ${monthLabel(chartToMonth)}. Click any bubble to filter.`
+                        : isSingleMonth
+                          ? `Daily category breakdown for ${statusTrendStatus} across ${displayPeriodLabel}.`
+                          : `Monthly category breakdown for ${statusTrendStatus} from ${monthLabel(historyFrom)} to ${monthLabel(historyTo)}.`}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1734,6 +1816,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                       onChange={(e) => setStatusTrendStatus(e.target.value)}
                       className="h-8 text-xs"
                     >
+                      <option value="ALL">All Statuses</option>
                       {STATUS_ORDER.map((status) => (
                         <option key={status} value={status}>{status}</option>
                       ))}
@@ -1747,9 +1830,21 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     </button>
                   </div>
                 </div>
-                <div className="relative h-[340px] border-t border-[var(--border)] pt-3">
+                <div className="relative h-[360px] border-t border-[var(--border)] pt-3">
                   <ChartWatermark position="center" />
-                  <ReactECharts option={statusCategoryOption} style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }} opts={{ renderer: "svg" }} />
+                  <ReactECharts
+                    option={statusCategoryOption}
+                    style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
+                    opts={{ renderer: "svg" }}
+                    onEvents={{
+                      click: (params: { seriesName?: string }) => {
+                        if (statusTrendStatus === "ALL" && params?.seriesName) {
+                          setTableStatusFilter(params.seriesName);
+                          tableSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }
+                      },
+                    }}
+                  />
                 </div>
                 <ChartFooter nextUpdateAt={statusCategoryUpdatedAt} />
               </div>
