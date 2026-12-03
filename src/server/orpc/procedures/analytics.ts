@@ -7,6 +7,8 @@ import {
   CANONICAL_EIP_REVIEWERS,
   CANONICAL_EIP_REVIEWER_LOWER,
   OFFICIAL_EDITORS_BY_CATEGORY,
+  canonicalizeActor,
+  actorCanonicalSql,
 } from '@/data/eip-contributor-roles'
 import * as z from 'zod'
 import { revalidateTag, unstable_cache } from 'next/cache'
@@ -4094,22 +4096,32 @@ export const analyticsProcedures = {
       const from = input.from ?? null;
       const to = input.to ?? null;
 
+      // Fold the requested handle and all its display-name aliases into one
+      // canonical identity so a contributor's split rows (e.g. "Sam Wilson"
+      // vs "SamWilsn") count together, consistently with the leaderboard.
+      const canonicalActor = canonicalizeActor(input.actor);
+      const canonicalTarget = canonicalActor.toLowerCase();
+
+      // Best-cased display name among the merged group (most-active variant).
       const actorLookup = await prisma.$queryRawUnsafe<Array<{ actor: string }>>(
         `
         SELECT ca.actor
         FROM contributor_activity ca
         LEFT JOIN repositories r ON r.id = ca.repository_id
-        WHERE LOWER(ca.actor) = LOWER($1)
+        WHERE ${actorCanonicalSql('ca.actor')} = LOWER($1)
           AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
         GROUP BY ca.actor
         ORDER BY COUNT(*) DESC
         LIMIT 1
       `,
-        input.actor,
+        canonicalTarget,
         repo
       );
 
-      const actor = actorLookup[0]?.actor ?? input.actor;
+      const displayActor = actorLookup[0]?.actor ?? canonicalActor;
+      // All actor-scoped queries below bind the canonical lowercase handle and
+      // canonicalize the actor column via actorCanonicalSql() before matching.
+      const actor = canonicalTarget;
 
       const [
         summaryRows,
@@ -4154,7 +4166,7 @@ export const analyticsProcedures = {
             COUNT(*) FILTER (WHERE ca.action_type = 'status_change')::bigint AS status_changes
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE LOWER(ca.actor) = LOWER($1)
+          WHERE ${actorCanonicalSql('ca.actor')} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             AND ($3::text IS NULL OR ca.occurred_at >= $3::timestamp)
             AND ($4::text IS NULL OR ca.occurred_at <= $4::timestamp)
@@ -4169,7 +4181,7 @@ export const analyticsProcedures = {
           SELECT ca.action_type, COUNT(*)::bigint AS count
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE LOWER(ca.actor) = LOWER($1)
+          WHERE ${actorCanonicalSql('ca.actor')} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             AND ($3::text IS NULL OR ca.occurred_at >= $3::timestamp)
             AND ($4::text IS NULL OR ca.occurred_at <= $4::timestamp)
@@ -4186,7 +4198,7 @@ export const analyticsProcedures = {
           SELECT COALESCE(r.name, 'Unknown') AS repo, COUNT(*)::bigint AS count
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE LOWER(ca.actor) = LOWER($1)
+          WHERE ${actorCanonicalSql('ca.actor')} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             AND ($3::text IS NULL OR ca.occurred_at >= $3::timestamp)
             AND ($4::text IS NULL OR ca.occurred_at <= $4::timestamp)
@@ -4206,7 +4218,7 @@ export const analyticsProcedures = {
             COUNT(*)::bigint AS count
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE LOWER(ca.actor) = LOWER($1)
+          WHERE ${actorCanonicalSql('ca.actor')} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             AND ($3::text IS NULL OR ca.occurred_at >= $3::timestamp)
             AND ($4::text IS NULL OR ca.occurred_at <= $4::timestamp)
@@ -4236,7 +4248,7 @@ export const analyticsProcedures = {
             ca.occurred_at
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE LOWER(ca.actor) = LOWER($1)
+          WHERE ${actorCanonicalSql('ca.actor')} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             AND ($3::text IS NULL OR ca.occurred_at >= $3::timestamp)
             AND ($4::text IS NULL OR ca.occurred_at <= $4::timestamp)
@@ -4290,12 +4302,12 @@ export const analyticsProcedures = {
             FROM pr_events e
             WHERE e.pr_number = ca.pr_number
               AND e.repository_id = ca.repository_id
-              AND LOWER(e.actor) = LOWER(ca.actor)
+              AND ${actorCanonicalSql('e.actor')} = ${actorCanonicalSql('ca.actor')}
               AND e.created_at BETWEEN ca.occurred_at - INTERVAL '12 hours' AND ca.occurred_at + INTERVAL '12 hours'
             ORDER BY ABS(EXTRACT(EPOCH FROM (e.created_at - ca.occurred_at))) ASC
             LIMIT 1
           ) pe ON TRUE
-          WHERE LOWER(ca.actor) = LOWER($1)
+          WHERE ${actorCanonicalSql('ca.actor')} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             AND ($3::text IS NULL OR ca.occurred_at >= $3::timestamp)
             AND ($4::text IS NULL OR ca.occurred_at <= $4::timestamp)
@@ -4336,7 +4348,7 @@ export const analyticsProcedures = {
                   FROM contributor_activity ca2
                   WHERE ca2.pr_number = ca.pr_number
                     AND ca2.repository_id = ca.repository_id
-                    AND LOWER(ca2.actor) = LOWER($1)
+                    AND ${actorCanonicalSql('ca2.actor')} = $1
                     AND ($2::text IS NULL OR ca2.occurred_at >= $2::timestamp)
                     AND ($3::text IS NULL OR ca2.occurred_at <= $3::timestamp)
                   GROUP BY action_type
@@ -4345,7 +4357,7 @@ export const analyticsProcedures = {
               ) AS actions_breakdown
             FROM contributor_activity ca
             LEFT JOIN repositories r ON r.id = ca.repository_id
-            WHERE LOWER(ca.actor) = LOWER($1)
+            WHERE ${actorCanonicalSql('ca.actor')} = $1
               AND ($4::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($4))
               AND ($2::text IS NULL OR ca.occurred_at >= $2::timestamp)
               AND ($3::text IS NULL OR ca.occurred_at <= $3::timestamp)
@@ -4383,7 +4395,7 @@ export const analyticsProcedures = {
             COUNT(*)::bigint AS count
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE LOWER(ca.actor) = LOWER($1)
+          WHERE ${actorCanonicalSql('ca.actor')} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             AND ($3::text IS NULL OR ca.occurred_at >= $3::timestamp)
             AND ($4::text IS NULL OR ca.occurred_at <= $4::timestamp)
@@ -4405,7 +4417,7 @@ export const analyticsProcedures = {
               COUNT(*)::bigint AS count
             FROM contributor_activity ca
             LEFT JOIN repositories r ON r.id = ca.repository_id
-            WHERE LOWER(ca.actor) = LOWER($1)
+            WHERE ${actorCanonicalSql('ca.actor')} = $1
               AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
               AND ($3::text IS NULL OR ca.occurred_at >= $3::timestamp)
               AND ($4::text IS NULL OR ca.occurred_at <= $4::timestamp)
@@ -4434,12 +4446,12 @@ export const analyticsProcedures = {
           WITH monthly_actor AS (
             SELECT
               TO_CHAR(date_trunc('month', ca.occurred_at), 'YYYY-MM') AS month,
-              ca.actor,
+              ${actorCanonicalSql('ca.actor')} AS actor,
               COUNT(*)::bigint AS total
             FROM contributor_activity ca
             LEFT JOIN repositories r ON r.id = ca.repository_id
             WHERE ($1::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($1))
-            GROUP BY date_trunc('month', ca.occurred_at), ca.actor
+            GROUP BY date_trunc('month', ca.occurred_at), ${actorCanonicalSql('ca.actor')}
           ),
           ranked AS (
             SELECT
@@ -4450,7 +4462,7 @@ export const analyticsProcedures = {
           )
           SELECT COUNT(*)::bigint AS topped_months
           FROM ranked
-          WHERE LOWER(actor) = LOWER($2) AND rank_in_month = 1
+          WHERE actor = $2 AND rank_in_month = 1
         `,
           repo,
           actor
@@ -4459,13 +4471,13 @@ export const analyticsProcedures = {
           `
           WITH agg AS (
             SELECT
-              ca.actor,
+              ${actorCanonicalSql('ca.actor')} AS actor,
               COUNT(*)::bigint AS total,
               COUNT(*) FILTER (WHERE ca.action_type = 'reviewed')::bigint AS reviews
             FROM contributor_activity ca
             LEFT JOIN repositories r ON r.id = ca.repository_id
             WHERE ($1::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($1))
-            GROUP BY ca.actor
+            GROUP BY ${actorCanonicalSql('ca.actor')}
           ),
           ranked AS (
             SELECT
@@ -4477,7 +4489,7 @@ export const analyticsProcedures = {
           )
           SELECT total_rank, reviews_rank, participants
           FROM ranked
-          WHERE LOWER(actor) = LOWER($2)
+          WHERE actor = $2
           LIMIT 1
         `,
           repo,
@@ -4487,14 +4499,14 @@ export const analyticsProcedures = {
           `
           WITH agg AS (
             SELECT
-              ca.actor,
+              ${actorCanonicalSql('ca.actor')} AS actor,
               COUNT(*)::bigint AS total,
               COUNT(*) FILTER (WHERE ca.action_type = 'reviewed')::bigint AS reviews
             FROM contributor_activity ca
             LEFT JOIN repositories r ON r.id = ca.repository_id
             WHERE ca.occurred_at >= date_trunc('month', NOW())
               AND ($1::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($1))
-            GROUP BY ca.actor
+            GROUP BY ${actorCanonicalSql('ca.actor')}
           ),
           ranked AS (
             SELECT
@@ -4506,7 +4518,7 @@ export const analyticsProcedures = {
           )
           SELECT total_rank, reviews_rank, participants
           FROM ranked
-          WHERE LOWER(actor) = LOWER($2)
+          WHERE actor = $2
           LIMIT 1
         `,
           repo,
@@ -4516,13 +4528,13 @@ export const analyticsProcedures = {
           `
           WITH agg AS (
             SELECT
-              ca.actor,
+              ${actorCanonicalSql('ca.actor')} AS actor,
               COUNT(*)::bigint AS total
             FROM contributor_activity ca
             LEFT JOIN repositories r ON r.id = ca.repository_id
             WHERE UPPER(ca.role) = 'EDITOR'
               AND ($1::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($1))
-            GROUP BY ca.actor
+            GROUP BY ${actorCanonicalSql('ca.actor')}
           ),
           ranked AS (
             SELECT
@@ -4533,7 +4545,7 @@ export const analyticsProcedures = {
           )
           SELECT role_rank, participants
           FROM ranked
-          WHERE LOWER(actor) = LOWER($2)
+          WHERE actor = $2
           LIMIT 1
         `,
           repo,
@@ -4543,13 +4555,13 @@ export const analyticsProcedures = {
           `
           WITH agg AS (
             SELECT
-              ca.actor,
+              ${actorCanonicalSql('ca.actor')} AS actor,
               COUNT(*)::bigint AS total
             FROM contributor_activity ca
             LEFT JOIN repositories r ON r.id = ca.repository_id
             WHERE (UPPER(ca.role) = 'REVIEWER' OR (ca.action_type = 'reviewed' AND (ca.role IS NULL OR UPPER(ca.role) != 'EDITOR')))
               AND ($1::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($1))
-            GROUP BY ca.actor
+            GROUP BY ${actorCanonicalSql('ca.actor')}
           ),
           ranked AS (
             SELECT
@@ -4560,7 +4572,7 @@ export const analyticsProcedures = {
           )
           SELECT role_rank, participants
           FROM ranked
-          WHERE LOWER(actor) = LOWER($2)
+          WHERE actor = $2
           LIMIT 1
         `,
           repo,
@@ -4578,14 +4590,14 @@ export const analyticsProcedures = {
               SELECT COUNT(*)::bigint
               FROM pull_requests pr
               LEFT JOIN repositories r ON r.id = pr.repository_id
-              WHERE LOWER(COALESCE(pr.author, '')) = LOWER($1)
+              WHERE ${actorCanonicalSql("COALESCE(pr.author, '')")} = $1
                 AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             ) AS prs_authored,
             (
               SELECT COUNT(*)::bigint
               FROM pull_requests pr
               LEFT JOIN repositories r ON r.id = pr.repository_id
-              WHERE LOWER(COALESCE(pr.author, '')) = LOWER($1)
+              WHERE ${actorCanonicalSql("COALESCE(pr.author, '')")} = $1
                 AND pr.merged_at IS NOT NULL
                 AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             ) AS prs_merged,
@@ -4593,7 +4605,7 @@ export const analyticsProcedures = {
               SELECT COUNT(*)::bigint
               FROM issues i
               LEFT JOIN repositories r ON r.id = i.repository_id
-              WHERE LOWER(COALESCE(i.author, '')) = LOWER($1)
+              WHERE ${actorCanonicalSql("COALESCE(i.author, '')")} = $1
                 AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
             ) AS issues_authored,
             (
@@ -4632,7 +4644,7 @@ export const analyticsProcedures = {
           FROM pull_requests pr
           LEFT JOIN repositories r ON r.id = pr.repository_id
           LEFT JOIN pr_governance_state gs ON gs.pr_number = pr.pr_number AND gs.repository_id = pr.repository_id
-          WHERE LOWER(COALESCE(pr.author, '')) = LOWER($1)
+          WHERE ${actorCanonicalSql("COALESCE(pr.author, '')")} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
           ORDER BY COALESCE(pr.updated_at, pr.created_at) DESC
           LIMIT 200
@@ -4662,7 +4674,7 @@ export const analyticsProcedures = {
             i.labels
           FROM issues i
           LEFT JOIN repositories r ON r.id = i.repository_id
-          WHERE LOWER(COALESCE(i.author, '')) = LOWER($1)
+          WHERE ${actorCanonicalSql("COALESCE(i.author, '')")} = $1
             AND ($2::text IS NULL OR LOWER(SPLIT_PART(r.name, '/', 2)) = LOWER($2))
           ORDER BY COALESCE(i.updated_at, i.created_at) DESC
           LIMIT 200
@@ -4752,7 +4764,7 @@ export const analyticsProcedures = {
       );
 
       return {
-        actor,
+        actor: displayActor,
         summary: {
           totalActivities: Number(summary.total_activities),
           prsTouched: Number(summary.prs_touched),

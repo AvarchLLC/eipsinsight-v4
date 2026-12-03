@@ -5,6 +5,8 @@ import {
   CANONICAL_ASSOCIATE_EDITOR_LOWER,
   EIP_COORDINATOR_LOWER,
   OFFICIAL_EDITORS_BY_CATEGORY,
+  actorAliases,
+  canonicalizeActor,
 } from '@/data/eip-contributor-roles'
 import { prisma } from '@/lib/prisma'
 import * as z from 'zod'
@@ -1823,10 +1825,15 @@ export const exploreProcedures = {
       const repoFilter = input.repo === 'all' ? null : input.repo;
       const fromDate = input.from ? new Date(`${input.from}T00:00:00.000Z`) : null;
       const toDate = input.to ? new Date(`${input.to}T23:59:59.999Z`) : null;
-      const searchFilter = input.search && input.search.length > 0 ? `%${input.search.toLowerCase()}%` : null;
+      const rawSearch = input.search?.trim().toLowerCase() || '';
+      const searchFilter = rawSearch.length > 0 ? `%${rawSearch}%` : null;
+      const compactSearch = rawSearch.replace(/[\s_-]+/g, '');
+      const compactSearchFilter = compactSearch.length > 0 ? `%${compactSearch}%` : null;
 
       const rows = await prisma.$queryRaw<Array<{
-        actor: string;
+        preferred_actor: string | null;
+        fallback_actor: string | null;
+        canonical_actor: string;
         total_actions: bigint;
         prs_touched: bigint;
         prs_created: bigint;
@@ -1836,20 +1843,53 @@ export const exploreProcedures = {
         last_activity: Date | null;
       }>>`
         WITH filtered AS (
-          SELECT ca.*
+          SELECT
+            ca.*,
+            CASE
+              WHEN LOWER(TRIM(ca.actor)) = 'pooja ranjan' THEN 'poojaranjan'
+              WHEN LOWER(TRIM(ca.actor)) = 'marc harvey-hill' THEN 'marchhill'
+              WHEN LOWER(TRIM(ca.actor)) = 'thomas coratger' THEN 'tcoratger'
+              WHEN LOWER(TRIM(ca.actor)) = 'manu nalepa' THEN 'nalepae'
+              -- Mirror of CANONICAL_ACTOR_ALIASES in eip-contributor-roles.ts
+              -- (targets lowercased to match this CASE's ELSE branch).
+              WHEN LOWER(TRIM(ca.actor)) = 'sam wilson' THEN 'samwilsn'
+              WHEN LOWER(TRIM(ca.actor)) = 'zainan victor zhou' THEN 'xinbenlv'
+              WHEN LOWER(TRIM(ca.actor)) = 'alex beregszaszi' THEN 'axic'
+              WHEN LOWER(TRIM(ca.actor)) = 'nick johnson' THEN 'arachnid'
+              WHEN LOWER(TRIM(ca.actor)) = 'micah zoltu' THEN 'micahzoltu'
+              WHEN LOWER(TRIM(ca.actor)) = 'nick mudge' THEN 'mudgen'
+              WHEN LOWER(TRIM(ca.actor)) = 'william entriken' THEN 'fulldecent'
+              WHEN LOWER(TRIM(ca.actor)) = 'greg colvin' THEN 'gcolvin'
+              WHEN LOWER(TRIM(ca.actor)) = 'francisco giordano' THEN 'frangio'
+              WHEN LOWER(TRIM(ca.actor)) = 'tim beiko' THEN 'timbeiko'
+              WHEN LOWER(TRIM(ca.actor)) = 'toni wahrstätter' THEN 'nerolation'
+              WHEN LOWER(TRIM(ca.actor)) = 'etan kissling' THEN 'etan-status'
+              WHEN LOWER(TRIM(ca.actor)) = 'alex forshtat' THEN 'forshtat'
+              WHEN LOWER(TRIM(ca.actor)) = 'christian fries' THEN 'cfries'
+              WHEN LOWER(TRIM(ca.actor)) = 'gavin john' THEN 'pandapip1'
+              WHEN LOWER(TRIM(ca.actor)) = 'gary yang - finchtech' THEN 'garyyang-finchip'
+              WHEN LOWER(TRIM(ca.actor)) = 'ahmad sghaier' THEN 'asghaier76'
+              ELSE LOWER(TRIM(ca.actor))
+            END AS canonical_actor
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
           WHERE (${fromDate}::timestamp IS NULL OR ca.occurred_at >= ${fromDate})
             AND (${toDate}::timestamp IS NULL OR ca.occurred_at <= ${toDate})
             AND (${repoFilter}::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = ${repoFilter})
-            AND (${searchFilter}::text IS NULL OR LOWER(ca.actor) LIKE ${searchFilter})
+            AND (
+              ${searchFilter}::text IS NULL
+              OR LOWER(ca.actor) LIKE ${searchFilter}
+              OR REPLACE(REPLACE(REPLACE(LOWER(ca.actor), ' ', ''), '-', ''), '_', '') LIKE ${compactSearchFilter}
+            )
             AND ca.actor NOT LIKE '%[bot]%'
             AND ca.actor NOT LIKE '%-bot'
             AND LOWER(ca.actor) NOT LIKE '%bot'
             AND ca.actor NOT IN ('dependabot', 'github-actions', 'codecov', 'renovate', 'eth-bot', 'ethereum-bot')
         )
         SELECT
-          f.actor,
+          MIN(CASE WHEN LOWER(TRIM(f.actor)) = f.canonical_actor THEN TRIM(f.actor) END) AS preferred_actor,
+          MAX(TRIM(f.actor)) AS fallback_actor,
+          f.canonical_actor,
           COUNT(*) AS total_actions,
           COUNT(DISTINCT f.pr_number) AS prs_touched,
           COUNT(DISTINCT CASE WHEN LOWER(COALESCE(f.action_type, '')) = 'opened' THEN f.pr_number END) AS prs_created,
@@ -1858,12 +1898,13 @@ export const exploreProcedures = {
           COUNT(*) FILTER (WHERE LOWER(COALESCE(f.action_type, '')) = 'reviewed') AS reviews,
           MAX(f.occurred_at) AS last_activity
         FROM filtered f
-        GROUP BY f.actor
+        GROUP BY f.canonical_actor
       `;
 
       const mapped = rows
         .map((entry) => {
-          const canonicalRole = resolveDisplayRole(entry.actor);
+          const displayActor = canonicalizeActor(entry.preferred_actor || entry.fallback_actor || entry.canonical_actor);
+          const canonicalRole = resolveDisplayRole(displayActor);
           const totalActions = Number(entry.total_actions);
           const prsTouched = Number(entry.prs_touched);
           const prsReviewed = Number(entry.reviews);
@@ -1873,7 +1914,7 @@ export const exploreProcedures = {
           const totalScore = prsTouched + prsReviewed * 2 + prsMerged * 3 + prsCreated;
 
           return {
-            actor: entry.actor,
+            actor: displayActor,
             role: canonicalRole,
             totalScore,
             totalActions,
@@ -1969,7 +2010,8 @@ export const exploreProcedures = {
 
       // ── Single-contributor mode (search / row-click focus) ─────────────────
       if (input.actor) {
-        const actor = input.actor;
+        const actor = canonicalizeActor(input.actor);
+        const aliases = actorAliases(actor);
         const arows = await prisma.$queryRaw<Array<{ month: string; repo: string | null; n: bigint }>>`
           SELECT
             TO_CHAR(date_trunc('month', ca.occurred_at), 'YYYY-MM') AS month,
@@ -1977,7 +2019,7 @@ export const exploreProcedures = {
             COUNT(*) AS n
           FROM contributor_activity ca
           LEFT JOIN repositories r ON r.id = ca.repository_id
-          WHERE LOWER(ca.actor) = LOWER(${actor})
+          WHERE LOWER(TRIM(ca.actor)) = ANY(${aliases})
             AND (${fromDate}::timestamp IS NULL OR ca.occurred_at >= ${fromDate})
             AND (${toDate}::timestamp IS NULL OR ca.occurred_at <= ${toDate})
             AND (${repoFilter}::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = ${repoFilter})
@@ -2137,6 +2179,7 @@ export const exploreProcedures = {
       const repoFilter = input.repo === 'all' ? null : input.repo;
       const categoryFilter = input.category === 'all' ? null : input.category;
 
+      const actorFilterAliases = input.actor ? actorAliases(input.actor) : null;
       const events = await prisma.$queryRaw<Array<{
         id: bigint;
         actor: string;
@@ -2160,7 +2203,7 @@ export const exploreProcedures = {
         LEFT JOIN repositories r ON r.id = ca.repository_id
         WHERE (${from}::timestamp IS NULL OR ca.occurred_at >= ${from})
           AND (${repoFilter}::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = ${repoFilter})
-          AND (${input.actor ?? null}::text IS NULL OR LOWER(ca.actor) = LOWER(${input.actor ?? null}))
+          AND (${actorFilterAliases}::text[] IS NULL OR LOWER(TRIM(ca.actor)) = ANY(${actorFilterAliases}))
           AND (
             ${categoryFilter}::text IS NULL
             OR EXISTS (

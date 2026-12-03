@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ReactECharts from 'echarts-for-react';
 import {
   ArrowDown,
@@ -12,8 +12,10 @@ import {
   ChevronRight,
   Check,
   Download,
+  ExternalLink,
   Info,
   Link2,
+  MoreHorizontal,
   Search,
   X,
 } from 'lucide-react';
@@ -166,6 +168,7 @@ function scoreFormulaTitle(item: LeaderboardItem): string {
 function LeaderboardContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const pathname = usePathname();
   const currentYear = new Date().getFullYear();
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -213,8 +216,21 @@ function LeaderboardContent() {
   const [breakdownRows, setBreakdownRows] = useState<ActorBreakdownRow[]>([]);
   const [breakdownLoading, setBreakdownLoading] = useState<boolean>(false);
   const [breakdownPage, setBreakdownPage] = useState<number>(1);
-  const breakdownPageSize = 12;
+  const breakdownPageSize = 5;
   const breakdownRef = useRef<HTMLDivElement | null>(null);
+  const [moreOpen, setMoreOpen] = useState<boolean>(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [moreOpen]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -238,8 +254,9 @@ function LeaderboardContent() {
     if (sortDir !== 'desc') params.set('sortDir', sortDir);
     if (debouncedSearch.trim()) params.set('q', debouncedSearch.trim());
     const qs = params.toString();
-    router.replace(qs ? `/leaderboard?${qs}` : '/leaderboard', { scroll: false });
-  }, [preset, customFrom, customTo, role, repo, sortBy, sortDir, debouncedSearch, router]);
+    const basePath = pathname?.startsWith('/contributors') ? '/contributors' : '/leaderboard';
+    router.replace(qs ? `${basePath}?${qs}` : basePath, { scroll: false });
+  }, [preset, customFrom, customTo, role, repo, sortBy, sortDir, debouncedSearch, pathname, router]);
 
   const { from, to } = useMemo(
     () => computeDatesForPreset(preset, customFrom, customTo),
@@ -566,13 +583,6 @@ function LeaderboardContent() {
             Window: <strong className="text-[var(--ink)]">{from || '2015-01-01'}</strong> →{' '}
             <strong className="text-[var(--ink)]">{to || todayStr}</strong>
           </span>
-          <span
-            className="inline-flex items-center gap-1 text-[var(--brand-strong)] cursor-help"
-            title="Score = PRs Touched + (Reviews × 2) + (PRs Merged × 3) + PRs Created"
-          >
-            <Info className="h-3.5 w-3.5" />
-            Score formula
-          </span>
         </div>
       </PageHead>
 
@@ -639,15 +649,56 @@ function LeaderboardContent() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={exportCSV}
-              title="Export leaderboard to CSV"
-              aria-label="Export leaderboard to CSV"
-              className="btn btn-primary ml-auto h-8 w-8 shrink-0 p-0"
-            >
-              <Download className="h-4 w-4" />
-            </button>
+            <div ref={moreRef} className="relative ml-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                className="btn h-8 gap-1.5 px-2.5 text-xs"
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" />
+                <span>More</span>
+              </button>
+              {moreOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-30 mt-1.5 w-56 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-lg"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      exportCSV();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[var(--l-radius-control)] px-2.5 py-1.5 text-left text-xs text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+                    Export leaderboard CSV
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      copyTableLink();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[var(--l-radius-control)] px-2.5 py-1.5 text-left text-xs text-[var(--ink)] hover:bg-[var(--surface-2)]"
+                  >
+                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />}
+                    {copied ? 'Link copied' : 'Copy filtered link'}
+                  </button>
+                  <div className="my-1 border-t border-[var(--border)]" />
+                  <div className="px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[var(--ink)]">
+                      <Info className="h-3 w-3 text-[var(--brand-strong)]" /> Score formula
+                    </span>
+                    <p className="mt-0.5">PRs Touched + (Reviews × 2) + (Merged × 3) + Created</p>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-2.5">
@@ -709,17 +760,6 @@ function LeaderboardContent() {
           <SectionHead
             eyebrow="RANKINGS"
             title="Contributor Standings"
-            action={
-              <button
-                type="button"
-                onClick={copyTableLink}
-                title="Copy a shareable link to this table with the current filters"
-                className="btn h-8 gap-1.5 px-2.5 text-xs"
-              >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
-                {copied ? 'Copied' : 'Copy link'}
-              </button>
-            }
           />
           <div className="overflow-x-auto rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)]">
             {loading ? (
@@ -734,7 +774,7 @@ function LeaderboardContent() {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-                    <th className="px-4 py-3 text-left eyebrow">Rank</th>
+                    <th className="px-4 py-3 text-left eyebrow">#</th>
                     <th className="px-4 py-3 text-left eyebrow">Contributor</th>
                     <th className="px-4 py-3 text-left eyebrow">Role</th>
                     <th className="px-4 py-3 text-right">
@@ -847,9 +887,14 @@ function LeaderboardContent() {
                                 {initials(item.actor)}
                               </AvatarFallback>
                             </Avatar>
-                            <span className="font-mono font-semibold text-[var(--brand-strong)]">
+                            <Link
+                              href={`/contributors/${encodeURIComponent(item.actor)}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 font-mono font-semibold text-[var(--brand-strong)] hover:underline"
+                            >
                               @{item.actor}
-                            </span>
+                              <ExternalLink className="h-3 w-3 opacity-60" />
+                            </Link>
                           </div>
                         </td>
                         <td className="px-4 py-2.5">
@@ -924,13 +969,22 @@ function LeaderboardContent() {
           <section ref={breakdownRef} className="space-y-4 border-t border-[var(--border)] pt-6">
             <SectionHead
               index="01"
-              eyebrow="VERIFIED ACTION LOG"
-              title={`@${selectedActor} — Action Breakdown`}
+              eyebrow="CONTRIBUTION MIX"
+              title={`@${selectedActor} — Contribution Mix`}
               action={
-                <button type="button" onClick={() => setSelectedActor(null)} className="btn h-8 px-2.5 text-xs">
-                  <X className="h-3.5 w-3.5" />
-                  Close
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/contributors/${encodeURIComponent(selectedActor)}`}
+                    className="btn h-8 gap-1.5 px-2.5 text-xs"
+                  >
+                    Profile
+                    <ExternalLink className="h-3 w-3" />
+                  </Link>
+                  <button type="button" onClick={() => setSelectedActor(null)} className="btn h-8 px-2.5 text-xs">
+                    <X className="h-3.5 w-3.5" />
+                    Close
+                  </button>
+                </div>
               }
             />
 
@@ -947,6 +1001,7 @@ function LeaderboardContent() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
+                      <th className="px-4 py-3 text-left eyebrow">#</th>
                       <th className="px-4 py-3 text-left eyebrow">PR</th>
                       <th className="px-4 py-3 text-left eyebrow">Repo</th>
                       <th className="px-4 py-3 text-left eyebrow">Role</th>
@@ -955,8 +1010,11 @@ function LeaderboardContent() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)]">
-                    {pagedBreakdown.map((row) => (
+                    {pagedBreakdown.map((row, bIdx) => (
                       <tr key={row.id} className="hover:bg-[var(--surface-2)]">
+                        <td className="px-4 py-2.5 font-mono text-[var(--ink-faint)]">
+                          {(breakdownPage - 1) * breakdownPageSize + bIdx + 1}
+                        </td>
                         <td className="px-4 py-2.5 font-mono">
                           <Link
                             href={`/pr/${repoSlugFromName(row.repoName)}/${row.prNumber}`}

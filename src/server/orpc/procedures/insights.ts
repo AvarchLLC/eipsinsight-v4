@@ -101,11 +101,14 @@ export const insightsProcedures = {
   getDraftVsFinalHistory: optionalAuthProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
+      category: z.string().optional(),
       fromMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       toMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+      granularity: z.enum(['month', 'day']).optional().default('month'),
     }))
     .handler(async ({ input }) => {
       const repoIds = await getRepoIds(input.repo);
+      const categoryFilter = input.category && input.category !== 'ALL' ? input.category : null;
       const toMonth = input.toMonth ?? new Date().toISOString().slice(0, 7);
       const fromMonth = input.fromMonth ?? (() => {
         const end = new Date(`${toMonth}-01T00:00:00.000Z`);
@@ -115,6 +118,11 @@ export const insightsProcedures = {
       const fromDate = `${fromMonth}-01`;
       const [toYear, toMon] = toMonth.split('-').map(Number);
       const toExclusive = new Date(Date.UTC(toYear, toMon, 1)).toISOString().slice(0, 10);
+      const isDay = input.granularity === 'day';
+      const bucketExpr = isDay ? `TO_CHAR(date_trunc('day', se.changed_at), 'YYYY-MM-DD')` : `TO_CHAR(date_trunc('month', se.changed_at), 'YYYY-MM')`;
+      const seriesSql = isDay
+        ? `SELECT TO_CHAR(day_start, 'YYYY-MM-DD') AS month FROM generate_series($2::date, ($3::date - INTERVAL '1 day')::date, '1 day'::interval) AS day_start`
+        : `SELECT TO_CHAR(month_start, 'YYYY-MM') AS month FROM generate_series($2::date, ($3::date - INTERVAL '1 day')::date, '1 month'::interval) AS month_start`;
 
       const rows = await prisma.$queryRawUnsafe<Array<{
         month: string;
@@ -124,23 +132,20 @@ export const insightsProcedures = {
       }>>(
         `
         WITH month_series AS (
-          SELECT TO_CHAR(month_start, 'YYYY-MM') AS month
-          FROM generate_series(
-            TO_DATE($2 || '-01', 'YYYY-MM-DD'),
-            TO_DATE($3 || '-01', 'YYYY-MM-DD'),
-            '1 month'::interval
-          ) AS month_start
+          ${seriesSql}
         ),
         monthly AS (
           SELECT
-            TO_CHAR(date_trunc('month', se.changed_at), 'YYYY-MM') AS month,
+            ${bucketExpr} AS month,
             COUNT(*) FILTER (WHERE se.to_status = 'Draft')::bigint AS draft,
             COUNT(*) FILTER (WHERE se.to_status = 'Final')::bigint AS final,
             MAX(se.changed_at) AS latest_changed_at
           FROM eip_status_events se
-          WHERE se.changed_at >= $4::date
-            AND se.changed_at < $5::date
+          LEFT JOIN eip_snapshots s ON s.eip_id = se.eip_id
+          WHERE se.changed_at >= $2::date
+            AND se.changed_at < $3::date
             AND ($1::int[] IS NULL OR se.repository_id = ANY($1))
+            AND ($4::text IS NULL OR LOWER(COALESCE(NULLIF(s.category, ''), NULLIF(s.type, ''), '')) = LOWER($4))
           GROUP BY 1
         )
         SELECT
@@ -153,10 +158,9 @@ export const insightsProcedures = {
         ORDER BY ms.month ASC
         `,
         repoIds,
-        fromMonth,
-        toMonth,
         fromDate,
-        toExclusive
+        toExclusive,
+        categoryFilter
       );
 
       const updatedAt = rows.reduce<Date | null>((latest, row) => {
@@ -184,6 +188,7 @@ export const insightsProcedures = {
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
       fromMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       toMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+      granularity: z.enum(['month', 'day']).optional().default('month'),
     }))
     .handler(async ({ input }) => {
       const repoIds = await getRepoIds(input.repo);
@@ -196,6 +201,12 @@ export const insightsProcedures = {
       const fromDate = `${fromMonth}-01`;
       const [toY, toM] = toMonth.split('-').map(Number);
       const toExclusive = new Date(Date.UTC(toY, toM, 1)).toISOString().slice(0, 10);
+      const isDay = input.granularity === 'day';
+      const truncUnit = isDay ? 'day' : 'month';
+      const fmt = isDay ? 'YYYY-MM-DD' : 'YYYY-MM';
+      const seriesSql = isDay
+        ? `SELECT TO_CHAR(day_start, 'YYYY-MM-DD') AS month FROM generate_series($2::date, ($3::date - INTERVAL '1 day')::date, '1 day'::interval) AS day_start`
+        : `SELECT TO_CHAR(month_start, 'YYYY-MM') AS month FROM generate_series($2::date, ($3::date - INTERVAL '1 day')::date, '1 month'::interval) AS month_start`;
 
       const rows = await prisma.$queryRawUnsafe<Array<{
         month: string;
@@ -206,35 +217,34 @@ export const insightsProcedures = {
       }>>(
         `
         WITH month_series AS (
-          SELECT TO_CHAR(month_start, 'YYYY-MM') AS month
-          FROM generate_series(TO_DATE($2 || '-01','YYYY-MM-DD'), TO_DATE($3 || '-01','YYYY-MM-DD'), '1 month'::interval) AS month_start
+          ${seriesSql}
         ),
         st AS (
-          SELECT TO_CHAR(date_trunc('month', se.changed_at), 'YYYY-MM') AS month,
+          SELECT TO_CHAR(date_trunc('${truncUnit}', se.changed_at), '${fmt}') AS month,
                  COUNT(DISTINCT se.eip_id)::bigint AS c, MAX(se.changed_at) AS latest
           FROM eip_status_events se
-          WHERE se.changed_at >= $4::date AND se.changed_at < $5::date
+          WHERE se.changed_at >= $2::date AND se.changed_at < $3::date
             AND ($1::int[] IS NULL OR se.repository_id = ANY($1))
           GROUP BY 1
         ),
         ct AS (
-          SELECT TO_CHAR(date_trunc('month', p.merged_at), 'YYYY-MM') AS month,
+          SELECT TO_CHAR(date_trunc('${truncUnit}', p.merged_at), '${fmt}') AS month,
                  COUNT(DISTINCT pre.eip_number)::bigint AS c
           FROM pull_request_eips pre
           JOIN pull_requests p ON p.pr_number = pre.pr_number AND p.repository_id = pre.repository_id
-          WHERE p.merged_at >= $4::date AND p.merged_at < $5::date
+          WHERE p.merged_at >= $2::date AND p.merged_at < $3::date
             AND ($1::int[] IS NULL OR p.repository_id = ANY($1))
           GROUP BY 1
         ),
         mt AS (
-          SELECT TO_CHAR(date_trunc('month', x.changed_at), 'YYYY-MM') AS month,
+          SELECT TO_CHAR(date_trunc('${truncUnit}', x.changed_at), '${fmt}') AS month,
                  COUNT(DISTINCT x.eip_id)::bigint AS c
           FROM (
             SELECT ce.eip_id, ce.changed_at, ce.repository_id FROM eip_category_events ce
-              WHERE ce.changed_at >= $4::date AND ce.changed_at < $5::date
+              WHERE ce.changed_at >= $2::date AND ce.changed_at < $3::date
             UNION ALL
             SELECT de.eip_id, de.changed_at, de.repository_id FROM eip_deadline_events de
-              WHERE de.changed_at >= $4::date AND de.changed_at < $5::date
+              WHERE de.changed_at >= $2::date AND de.changed_at < $3::date
           ) x
           WHERE ($1::int[] IS NULL OR x.repository_id = ANY($1))
           GROUP BY 1
@@ -250,7 +260,7 @@ export const insightsProcedures = {
         LEFT JOIN mt ON mt.month = ms.month
         ORDER BY ms.month ASC
         `,
-        repoIds, fromMonth, toMonth, fromDate, toExclusive
+        repoIds, fromDate, toExclusive
       );
 
       const updatedAt = rows.reduce<Date | null>((latest, row) => {
@@ -273,9 +283,10 @@ export const insightsProcedures = {
   getStatusCategoryTrend: optionalAuthProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
-      status: z.string(),
+      status: z.string().optional(),
       fromMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       toMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+      granularity: z.enum(['month', 'day']).optional().default('month'),
     }))
     .handler(async ({ input }) => {
       const repoIds = await getRepoIds(input.repo);
@@ -288,16 +299,21 @@ export const insightsProcedures = {
       const fromDate = `${fromMonth}-01`;
       const [toYear, toMon] = toMonth.split('-').map(Number);
       const toExclusive = new Date(Date.UTC(toYear, toMon, 1)).toISOString().slice(0, 10);
+      const isDay = input.granularity === 'day';
+      const bucketExpr = isDay ? `TO_CHAR(date_trunc('day', se.changed_at), 'YYYY-MM-DD')` : `TO_CHAR(date_trunc('month', se.changed_at), 'YYYY-MM')`;
+      const statusFilter = input.status && input.status !== 'ALL' ? input.status : null;
 
       const rows = await prisma.$queryRawUnsafe<Array<{
         month: string;
+        status: string;
         category: string;
         count: bigint;
         latest_changed_at: Date | null;
       }>>(
         `
         SELECT
-          TO_CHAR(date_trunc('month', se.changed_at), 'YYYY-MM') AS month,
+          ${bucketExpr} AS month,
+          se.to_status AS status,
           COALESCE(
             NULLIF(latest_category.to_category, ''),
             NULLIF(s.category, ''),
@@ -319,14 +335,14 @@ export const insightsProcedures = {
           ORDER BY ce.changed_at DESC
           LIMIT 1
         ) latest_category ON TRUE
-        WHERE se.to_status = $1
+        WHERE ($1::text IS NULL OR se.to_status = $1)
           AND se.changed_at >= $2::date
           AND se.changed_at < $3::date
           AND ($4::int[] IS NULL OR se.repository_id = ANY($4))
-        GROUP BY 1, 2
-        ORDER BY 1 ASC, 3 DESC, 2 ASC
+        GROUP BY 1, 2, 3
+        ORDER BY 1 ASC, 4 DESC, 3 ASC
         `,
-        input.status,
+        statusFilter,
         fromDate,
         toExclusive,
         repoIds
@@ -341,6 +357,7 @@ export const insightsProcedures = {
       return {
         rows: rows.map((row) => ({
           month: row.month,
+          status: row.status,
           category: row.category,
           count: Number(row.count),
         })),

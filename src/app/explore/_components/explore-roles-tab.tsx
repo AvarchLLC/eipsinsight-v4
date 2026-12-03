@@ -656,7 +656,7 @@ export function ExploreRolesTab() {
           <SectionHead
             index="03"
             eyebrow="VERIFIED ACTION LOG"
-            title={`@${selectedActor} — Action Breakdown`}
+            title={`@${selectedActor} — Contribution Mix`}
             action={
               <button
                 type="button"

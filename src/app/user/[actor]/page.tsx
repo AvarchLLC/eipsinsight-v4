@@ -175,7 +175,7 @@ function deriveRoleSummary(data: {
 
 export default function PersonProfilePage() {
   const params = useParams();
-  const actorParam = decodeURIComponent(String(params.actor ?? "")).trim();
+  const actorParam = decodeURIComponent(String(params.name ?? params.actor ?? "")).trim();
   const [activeTab, setActiveTab] = useState<"timeline" | "eips" | "authoredPrs" | "prs" | "issues">("timeline");
   const [rangePreset, setRangePreset] = useState<RangePreset>("all");
   const [customFrom, setCustomFrom] = useState("");

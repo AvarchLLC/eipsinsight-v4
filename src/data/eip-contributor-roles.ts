@@ -33,6 +33,74 @@ export const CANONICAL_ASSOCIATE_EDITOR_LOWER = ASSOCIATE_EIP_EDITORS.map((a) =>
 export const EIP_COORDINATORS = ['poojaranjan'] as const;
 export const EIP_COORDINATOR_LOWER = ['poojaranjan', 'pooja ranjan'];
 
+// Maps lowercased git display-name actors to their canonical GitHub handle so
+// activity logged under a commit author name folds into the handle's stats.
+// Every handle below was verified to exist as its own actor row in
+// contributor_activity (so these merge two real rows, not invent a target).
+// NOTE: the same mappings are mirrored in the hardcoded SQL CASE in
+// src/server/orpc/procedures/explore.ts — keep the two in sync.
+export const CANONICAL_ACTOR_ALIASES: Record<string, string> = {
+  'pooja ranjan': 'poojaranjan',
+  'marc harvey-hill': 'Marchhill',
+  'thomas coratger': 'tcoratger',
+  'manu nalepa': 'nalepae',
+  // Canonical EIP editors double-counted under their display names.
+  'sam wilson': 'SamWilsn',
+  'zainan victor zhou': 'xinbenlv',
+  // Well-known frequent authors/reviewers with display-name duplicate rows.
+  'alex beregszaszi': 'axic',
+  'nick johnson': 'Arachnid',
+  'micah zoltu': 'MicahZoltu',
+  'nick mudge': 'mudgen',
+  'william entriken': 'fulldecent',
+  'greg colvin': 'gcolvin',
+  'francisco giordano': 'frangio',
+  'tim beiko': 'timbeiko',
+  'toni wahrstätter': 'nerolation',
+  'etan kissling': 'etan-status',
+  'alex forshtat': 'forshtat',
+  'christian fries': 'cfries',
+  'gavin john': 'Pandapip1',
+  // Team/contributor display names matched to handles present in the data.
+  'gary yang - finchtech': 'GaryYang-FinChip',
+  'ahmad sghaier': 'asghaier76',
+};
+
+/**
+ * Builds a SQL expression that maps an actor column to its canonical lowercase
+ * handle, generated from CANONICAL_ACTOR_ALIASES so raw-SQL procedures stay in
+ * sync with the map above. Rows not in the map fall through to LOWER(TRIM(col)).
+ * Safe to interpolate into a query: every key/value is an internal constant
+ * (single quotes are escaped defensively regardless).
+ */
+export function actorCanonicalSql(column: string): string {
+  const whens = Object.entries(CANONICAL_ACTOR_ALIASES)
+    .map(([name, handle]) => {
+      const n = name.toLowerCase().replace(/'/g, "''");
+      const h = handle.toLowerCase().replace(/'/g, "''");
+      return `WHEN LOWER(TRIM(${column})) = '${n}' THEN '${h}'`;
+    })
+    .join(' ');
+  return `(CASE ${whens} ELSE LOWER(TRIM(${column})) END)`;
+}
+
+export function canonicalizeActor(actor: string): string {
+  const trimmed = actor.trim();
+  const lower = trimmed.toLowerCase();
+  return CANONICAL_ACTOR_ALIASES[lower] ?? trimmed;
+}
+
+export function actorAliases(actor: string): string[] {
+  const lower = canonicalizeActor(actor).toLowerCase();
+  const aliases = new Set<string>([lower, actor.trim().toLowerCase()]);
+  for (const [alias, target] of Object.entries(CANONICAL_ACTOR_ALIASES)) {
+    if (target.toLowerCase() === lower) {
+      aliases.add(alias);
+    }
+  }
+  return Array.from(aliases);
+}
+
 export const EXCLUDED_EDITOR_HANDLES = [
   "abcoathup",
   "eip-review-bot",

@@ -25,11 +25,25 @@ const nextConfig: NextConfig = {
       { source: '/resources/blogs/:path*', destination: '/blogs/:path*', permanent: true },
       { source: '/pqai', destination: '/pq', permanent: false },
       { source: '/pqai/:path*', destination: '/pq/:path*', permanent: false },
+      // Contributor profiles are canonical at /contributors/:name.
+      // /user and /people are legacy aliases kept working for old links.
       {
-        // /people was renamed to /user (contributor profiles).
         source: '/people/:actor',
-        destination: '/user/:actor',
+        destination: '/contributors/:actor',
         permanent: true,
+      },
+      {
+        source: '/user/:actor',
+        destination: '/contributors/:actor',
+        permanent: false,
+      },
+      {
+        // The contributors list links rows to /analytics/contributors/:actor,
+        // which has no route. Point those at the canonical profile page.
+        // Exclude the generated opengraph-image metadata route for this segment.
+        source: '/analytics/contributors/:actor((?!opengraph-image).*)',
+        destination: '/contributors/:actor',
+        permanent: false,
       },
       {
         source: '/standards-by-repo',
