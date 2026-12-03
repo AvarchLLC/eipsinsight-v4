@@ -48,6 +48,8 @@ function roleDisplay(role: string): { label: string; token: string } {
 type RepoFilter = 'all' | 'eips' | 'ercs' | 'rips';
 type TrendSeries = { actor: string; role: string; total: number; data: number[] };
 type TrendData = { months: string[]; series: TrendSeries[] };
+type RepoMetricMix = { prsCreated: number; prsReviewed: number; prsMerged: number; comments: number; prsTouched: number };
+type ActorMix = { actor: string; repos: { eips: RepoMetricMix; ercs: RepoMetricMix; rips: RepoMetricMix } };
 type SortBy = 'score' | 'actions' | 'reviews' | 'merged' | 'created' | 'comments' | 'prs_touched' | 'recent';
 type SortDir = 'asc' | 'desc';
 
@@ -212,6 +214,10 @@ function LeaderboardContent() {
   const [trend, setTrend] = useState<TrendData>({ months: [], series: [] });
   const [trendLoading, setTrendLoading] = useState<boolean>(true);
 
+  // Per-repo contribution breakdown for the focused contributor (drives the
+  // stacked Contribution Mix bar chart — split EIPs / ERCs / RIPs).
+  const [mix, setMix] = useState<ActorMix | null>(null);
+
   const [selectedActor, setSelectedActor] = useState<string | null>(null);
   const [breakdownRows, setBreakdownRows] = useState<ActorBreakdownRow[]>([]);
   const [breakdownLoading, setBreakdownLoading] = useState<boolean>(false);
@@ -328,6 +334,28 @@ function LeaderboardContent() {
       })
       .finally(() => {
         if (!cancelled) setTrendLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repo, from, to, focusActor]);
+
+  // Fetch per-repo contribution mix for the focused contributor so the right-hand
+  // bar chart can stack EIPs / ERCs / RIPs (mirrors the trend chart's repo split).
+  useEffect(() => {
+    if (!focusActor) {
+      setMix(null);
+      return;
+    }
+    let cancelled = false;
+    client.explore
+      .getActorContributionMix({ actor: focusActor, repo, from, to })
+      .then((res) => {
+        if (!cancelled) setMix(res as ActorMix);
+      })
+      .catch((err) => {
+        console.error('Failed to load contribution mix:', err);
+        if (!cancelled) setMix(null);
       });
     return () => {
       cancelled = true;
@@ -470,18 +498,63 @@ function LeaderboardContent() {
   const actionMixOption = useMemo(() => {
     if (!focusItem) return null;
     const cats = ['PRs Created', 'PRs Reviewed', 'PRs Merged', 'Comments', 'PRs Touched'];
-    const vals = [
+    const repoColor: Record<string, string> = { EIPs: '#0F5E4D', ERCs: '#C98A2B', RIPs: '#0ea5e9' };
+    const metricKeys: (keyof RepoMetricMix)[] = ['prsCreated', 'prsReviewed', 'prsMerged', 'comments', 'prsTouched'];
+
+    // Build one stacked series per repo. When the per-repo breakdown is absent
+    // (still loading / no data), fall back to the leaderboard totals as a single
+    // bar so the panel never goes blank.
+    const repoSeries = mix
+      ? (['eips', 'ercs', 'rips'] as const).map((key) => {
+          const name = key === 'eips' ? 'EIPs' : key === 'ercs' ? 'ERCs' : 'RIPs';
+          const r = mix.repos[key];
+          return {
+            name,
+            type: 'bar' as const,
+            stack: 'mix',
+            barWidth: '58%',
+            itemStyle: { color: repoColor[name] },
+            emphasis: { focus: 'series' as const },
+            data: metricKeys.map((m) => r[m]),
+          };
+        })
+      : null;
+
+    // Only keep repos that actually contributed something, so the legend/stack
+    // stays clean for single-repo contributors.
+    const nonEmpty = repoSeries?.filter((s) => (s.data as number[]).some((v) => v > 0)) ?? null;
+
+    const fallbackColors = ['#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#6366f1'];
+    const fallbackVals = [
       focusItem.prsCreated,
       focusItem.prsReviewed,
       focusItem.prsMerged,
       focusItem.comments,
       focusItem.prsTouched,
     ];
-    const colors = ['#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#6366f1'];
+
+    const useStacked = nonEmpty && nonEmpty.length > 0;
+
+    // Per-category stack totals (sum across repos) so we can label the end of
+    // each bar with the real total rather than just the outermost segment.
+    const stackTotals = useStacked
+      ? cats.map((_, i) => nonEmpty!.reduce((acc, s) => acc + ((s.data as number[])[i] ?? 0), 0))
+      : [];
+
     return {
       backgroundColor: 'transparent',
-      tooltip: chartTooltip({ trigger: 'axis' }),
-      grid: { top: 8, left: 8, right: 44, bottom: 8, containLabel: true },
+      tooltip: chartTooltip({ trigger: 'axis', axisPointer: { type: 'shadow' } }),
+      legend: useStacked
+        ? {
+            data: nonEmpty!.map((s) => s.name),
+            textStyle: { color: 'var(--ink-muted)', fontSize: 11 },
+            top: 0,
+            icon: 'roundRect',
+            itemWidth: 10,
+            itemHeight: 10,
+          }
+        : undefined,
+      grid: { top: useStacked ? 32 : 8, left: 8, right: 44, bottom: 8, containLabel: true },
       xAxis: {
         type: 'value',
         axisLabel: { color: 'var(--ink-faint)', fontSize: 11 },
@@ -495,16 +568,40 @@ function LeaderboardContent() {
         axisLine: { lineStyle: { color: 'var(--border)' } },
         axisTick: { show: false },
       },
-      series: [
-        {
-          type: 'bar',
-          barWidth: '58%',
-          data: vals.map((v, i) => ({ value: v, itemStyle: { color: colors[i], borderRadius: [0, 3, 3, 0] } })),
-          label: { show: true, position: 'right', color: 'var(--ink-muted)', fontSize: 11, fontFamily: 'monospace' },
-        },
-      ],
+      series: useStacked
+        ? nonEmpty!.map((s, idx) => {
+            const isLast = idx === nonEmpty!.length - 1;
+            return {
+              ...s,
+              // round only the outermost (last) stacked segment's right edge; the
+              // per-repo split is read off the axis tooltip on hover.
+              itemStyle: { color: s.itemStyle.color, borderRadius: isLast ? [0, 3, 3, 0] : 0 },
+              // label the stack TOTAL at the bar end (only on the outer segment).
+              label: isLast
+                ? {
+                    show: true,
+                    position: 'right' as const,
+                    color: 'var(--ink-muted)',
+                    fontSize: 11,
+                    fontFamily: 'monospace',
+                    formatter: (p: { dataIndex: number }) => String(stackTotals[p.dataIndex] ?? ''),
+                  }
+                : { show: false },
+            };
+          })
+        : [
+            {
+              type: 'bar',
+              barWidth: '58%',
+              data: fallbackVals.map((v, i) => ({
+                value: v,
+                itemStyle: { color: fallbackColors[i], borderRadius: [0, 3, 3, 0] },
+              })),
+              label: { show: true, position: 'right', color: 'var(--ink-muted)', fontSize: 11, fontFamily: 'monospace' },
+            },
+          ],
     };
-  }, [focusItem]);
+  }, [focusItem, mix]);
 
   const exportCSV = () => {
     if (!items.length) return toast.error('No contributors to export');

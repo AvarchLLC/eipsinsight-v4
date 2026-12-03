@@ -7,6 +7,7 @@ import {
   OFFICIAL_EDITORS_BY_CATEGORY,
   actorAliases,
   canonicalizeActor,
+  actorCanonicalSql,
 } from '@/data/eip-contributor-roles'
 import { prisma } from '@/lib/prisma'
 import * as z from 'zod'
@@ -1987,6 +1988,84 @@ export const exploreProcedures = {
       }));
 
       return { items, summary };
+    }),
+
+  // Per-repository breakdown of a single contributor's PR-action metrics
+  // (created, reviewed, merged, comments, PRs touched), so the Contribution Mix
+  // bars can be stacked by repo (EIPs/ERCs/RIPs) like the trend chart. Metric
+  // SQL mirrors getLeaderboard so segment sums match the leaderboard totals;
+  // aliases fold in via actorCanonicalSql (single source of truth).
+  getActorContributionMix: optionalAuthProcedure
+    .input(z.object({
+      actor: z.string().trim().min(1),
+      repo: z.enum(['all', 'eips', 'ercs', 'rips']).default('all'),
+      from: z.string().optional(),
+      to: z.string().optional(),
+    }))
+    .handler(async ({ input }) => {
+      const canonicalActor = canonicalizeActor(input.actor).toLowerCase();
+      const repoFilter = input.repo === 'all' ? null : input.repo;
+      const fromIso = input.from ? `${input.from}T00:00:00.000Z` : null;
+      const toIso = input.to ? `${input.to}T23:59:59.999Z` : null;
+
+      const rows = await prisma.$queryRawUnsafe<Array<{
+        repo_short: string;
+        prs_touched: bigint;
+        prs_created: bigint;
+        prs_merged: bigint;
+        comments: bigint;
+        reviews: bigint;
+      }>>(
+        `
+        WITH filtered AS (
+          SELECT
+            ca.pr_number,
+            ca.action_type,
+            ${actorCanonicalSql('ca.actor')} AS canonical_actor,
+            LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) AS repo_short
+          FROM contributor_activity ca
+          LEFT JOIN repositories r ON r.id = ca.repository_id
+          WHERE ($1::timestamp IS NULL OR ca.occurred_at >= $1::timestamp)
+            AND ($2::timestamp IS NULL OR ca.occurred_at <= $2::timestamp)
+            AND ($3::text IS NULL OR LOWER(SPLIT_PART(COALESCE(r.name, ''), '/', 2)) = $3)
+        )
+        SELECT
+          repo_short,
+          COUNT(DISTINCT pr_number) AS prs_touched,
+          COUNT(DISTINCT CASE WHEN LOWER(COALESCE(action_type, '')) = 'opened' THEN pr_number END) AS prs_created,
+          COUNT(DISTINCT CASE WHEN LOWER(COALESCE(action_type, '')) = 'merged' THEN pr_number END) AS prs_merged,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) IN ('commented', 'issue_comment')) AS comments,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(action_type, '')) = 'reviewed') AS reviews
+        FROM filtered
+        WHERE canonical_actor = $4
+          AND repo_short IN ('eips', 'ercs', 'rips')
+        GROUP BY repo_short
+        `,
+        fromIso,
+        toIso,
+        repoFilter,
+        canonicalActor,
+      );
+
+      const byRepo = (short: string) => {
+        const r = rows.find((x) => x.repo_short === short);
+        return {
+          prsCreated: Number(r?.prs_created ?? 0),
+          prsReviewed: Number(r?.reviews ?? 0),
+          prsMerged: Number(r?.prs_merged ?? 0),
+          comments: Number(r?.comments ?? 0),
+          prsTouched: Number(r?.prs_touched ?? 0),
+        };
+      };
+
+      return {
+        actor: canonicalizeActor(input.actor),
+        repos: {
+          eips: byRepo('eips'),
+          ercs: byRepo('ercs'),
+          rips: byRepo('rips'),
+        },
+      };
     }),
 
   // Monthly contribution trend as per-actor series for the top-N contributors
