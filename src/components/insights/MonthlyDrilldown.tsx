@@ -267,6 +267,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [issueKpis, setIssueKpis] = useState<Awaited<ReturnType<typeof client.analytics.getIssueMonthlySummary>> | null>(null);
   const [monthCalls, setMonthCalls] = useState<Array<Awaited<ReturnType<typeof client.calls.listRecentCalls>>[number]>>([]);
   const [monthDecisions, setMonthDecisions] = useState<Array<Awaited<ReturnType<typeof client.calls.listRecentDecisions>>[number]>>([]);
+  const [upcomingCalls, setUpcomingCalls] = useState<Awaited<ReturnType<typeof client.dashboard.getWeeklyRecap>>["upcomingCalls"]>([]);
   const [editorActions, setEditorActions] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsMerged: number; prsCreated: number; comments: number }>>([]);
   const [prMonthlyActivity, setPrMonthlyActivity] = useState<Array<{ month: string; created: number; merged: number; closed: number; openAtMonthEnd: number }>>([]);
 
@@ -399,12 +400,14 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       client.explore.getLeaderboard({ role: "ALL", repo, from: minDate, to: maxDate, sortBy: "created", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
       client.explore.getLeaderboard({ role: "CONTRIBUTOR", repo, from: minDate, to: maxDate, sortBy: "actions", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
       client.analytics.getPRMonthlyActivity({ repo: repoArg, from: prFromDate, to: effectiveTo }).catch(() => []),
-    ]).then(([pr, issue, calls, decisions, edActRes, revRes, authRes, contribRes, prActRes]) => {
+      client.dashboard.getWeeklyRecap({ days: 7 }).catch(() => null),
+    ]).then(([pr, issue, calls, decisions, edActRes, revRes, authRes, contribRes, prActRes, weeklyRes]) => {
       if (cancelled) return;
       setPrKpis(pr);
       setIssueKpis(issue);
       setMonthCalls((calls as typeof monthCalls).filter((c) => c.occurred_on >= minDate && c.occurred_on <= maxDate));
       setMonthDecisions((decisions as typeof monthDecisions).filter((d) => d.occurred_on >= minDate && d.occurred_on <= maxDate));
+      setUpcomingCalls(weeklyRes?.upcomingCalls ?? []);
       setEditorActions((edActRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsMerged: r.prsMerged, prsCreated: r.prsCreated, comments: r.comments })));
       setReviewers((revRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
       setAuthors((authRes?.items ?? []).filter((r) => r.prsCreated > 0).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
@@ -1415,12 +1418,33 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     { key: "impact_desc", label: "Highest impact" },
   ];
 
+  const freshlyProposed = useMemo(
+    () =>
+      summaryRows.filter(
+        (r) => r.statusTransition?.to === "Draft" && (!r.statusTransition.from || r.statusTransition.from === "Unknown")
+      ),
+    [summaryRows]
+  );
+
+  const periodNarrative = useMemo(() => {
+    const parts: string[] = [];
+    if (freshlyProposed.length) parts.push(`${freshlyProposed.length} new proposal${freshlyProposed.length === 1 ? "" : "s"}`);
+    if (summary?.statusChanges) parts.push(`${summary.statusChanges} status transition${summary.statusChanges === 1 ? "" : "s"}`);
+    if (prKpis?.mergedPRs) parts.push(`${prKpis.mergedPRs} PR${prKpis.mergedPRs === 1 ? "" : "s"} merged`);
+    if (issueKpis?.newIssues) parts.push(`${issueKpis.newIssues} issue${issueKpis.newIssues === 1 ? "" : "s"} opened`);
+    if (monthCalls.length) parts.push(`${monthCalls.length} protocol call${monthCalls.length === 1 ? "" : "s"}`);
+    if (parts.length === 0) {
+      return `Standards movement, protocol calls, and contributor activity for ${displayPeriodLabel} across EIPs, ERCs, and RIPs.`;
+    }
+    return `In ${displayPeriodLabel}: ${parts.join(", ")}.`;
+  }, [freshlyProposed.length, summary?.statusChanges, prKpis?.mergedPRs, issueKpis?.newIssues, monthCalls.length, displayPeriodLabel]);
+
   return (
     <div data-ledger className="min-h-screen bg-[var(--paper)] pb-14 text-[var(--ink)]">
       <PageHead
         eyebrow={isSingleMonth ? "MONTHLY DIGEST" : "TIMELINE DIGEST"}
         title={isSingleMonth ? `${displayPeriodLabel} Protocol Digest` : `Protocol Digest · ${displayPeriodLabel}`}
-        lead={`Standards movement, protocol calls, and contributor activity for ${displayPeriodLabel} across EIPs, ERCs, and RIPs.`}
+        lead={periodNarrative}
       >
         <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-[var(--ink-muted)]">
           <span>
@@ -1552,6 +1576,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 issueKpis={issueKpis}
                 calls={monthCalls}
                 decisions={monthDecisions}
+                freshlyProposed={freshlyProposed}
+                upcomingCalls={upcomingCalls}
               />
 
               <div className="grid items-stretch gap-3 xl:grid-cols-12">
@@ -2209,6 +2235,8 @@ function MonthInReview({
   issueKpis,
   calls,
   decisions,
+  freshlyProposed,
+  upcomingCalls,
 }: {
   month: string;
   periodLabel?: string;
@@ -2217,6 +2245,8 @@ function MonthInReview({
   issueKpis: IssueKpis | null;
   calls: CallRow[];
   decisions: DecisionRow[];
+  freshlyProposed: Array<{ proposalKind: string; number: number; title: string | null; proposalUrl: string; repo: string }>;
+  upcomingCalls: Awaited<ReturnType<typeof client.dashboard.getWeeklyRecap>>["upcomingCalls"];
 }) {
   const decisionCount = decisions.reduce((n, d) => n + decisionTexts(d.key_decisions).length, 0);
   const labelText = periodLabel || monthLabel(month);
@@ -2343,6 +2373,89 @@ function MonthInReview({
                           {row.t}
                         </Link>
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </details>
+
+        <details className="group border-b border-[var(--border)] pb-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+              <TrendingUp className="h-3.5 w-3.5 text-[var(--brand-strong)]" />
+              Freshly proposed
+              <span className="chip font-mono text-[10px]">{freshlyProposed.length}</span>
+            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] text-[var(--ink-faint)] group-open:hidden">Show ▾</span>
+              <span className="hidden text-[11px] text-[var(--ink-faint)] group-open:inline">Hide ▴</span>
+            </div>
+          </summary>
+          {freshlyProposed.length === 0 ? (
+            <p className="py-3 text-xs text-[var(--ink-muted)]">No newly proposed standards recorded in this period.</p>
+          ) : (
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border)] eyebrow">
+                    <th className="w-8 py-1.5 text-left">#</th>
+                    <th className="w-24 py-1.5 text-left">Proposal</th>
+                    <th className="py-1.5 text-left">Title</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {freshlyProposed.slice(0, 10).map((p, idx) => (
+                    <tr key={`${p.repo}-${p.number}`} className="hover:bg-[var(--surface-2)]">
+                      <td className="py-1.5 font-mono text-[var(--ink-faint)]">{idx + 1}</td>
+                      <td className="py-1.5 font-mono">
+                        <Link href={p.proposalUrl} className="font-semibold text-[var(--brand-strong)] hover:underline">
+                          {p.proposalKind}-{p.number}
+                        </Link>
+                      </td>
+                      <td className="py-1.5 text-[var(--ink)]">{p.title || "Untitled"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </details>
+
+        <details className="group border-b border-[var(--border)] pb-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+              <CalendarClock className="h-3.5 w-3.5 text-[var(--brand-strong)]" />
+              Upcoming calls
+              <span className="chip font-mono text-[10px]">{upcomingCalls.length}</span>
+            </span>
+            <div className="flex items-center gap-3">
+              <Link href="/calls" className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--brand-strong)] hover:underline">
+                Calendar <ArrowUpRight className="h-3 w-3" />
+              </Link>
+              <span className="text-[11px] text-[var(--ink-faint)] group-open:hidden">Show ▾</span>
+              <span className="hidden text-[11px] text-[var(--ink-faint)] group-open:inline">Hide ▴</span>
+            </div>
+          </summary>
+          {upcomingCalls.length === 0 ? (
+            <p className="py-3 text-xs text-[var(--ink-muted)]">No upcoming protocol calls scheduled.</p>
+          ) : (
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border)] eyebrow">
+                    <th className="w-8 py-1.5 text-left">#</th>
+                    <th className="w-24 py-1.5 text-left">Date</th>
+                    <th className="py-1.5 text-left">Call</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {upcomingCalls.slice(0, 8).map((c, idx) => (
+                    <tr key={`${c.series}-${c.callNumber}-${idx}`} className="hover:bg-[var(--surface-2)]">
+                      <td className="py-1.5 font-mono text-[var(--ink-faint)]">{idx + 1}</td>
+                      <td className="py-1.5 font-mono text-[var(--ink-muted)]">{c.occursOn || "TBD"}</td>
+                      <td className="py-1.5 text-[var(--ink)]">{c.title || `${c.series} #${c.callNumber}`}</td>
                     </tr>
                   ))}
                 </tbody>
