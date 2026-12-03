@@ -223,7 +223,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [reviewers, setReviewers] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsCreated: number }>>([]);
   const [authors, setAuthors] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsCreated: number }>>([]);
   const [contributors, setContributors] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsCreated: number }>>([]);
-  const [peopleRoleTab, setPeopleRoleTab] = useState<"editors" | "reviewers" | "authors" | "contributors">("editors");
+  const [peopleRoleTab, setPeopleRoleTab] = useState<"editors" | "reviewers">("editors");
   const [draftFinalHistory, setDraftFinalHistory] = useState<Array<{ month: string; draft: number; final: number }>>([]);
   const [historyUpdatedAt, setHistoryUpdatedAt] = useState<string | null>(null);
   const [statusTrendStatus, setStatusTrendStatus] = useState<string>("Review");
@@ -584,6 +584,87 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       ],
     };
   }, [editors]);
+
+  const reviewerBarOption = useMemo(() => {
+    const top = [...reviewers].slice(0, 10).reverse();
+    return {
+      tooltip: chartTooltip({
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        formatter: (params: Array<{ seriesName: string; value: number; color: string; dataIndex: number }>) => {
+          const idx = params[0]?.dataIndex ?? 0;
+          const row = top[idx];
+          const total = row?.totalActions ?? 0;
+          const lines = [
+            `<div style="margin-bottom:6px;font-weight:600;color:${CHART_TOOLTIP_FG}">@${row?.actor ?? ""}</div>`,
+            ...params.map((p) => `<span style="display:inline-block;margin-right:8px;color:${p.color}">●</span>${p.seriesName}: <b>${Number(p.value || 0)}</b>`),
+            `<div style="margin-top:6px;padding-top:6px;border-top:1px solid ${CHART_TOOLTIP_BORDER}">Total actions: <b>${total}</b></div>`,
+          ];
+          return lines.join("<br/>");
+        },
+      }),
+      grid: { left: 150, right: 22, top: 10, bottom: 24 },
+      xAxis: {
+        type: "value",
+        axisLabel: { color: "#94a3b8", fontSize: 11 },
+        splitLine: { lineStyle: { color: "#1e293b", type: "dashed" } },
+      },
+      yAxis: {
+        type: "category",
+        data: top.map((r) => r.actor),
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: "#334155" } },
+        axisLabel: {
+          color: "#cbd5e1",
+          fontSize: 11,
+          margin: 10,
+          formatter: (value: string) => {
+            const idx = top.findIndex((r) => r.actor === value);
+            return `{a${idx}|}  ${value}`;
+          },
+          rich: Object.fromEntries(
+            top.map((r, i) => [
+              `a${i}`,
+              {
+                height: 18,
+                width: 18,
+                borderRadius: 9,
+                backgroundColor: { image: `https://github.com/${r.actor}.png` },
+              },
+            ])
+          ),
+        },
+      },
+      series: [
+        {
+          name: "Reviews",
+          type: "bar",
+          stack: "actions",
+          data: top.map((r) => r.prsReviewed),
+          barWidth: 14,
+          itemStyle: { color: "#10b981", borderRadius: [0, 0, 0, 0] },
+        },
+        {
+          name: "Other Actions",
+          type: "bar",
+          stack: "actions",
+          data: top.map((r) => Math.max(0, r.totalActions - r.prsReviewed)),
+          barWidth: 14,
+          itemStyle: { color: "#60a5fa", borderRadius: [0, 6, 6, 0] },
+          label: {
+            show: true,
+            position: "right",
+            color: "#cbd5e1",
+            fontSize: 10,
+            formatter: (params: { dataIndex: number }) => {
+              const total = top[params.dataIndex]?.totalActions ?? 0;
+              return total > 0 ? String(total) : "";
+            },
+          },
+        },
+      ],
+    };
+  }, [reviewers]);
 
   const draftVsFinalOption = useMemo(() => {
     const months = draftFinalHistory.map((row) => formatBucketLabel(row.month));
@@ -1173,16 +1254,14 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 <div id="editors-leaderboard" className="scroll-mt-24 xl:col-span-7 flex flex-col rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">People &amp; Roles - {displayPeriodLabel}</h3>
-                      <CopyLinkButton anchor="editors-leaderboard" label="People and Roles" />
+                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Editors &amp; Reviewers - {displayPeriodLabel}</h3>
+                      <CopyLinkButton anchor="editors-leaderboard" label="Editors and Reviewers" />
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {(
                         [
                           { id: "editors", label: "Editors", count: editors.length },
                           { id: "reviewers", label: "Reviewers", count: reviewers.length },
-                          { id: "authors", label: "Authors", count: authors.length },
-                          { id: "contributors", label: "Contributors", count: contributors.length },
                         ] as const
                       ).map((t) => (
                         <button
@@ -1195,28 +1274,26 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                           {t.label} <span className="ml-1 font-mono opacity-75">{t.count}</span>
                         </button>
                       ))}
-                      {peopleRoleTab === "editors" && (
-                        <div role="radiogroup" aria-label="Editors view" className="ml-1 inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked={editorView === "chart"}
-                            onClick={() => setEditorView("chart")}
-                            className={`rounded px-2 py-0.5 transition-colors ${editorView === "chart" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
-                          >
-                            Chart
-                          </button>
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked={editorView === "list"}
-                            onClick={() => setEditorView("list")}
-                            className={`rounded px-2 py-0.5 transition-colors ${editorView === "list" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
-                          >
-                            List
-                          </button>
-                        </div>
-                      )}
+                      <div role="radiogroup" aria-label="Leaderboard view" className="ml-1 inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={editorView === "chart"}
+                          onClick={() => setEditorView("chart")}
+                          className={`rounded px-2 py-0.5 transition-colors ${editorView === "chart" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
+                        >
+                          Chart
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={editorView === "list"}
+                          onClick={() => setEditorView("list")}
+                          className={`rounded px-2 py-0.5 transition-colors ${editorView === "list" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
+                        >
+                          List
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -1226,7 +1303,16 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     ) : editorView === "chart" ? (
                       <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
                         <div className="relative h-full min-h-[280px]">
-                          <ReactECharts option={editorBarOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "canvas" }} />
+                          <ReactECharts
+                            option={editorBarOption}
+                            style={{ height: "100%", width: "100%" }}
+                            opts={{ renderer: "canvas" }}
+                            onEvents={{
+                              click: (params: { name?: string }) => {
+                                if (params?.name) router.push(`/contributors/${encodeURIComponent(params.name)}`);
+                              },
+                            }}
+                          />
                         </div>
                       </div>
                     ) : (
@@ -1258,51 +1344,51 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                         </div>
                       </div>
                     )
+                  ) : reviewers.length === 0 ? (
+                    <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No reviewer activity for this period.</p>
+                  ) : editorView === "chart" ? (
+                    <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
+                      <div className="relative h-full min-h-[280px]">
+                        <ReactECharts
+                          option={reviewerBarOption}
+                          style={{ height: "100%", width: "100%" }}
+                          opts={{ renderer: "canvas" }}
+                          onEvents={{
+                            click: (params: { name?: string }) => {
+                              if (params?.name) router.push(`/contributors/${encodeURIComponent(params.name)}`);
+                            },
+                          }}
+                        />
+                      </div>
+                    </div>
                   ) : (
-                    (() => {
-                      const list =
-                        peopleRoleTab === "reviewers"
-                          ? reviewers
-                          : peopleRoleTab === "authors"
-                            ? authors
-                            : contributors;
-                      if (list.length === 0) {
-                        return <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No {peopleRoleTab} activity for this period.</p>;
-                      }
-                      return (
-                        <div className="min-h-[300px] flex-1 overflow-y-auto border-t border-[var(--border)] pt-2">
-                          <div className="divide-y divide-[var(--border)]">
-                            {list.slice(0, 8).map((person, idx) => (
-                              <Link
-                                key={person.actor}
-                                href={`/contributors/${encodeURIComponent(person.actor)}`}
-                                className="flex items-center justify-between gap-3 px-2 py-2 text-xs transition-colors hover:bg-[var(--surface-2)]"
-                              >
-                                <div className="flex min-w-0 items-center gap-2.5">
-                                  <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
-                                  <img
-                                    src={`https://github.com/${person.actor}.png`}
-                                    alt={person.actor}
-                                    onError={(ev) => {
-                                      (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.actor)}&background=0f172a&color=f8fafc&size=48`;
-                                    }}
-                                    className="h-7 w-7 rounded-full border border-[var(--border)] object-cover"
-                                  />
-                                  <span className="truncate font-mono font-semibold text-[var(--brand-strong)]">@{person.actor}</span>
-                                </div>
-                                <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
-                                  {peopleRoleTab === "reviewers"
-                                    ? `${person.prsReviewed} reviews · ${person.totalActions} actions`
-                                    : peopleRoleTab === "authors"
-                                      ? `${person.prsCreated} PRs opened · ${person.totalActions} actions`
-                                      : `${person.totalActions} actions · ${person.prsTouched} PRs`}
-                                </span>
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })()
+                    <div className="min-h-[300px] flex-1 overflow-y-auto border-t border-[var(--border)] pt-2">
+                      <div className="divide-y divide-[var(--border)]">
+                        {reviewers.slice(0, 8).map((person, idx) => (
+                          <Link
+                            key={person.actor}
+                            href={`/contributors/${encodeURIComponent(person.actor)}`}
+                            className="flex items-center justify-between gap-3 px-2 py-2 text-xs transition-colors hover:bg-[var(--surface-2)]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
+                              <img
+                                src={`https://github.com/${person.actor}.png`}
+                                alt={person.actor}
+                                onError={(ev) => {
+                                  (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.actor)}&background=0f172a&color=f8fafc&size=48`;
+                                }}
+                                className="h-7 w-7 rounded-full border border-[var(--border)] object-cover"
+                              />
+                              <span className="truncate font-mono font-semibold text-[var(--brand-strong)]">@{person.actor}</span>
+                            </div>
+                            <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
+                              {person.prsReviewed} reviews · {person.totalActions} actions
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
                   )}
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
                     <LastUpdated timestamp={dataUpdatedAt} prefix="Updated" showAbsolute className="bg-muted/40 text-xs" />
