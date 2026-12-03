@@ -524,7 +524,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
           const total = row?.totalActions ?? (eips + ercs + rips);
 
           const lines = [
-            `<div style="margin-bottom:6px;font-weight:600;color:${CHART_TOOLTIP_FG}">${row?.editor ?? ""}</div>`,
+            `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">` +
+              `<img src="${actorAvatarImage(row?.editor ?? "")}" alt="" style="width:20px;height:20px;border-radius:9999px;object-fit:cover;border:1px solid ${CHART_TOOLTIP_BORDER}" />` +
+              `<span style="font-weight:600;color:${CHART_TOOLTIP_FG}">@${row?.editor ?? ""}</span>` +
+            `</div>`,
             ...params.map((p) => `<span style="display:inline-block;margin-right:8px;color:${p.color}">●</span>${p.seriesName}: <b>${Number(p.value || 0)}</b>`),
             `<div style="margin-top:6px;padding-top:6px;border-top:1px solid ${CHART_TOOLTIP_BORDER}">Total: <b>${total}</b></div>`,
           ];
@@ -614,7 +617,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
           const row = top[idx];
           const total = row?.totalActions ?? 0;
           const lines = [
-            `<div style="margin-bottom:6px;font-weight:600;color:${CHART_TOOLTIP_FG}">@${row?.actor ?? ""}</div>`,
+            `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">` +
+              `<img src="${actorAvatarImage(row?.actor ?? "")}" alt="" style="width:20px;height:20px;border-radius:9999px;object-fit:cover;border:1px solid ${CHART_TOOLTIP_BORDER}" />` +
+              `<span style="font-weight:600;color:${CHART_TOOLTIP_FG}">@${row?.actor ?? ""}</span>` +
+            `</div>`,
             ...params.map((p) => `<span style="display:inline-block;margin-right:8px;color:${p.color}">●</span>${p.seriesName}: <b>${Number(p.value || 0)}</b>`),
             `<div style="margin-top:6px;padding-top:6px;border-top:1px solid ${CHART_TOOLTIP_BORDER}">Total actions: <b>${total}</b></div>`,
           ];
@@ -695,7 +701,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
           const row = top[idx];
           const total = row?.totalActions ?? 0;
           const lines = [
-            `<div style="margin-bottom:6px;font-weight:600;color:${CHART_TOOLTIP_FG}">@${row?.actor ?? ""}</div>`,
+            `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">` +
+              `<img src="${actorAvatarImage(row?.actor ?? "")}" alt="" style="width:20px;height:20px;border-radius:9999px;object-fit:cover;border:1px solid ${CHART_TOOLTIP_BORDER}" />` +
+              `<span style="font-weight:600;color:${CHART_TOOLTIP_FG}">@${row?.actor ?? ""}</span>` +
+            `</div>`,
             ...params.map((p) => `<span style="display:inline-block;margin-right:8px;color:${p.color}">●</span>${p.seriesName}: <b>${Number(p.value || 0)}</b>`),
             `<div style="margin-top:6px;padding-top:6px;border-top:1px solid ${CHART_TOOLTIP_BORDER}">Total actions: <b>${total}</b></div>`,
           ];
