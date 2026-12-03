@@ -1456,8 +1456,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   return (
     <div data-ledger className="min-h-screen bg-[var(--paper)] pb-14 text-[var(--ink)]">
       <PageHead
-        eyebrow={isSingleMonth ? "MONTHLY DIGEST" : "TIMELINE DIGEST"}
-        title={isSingleMonth ? `${displayPeriodLabel} Protocol Digest` : `Protocol Digest · ${displayPeriodLabel}`}
+        eyebrow={isSingleMonth ? "MONTHLY INSIGHT" : "TIMELINE INSIGHT"}
+        title={isSingleMonth ? `${displayPeriodLabel} Insight` : `Insight · ${displayPeriodLabel}`}
         lead={periodNarrative}
       >
         <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-[var(--ink-muted)]">
