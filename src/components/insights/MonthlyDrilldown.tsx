@@ -788,7 +788,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     const months = draftFinalHistory.map((row) => formatBucketLabel(row.month));
     return {
       backgroundColor: "transparent",
-      tooltip: chartTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
+      tooltip: chartTooltip({ trigger: "axis" }),
       legend: {
         top: 0,
         right: 0,
@@ -801,6 +801,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       xAxis: {
         type: "category",
         data: months,
+        boundaryGap: false,
         axisLabel: { color: chartInkFaint, fontSize: 11, rotate: months.length > 10 ? 35 : 0 },
         axisLine: { lineStyle: { color: chartBorder } },
         axisTick: { show: false },
@@ -813,19 +814,23 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       series: [
         {
           name: "Draft",
-          type: "bar",
-          stack: "status",
-          barMaxWidth: 16,
+          type: "line",
+          smooth: true,
+          showSymbol: false,
+          symbolSize: 6,
           data: draftFinalHistory.map((row) => row.draft),
-          itemStyle: { color: isDark ? "#64748b" : "#475569", borderRadius: [0, 0, 0, 0] },
+          lineStyle: { width: 2, color: isDark ? "#94a3b8" : "#475569" },
+          itemStyle: { color: isDark ? "#94a3b8" : "#475569" },
         },
         {
           name: "Final",
-          type: "bar",
-          stack: "status",
-          barMaxWidth: 16,
+          type: "line",
+          smooth: true,
+          showSymbol: false,
+          symbolSize: 6,
           data: draftFinalHistory.map((row) => row.final),
-          itemStyle: { color: isDark ? "#10b981" : "#15803d", borderRadius: [3, 3, 0, 0] },
+          lineStyle: { width: 2.25, color: isDark ? "#34d399" : "#15803d" },
+          itemStyle: { color: isDark ? "#34d399" : "#15803d" },
         },
       ],
     };
