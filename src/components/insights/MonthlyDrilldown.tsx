@@ -1364,9 +1364,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 <button
                   type="button"
                   onClick={exportCsv}
-                  className="btn btn-primary h-8 gap-1.5 px-3 text-xs font-medium"
+                  title="Download CSV"
+                  aria-label="Download CSV"
+                  className="btn btn-primary h-8 w-8 shrink-0 cursor-pointer p-0"
                 >
-                  <Download className="h-3.5 w-3.5" /> Download CSV
+                  <Download className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
@@ -1401,9 +1403,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                         <button
                           type="button"
                           onClick={exportCsv}
-                          className="btn btn-outline h-8 gap-1.5 px-3 text-xs"
+                          title="Download CSV"
+                          aria-label="Download CSV"
+                          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
                         >
-                          <Download className="h-3.5 w-3.5" /> Download CSV
+                          <Download className="h-3.5 w-3.5" />
                         </button>
                       </div>
                       <div className="mb-3 font-mono text-xs text-[var(--ink-muted)]">
@@ -1700,9 +1704,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   <button
                     type="button"
                     onClick={exportBreakdownCsv}
-                    className="btn btn-outline h-8 gap-1.5 px-3 text-xs"
+                    title="Download CSV"
+                    aria-label="Download CSV"
+                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
                   >
-                    <Download className="h-3.5 w-3.5" /> Download CSV
+                    <Download className="h-3.5 w-3.5" />
                   </button>
                 </div>
                 {changeMixTrend.length === 0 ? (
@@ -1747,9 +1753,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <button
                       type="button"
                       onClick={exportDraftFinalCsv}
-                      className="btn btn-outline h-8 gap-1.5 px-3 text-xs"
+                      title="Download CSV"
+                      aria-label="Download CSV"
+                      className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
                     >
-                      <Download className="h-3.5 w-3.5" /> Download CSV
+                      <Download className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -1792,9 +1800,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <button
                       type="button"
                       onClick={exportStatusCategoryCsv}
-                      className="btn btn-outline h-8 gap-1.5 px-3 text-xs"
+                      title="Download CSV"
+                      aria-label="Download CSV"
+                      className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
                     >
-                      <Download className="h-3.5 w-3.5" /> Download CSV
+                      <Download className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
