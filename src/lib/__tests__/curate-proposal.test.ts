@@ -19,6 +19,7 @@ describe('ai-curation helpers', () => {
   it('treats null, machine actors, and layer-backfill as machine-authored', () => {
     expect(isMachineAuthored(null)).toBe(true);
     expect(isMachineAuthored('ai:groq')).toBe(true);
+    expect(isMachineAuthored('grok-4.7')).toBe(true);
     expect(isMachineAuthored('layer-backfill (unambiguous EL)')).toBe(true);
     expect(isMachineAuthored('dhanush')).toBe(false);
   });
