@@ -138,6 +138,49 @@ interface HeadingItem {
   level: number;
 }
 
+interface HistoricalEipNotice {
+  title: string;
+  summary: string;
+  targetLabel: string;
+  targetHref: string;
+  secondaryLabel: string;
+  secondaryHref: string;
+  secondaryExternal?: boolean;
+}
+
+const HISTORICAL_EIP_NOTICES: Record<number, HistoricalEipNotice> = {
+  1047: {
+    title: 'Historical Numbering Note — Consolidated into ERC-1046',
+    summary:
+      'EIP-1047 (Token Metadata JSON Schema) was never finalized under this number. Its shared JSON schema for ERC-20 and ERC-721 metadata was absorbed into ERC-1046 (tokenURI Interoperability) in the ethereum/ERCs repository.',
+    targetLabel: 'Open ERC-1046',
+    targetHref: '/erc/1046',
+    secondaryLabel: 'Official ERC-1046',
+    secondaryHref: 'https://eips.ethereum.org/EIPS/eip-1046',
+    secondaryExternal: true,
+  },
+  2512: {
+    title: 'Historical Numbering Note — Published as EIP-2515',
+    summary:
+      'EIP-2512 is a historical pre-assignment for "Implement Difficulty Freeze" with no specification file in ethereum/EIPs. The proposal was published and tracked under EIP-2515 (Replace the Difficulty Bomb with a Difficulty Freeze).',
+    targetLabel: 'Open EIP-2515',
+    targetHref: '/eip/2515',
+    secondaryLabel: 'Official EIP-2515',
+    secondaryHref: 'https://eips.ethereum.org/EIPS/eip-2515',
+    secondaryExternal: true,
+  },
+  3297: {
+    title: 'Historical Numbering Note — Published as EIP-3298 (Adopted via EIP-3529)',
+    summary:
+      'EIP-3297 is a historical pre-assignment for "Removal of refunds" with no specification file in ethereum/EIPs. It was published as EIP-3298 (Remove storage-clear refund and refund cap), and the London hard fork later adopted EIP-3529 (Reduction in refunds).',
+    targetLabel: 'Open EIP-3298',
+    targetHref: '/eip/3298',
+    secondaryLabel: 'Open EIP-3529',
+    secondaryHref: '/eip/3529',
+    secondaryExternal: false,
+  },
+};
+
 function extractHeadingsFromMarkdown(markdown: string): HeadingItem[] {
   if (!markdown) return [];
   const lines = markdown.split('\n');
@@ -646,6 +689,7 @@ export default function ProposalDetailPage() {
         ? `https://eips.ethereum.org/ERCS/erc-${proposal.number}`
         : `https://eips.ethereum.org/EIPS/eip-${proposal.number}`;
   const discussionUrl = proposal.discussions_to || discussionsTo || null;
+  const historicalNotice = normalizedRepo === 'eip' ? HISTORICAL_EIP_NOTICES[proposal.number] : undefined;
   const statusMeaning = proposal.status ? STATUS_MEANING[proposal.status.toLowerCase()] : null;
   const hasPlainCuration = Boolean(
     curation && (curation.layman_summary || (curation.benefits?.length ?? 0) > 0 || (curation.tradeoffs?.length ?? 0) > 0)
@@ -742,6 +786,53 @@ export default function ProposalDetailPage() {
 
               {proposal.description && (
                 <p className="t-lead mt-4 max-w-2xl text-[var(--ink-muted)]">{proposal.description}</p>
+              )}
+
+              {historicalNotice && (
+                <div className="mt-5 max-w-3xl rounded-[var(--l-radius-card)] border border-amber-500/35 bg-amber-500/[0.07] p-4">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-[var(--ink)]">{historicalNotice.title}</p>
+                        <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                          Excluded from proposal counts
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                        {historicalNotice.summary}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <Link
+                          href={historicalNotice.targetHref}
+                          className="inline-flex items-center gap-1 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--brand-strong)] transition-colors hover:border-[var(--brand)]"
+                        >
+                          {historicalNotice.targetLabel}
+                          <ChevronRight className="h-3 w-3" />
+                        </Link>
+                        {historicalNotice.secondaryExternal ? (
+                          <a
+                            href={historicalNotice.secondaryHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                          >
+                            {historicalNotice.secondaryLabel}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <Link
+                            href={historicalNotice.secondaryHref}
+                            className="inline-flex items-center gap-1 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                          >
+                            {historicalNotice.secondaryLabel}
+                            <ChevronRight className="h-3 w-3" />
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
               )}
 
               <div className="mt-7 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
@@ -1464,15 +1555,32 @@ export default function ProposalDetailPage() {
               ) : markdownError ? (
                 <div className="card p-6 text-center">
                   <AlertCircle className="mx-auto mb-2 h-7 w-7 text-[var(--ink-muted)]" />
-                  <p className="mb-3 text-sm text-[var(--ink-muted)]">{markdownError}</p>
-                  <a
-                    href={githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--brand-strong)] hover:underline"
-                  >
-                    View on GitHub instead <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  {historicalNotice ? (
+                    <>
+                      <p className="mb-1 text-sm font-medium text-[var(--ink)]">{historicalNotice.title}</p>
+                      <p className="mx-auto mb-4 max-w-xl text-xs leading-relaxed text-[var(--ink-muted)]">
+                        {historicalNotice.summary}
+                      </p>
+                      <Link
+                        href={historicalNotice.targetHref}
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--brand-strong)] hover:underline"
+                      >
+                        {historicalNotice.targetLabel} <ChevronRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mb-3 text-sm text-[var(--ink-muted)]">{markdownError}</p>
+                      <a
+                        href={githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--brand-strong)] hover:underline"
+                      >
+                        View on GitHub instead <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </>
+                  )}
                 </div>
               ) : markdownContent ? (
                 <MarkdownRenderer
