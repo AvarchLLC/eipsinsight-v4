@@ -1,6 +1,6 @@
 # EIPsInsight — Active Tasks
 
-> Audit baseline: June 2026.
+> Audit baseline: December 2026.
 > Goal: Keep only pending work here; moved completed items to archive.
 
 ---
@@ -10,9 +10,8 @@
 | No. | Task | Priority | Est. | Where | Notes |
 |-----|------|----------|------|-------|-------|
 | 1.1 | Procedure-level auth policy audit | P0 | 3h | `src/server/orpc/procedures/*` | Confirm each procedure is intentionally `publicProcedure`, `optionalAuthProcedure`, or `protectedProcedure`. |
-| 1.2 | Enforce API token scopes | P0 | 4h | `src/server/orpc/procedures/*` | `requireScope` exists but is not used. Apply per-procedure scope checks. |
-| 1.3 | Wire rate limiting consistently into oRPC | P0 | 3h | `src/server/orpc/middleware/rate-limit.ts` | Rate-limit module exists; ensure it is actually attached across target procedures. |
-| 1.4 | Add explicit API CORS policy | P1 | 1h | API/RPC route handlers | No explicit CORS headers configured for external token clients. |
+| 1.2 | Enforce API token scopes across remaining procedures | P0 | 3h | `src/server/orpc/procedures/*` | `requireScope` is wired in `pageComment.ts`, `feedback.ts`, `commentVote.ts`; audit and apply to remaining token-accessible procedures. |
+| 1.3 | Wire rate limiting consistently into oRPC | P0 | 3h | `src/server/orpc/middleware/rate-limit.ts` | Rate-limit middleware exists and is used in `/api/example`; attach consistently across oRPC procedures. |
 
 ---
 
@@ -20,19 +19,17 @@
 
 | No. | Task | Priority | Est. | Where | Notes |
 |-----|------|----------|------|-------|-------|
-| 2.1 | Refactor `analytics.ts` procedure | P1 | 6h | `src/server/orpc/procedures/analytics.ts` | File is >250KB. Split into `contributor-analytics.ts`, `editor-analytics.ts`, etc. |
-| 2.2 | Refactor `explore.ts` procedure | P1 | 4h | `src/server/orpc/procedures/explore.ts` | Similar to analytics, needs better domain isolation. |
-| 2.3 | Fix stale internal links | P0 | 1h | `src/lib/persona.ts`, `src/data/resources/featured.ts` | `"/resources/getting-started"` and `"/upgrade/cancun"` likely unresolved/stale. |
+| 2.1 | Refactor `analytics.ts` procedure | P1 | 6h | `src/server/orpc/procedures/analytics.ts` | File is ~280KB. Split into `contributor-analytics.ts`, `editor-analytics.ts`, etc. |
+| 2.2 | Refactor `explore.ts` procedure | P1 | 4h | `src/server/orpc/procedures/explore.ts` | File is ~130KB; needs better domain isolation. |
+| 2.3 | Fix stale `/upgrade/cancun` internal links | P0 | 30m | `src/data/resources/featured.ts`, `src/components/upgrade/upgrade-stats-panel.tsx`, `src/app/oldupgrade/page.tsx` | `/resources/getting-started` is already resolved; `/upgrade/cancun` references remain. |
 
 ---
 
-## 3. Testing Infrastructure (Critical Gap)
+## 3. Testing Infrastructure
 
 | No. | Task | Priority | Est. | Where | Notes |
 |-----|------|----------|------|-------|-------|
-| 3.1 | Setup Vitest for unit testing | P0 | 4h | Root | Add Vitest, configure for Next.js/Prisma, add `bun run test`. |
-| 3.2 | Setup Playwright for E2E testing | P1 | 6h | Root | Add Playwright, configure CI flow, add `bun run test:e2e`. |
-| 3.3 | Add test coverage for core oRPC procedures | P1 | 8h | `src/server/orpc/procedures` | Focus on auth, proposals, and analytics. |
+| 3.3 | Expand unit test coverage across remaining oRPC procedures | P1 | 6h | `src/server/orpc/procedures` | Vitest (`bun run test`) and Playwright (`bun run test:e2e`) are configured with starter auth/curation/smoke tests; expand coverage to `proposals`, `standards`, and `analytics`. |
 
 ---
 
@@ -41,7 +38,6 @@
 | No. | Task | Priority | Est. | Where | Notes |
 |-----|------|----------|------|-------|-------|
 | 4.1 | Add lifecycle-first mapping doc | P1 | 2h | `docs/` | Add “Idea → Draft → Review → Merge → Upgrade → Post-upgrade” mapping to product surfaces. |
-| 4.2 | Re-enable `builder` and `newcomer` personas | P2 | 4h | `src/lib/persona.ts` | Reintroduce after dedicated UX/content pass. |
 | 4.3 | Align docs with live routing | P1 | 1h | `docs/architecture.md`, `docs/sitemap.md` | Update to current behavior (remove legacy `/all` mentions). |
 
 ---
@@ -63,3 +59,7 @@
 | News & Videos page implementations | ✅ Implemented |
 | Analytics export (CSV/JSON) | ✅ Implemented |
 | Author page navigation | ✅ Implemented |
+| Explicit API CORS policy (`src/app/api/rpc/[...rest]/route.ts`) | ✅ Implemented |
+| Vitest unit testing setup + starter auth/curation tests (`bun run test`) | ✅ Implemented |
+| Playwright E2E setup + smoke suite (`bun run test:e2e`) | ✅ Implemented |
+| Legacy `src/lib/persona.ts` persona system | ✅ Superseded / Removed |
