@@ -205,12 +205,14 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const rangeParam = searchParams.get("range");
   const fromParam = searchParams.get("from");
   const toParam = searchParams.get("to");
+  const fromDateParam = searchParams.get("fromDate");
+  const toDateParam = searchParams.get("toDate");
 
   const [dateMode, setDateMode] = useState<"month" | "range">(
     initialDateMode ?? (rangeParam || (fromParam && toParam && fromParam !== toParam) ? "range" : "month")
   );
   const [activePreset, setActivePreset] = useState<"30d" | "90d" | "6m" | "1y" | "ytd" | "custom">(
-    (rangeParam as "30d" | "90d" | "6m" | "1y" | "ytd" | "custom") || (fromParam ? "custom" : "90d")
+    (rangeParam as "30d" | "90d" | "6m" | "1y" | "ytd" | "custom") || (fromParam || fromDateParam ? "custom" : "90d")
   );
 
   const { effectiveFrom, effectiveTo } = useMemo(() => {
@@ -221,10 +223,22 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       const preset = getPresetMonths(activePreset, now);
       return { effectiveFrom: preset.from, effectiveTo: preset.to };
     }
-    const f = fromParam || searchParams.get("fromMonth") || availableMonthsDefaultStart(defaultMonth);
-    const t = toParam || searchParams.get("toMonth") || month;
+    const f = (fromDateParam ? fromDateParam.slice(0, 7) : null) || fromParam || searchParams.get("fromMonth") || availableMonthsDefaultStart(defaultMonth);
+    const t = (toDateParam ? toDateParam.slice(0, 7) : null) || toParam || searchParams.get("toMonth") || month;
     return { effectiveFrom: f, effectiveTo: t };
-  }, [dateMode, activePreset, month, fromParam, toParam, now, defaultMonth]);
+  }, [dateMode, activePreset, month, fromParam, toParam, fromDateParam, toDateParam, now, defaultMonth]);
+
+  const effectiveFromDate = useMemo(() => {
+    if (dateMode === "range" && activePreset === "custom" && fromDateParam) return fromDateParam;
+    return `${effectiveFrom}-01`;
+  }, [dateMode, activePreset, fromDateParam, effectiveFrom]);
+
+  const effectiveToDate = useMemo(() => {
+    if (dateMode === "range" && activePreset === "custom" && toDateParam) return toDateParam;
+    const [y, m] = effectiveTo.split("-").map(Number);
+    if (!y || !m) return `${effectiveTo}-28`;
+    return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  }, [dateMode, activePreset, toDateParam, effectiveTo]);
 
   const historyFrom = searchParams.get("from") || effectiveFrom;
   const historyTo = searchParams.get("to") || effectiveTo;
@@ -382,8 +396,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     if (!year || !monthNum) return;
     const repoArg = repo === "all" ? undefined : repo;
 
-    const minDate = `${effectiveFrom}-01`;
-    const maxDate = `${effectiveTo}-31`;
+    const minDate = effectiveFromDate;
+    const maxDate = effectiveToDate;
 
     const [toY, toM] = effectiveTo.split("-").map(Number);
     const prFromDate = isSingleMonth
@@ -417,7 +431,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     return () => {
       cancelled = true;
     };
-  }, [repo, month, effectiveFrom, effectiveTo]);
+  }, [repo, month, effectiveFrom, effectiveTo, effectiveFromDate, effectiveToDate, isSingleMonth]);
 
   useEffect(() => {
     setTableStatusFilter(null);
@@ -1523,27 +1537,47 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     </div>
 
                     {activePreset === "custom" && (
-                      <div className="flex items-center gap-1.5 text-xs">
-                        <span className="eyebrow">From:</span>
-                        <select
-                          value={effectiveFrom}
-                          onChange={(e) => setParams({ range: "custom", from: e.target.value, to: effectiveTo })}
-                          className="h-8 rounded-md border border-border bg-muted px-2 text-xs text-foreground font-medium"
-                        >
-                          {availableMonths.map((m) => (
-                            <option key={`from-${m}`} value={m}>{monthLabel(m)}</option>
-                          ))}
-                        </select>
-                        <span className="text-muted-foreground text-[11px]">To:</span>
-                        <select
-                          value={effectiveTo}
-                          onChange={(e) => setParams({ range: "custom", from: effectiveFrom, to: e.target.value })}
-                          className="h-8 rounded-md border border-border bg-muted px-2 text-xs text-foreground font-medium"
-                        >
-                          {availableMonths.map((m) => (
-                            <option key={`to-${m}`} value={m}>{monthLabel(m)}</option>
-                          ))}
-                        </select>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="eyebrow">From</span>
+                        <input
+                          type="date"
+                          value={effectiveFromDate}
+                          max={effectiveToDate}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (!val) return;
+                            setParams({
+                              range: "custom",
+                              fromDate: val,
+                              toDate: effectiveToDate,
+                              from: val.slice(0, 7),
+                              to: effectiveToDate.slice(0, 7),
+                              page: "1",
+                            });
+                          }}
+                          aria-label="Custom timeline start date"
+                          className="h-8 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-2 font-mono text-xs text-[var(--ink)]"
+                        />
+                        <span className="eyebrow">To</span>
+                        <input
+                          type="date"
+                          value={effectiveToDate}
+                          min={effectiveFromDate}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (!val) return;
+                            setParams({
+                              range: "custom",
+                              fromDate: effectiveFromDate,
+                              toDate: val,
+                              from: effectiveFromDate.slice(0, 7),
+                              to: val.slice(0, 7),
+                              page: "1",
+                            });
+                          }}
+                          aria-label="Custom timeline end date"
+                          className="h-8 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-2 font-mono text-xs text-[var(--ink)]"
+                        />
                       </div>
                     )}
                   </div>
