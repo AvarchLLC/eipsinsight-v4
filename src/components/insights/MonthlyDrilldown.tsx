@@ -964,9 +964,9 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   return (
     <div data-ledger className="min-h-screen bg-[var(--paper)] pb-14 text-[var(--ink)]">
       <PageHead
-        eyebrow={isSingleMonth ? "MONTHLY INSIGHT" : "TIMELINE INSIGHT"}
-        title={isSingleMonth ? `${displayPeriodLabel} Governance Report` : `Governance Report · ${displayPeriodLabel}`}
-        lead={`Governance movement for ${displayPeriodLabel} across EIPs, ERCs, and RIPs, with daily breakdowns, protocol calls, and contributor activity.`}
+        eyebrow={isSingleMonth ? "MONTHLY DIGEST" : "TIMELINE DIGEST"}
+        title={isSingleMonth ? `${displayPeriodLabel} Protocol Digest` : `Protocol Digest · ${displayPeriodLabel}`}
+        lead={`Standards movement, protocol calls, and contributor activity for ${displayPeriodLabel} across EIPs, ERCs, and RIPs.`}
       >
         <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-[var(--ink-muted)]">
           <span>
@@ -1000,33 +1000,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                       {r === "all" ? "All" : r.toUpperCase()}
                     </button>
                   ))}
-                </div>
-
-                <div className="hidden h-5 w-px bg-[var(--border)] sm:block" />
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    data-active={dateMode === "month" ? "true" : undefined}
-                    onClick={() => {
-                      setDateMode("month");
-                      setParams({ range: null, from: null, to: null });
-                    }}
-                    className="chip cursor-pointer"
-                  >
-                    Single Month
-                  </button>
-                  <button
-                    type="button"
-                    data-active={dateMode === "range" ? "true" : undefined}
-                    onClick={() => {
-                      setDateMode("range");
-                      setParams({ month: null, range: activePreset });
-                    }}
-                    className="chip cursor-pointer"
-                  >
-                    Date Range
-                  </button>
                 </div>
               </div>
 
@@ -1102,7 +1075,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   onClick={exportCsv}
                   className="btn btn-primary h-8 gap-1.5 px-3 text-xs font-medium"
                 >
-                  <Download className="h-3.5 w-3.5" /> Download Report
+                  <Download className="h-3.5 w-3.5" /> Download CSV
                 </button>
               </div>
             </div>
@@ -1137,9 +1110,9 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                         <button
                           type="button"
                           onClick={exportCsv}
-                          className="btn btn-outline h-8 gap-1.5 px-2.5 text-xs"
+                          className="btn btn-outline h-8 gap-1.5 px-3 text-xs"
                         >
-                          <Download className="h-3.5 w-3.5" /> Report
+                          <Download className="h-3.5 w-3.5" /> Download CSV
                         </button>
                       </div>
                       <div className="mb-3 font-mono text-xs text-[var(--ink-muted)]">
@@ -1354,9 +1327,9 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   <button
                     type="button"
                     onClick={exportBreakdownCsv}
-                    className="btn btn-outline h-8 gap-1.5 px-2.5 text-xs"
+                    className="btn btn-outline h-8 gap-1.5 px-3 text-xs"
                   >
-                    <Download className="h-3.5 w-3.5" /> CSV
+                    <Download className="h-3.5 w-3.5" /> Download CSV
                   </button>
                 </div>
                 {changeMixTrend.length === 0 ? (
@@ -1402,9 +1375,9 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <button
                       type="button"
                       onClick={exportDraftFinalCsv}
-                      className="btn btn-outline h-8 gap-1.5 px-2.5 text-xs"
+                      className="btn btn-outline h-8 gap-1.5 px-3 text-xs"
                     >
-                      <Download className="h-3.5 w-3.5" /> CSV
+                      <Download className="h-3.5 w-3.5" /> Download CSV
                     </button>
                   </div>
                 </div>
@@ -1456,9 +1429,9 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <button
                       type="button"
                       onClick={exportStatusCategoryCsv}
-                      className="btn btn-outline h-8 gap-1.5 px-2.5 text-xs"
+                      className="btn btn-outline h-8 gap-1.5 px-3 text-xs"
                     >
-                      <Download className="h-3.5 w-3.5" /> CSV
+                      <Download className="h-3.5 w-3.5" /> Download CSV
                     </button>
                   </div>
                 </div>
