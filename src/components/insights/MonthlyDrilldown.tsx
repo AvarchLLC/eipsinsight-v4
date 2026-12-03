@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { LastUpdated } from "@/components/analytics/LastUpdated";
 import { InlineBrandLoader } from "@/components/inline-brand-loader";
+import { LedgerBadge } from "@/components/ledger/badge";
 import { chartTooltip, CHART_TOOLTIP_FG, CHART_TOOLTIP_BORDER } from '@/lib/chart-theme';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -88,6 +89,18 @@ function CopyLinkButton({ anchor, label }: { anchor: string; label?: string }) {
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5" />}
     </button>
   );
+}
+
+function formatBucketLabel(bucket: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(bucket)) {
+    const [y, m, d] = bucket.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+  }
+  return monthLabel(bucket);
 }
 
 function formatDateTime(value: string | null | undefined) {
@@ -207,6 +220,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [data, setData] = useState<Awaited<ReturnType<typeof client.insights.getMonthlyDrilldown>> | null>(null);
   const [summaryRows, setSummaryRows] = useState<Array<Awaited<ReturnType<typeof client.insights.getMonthlyDrilldown>>["rows"][number]>>([]);
   const [editors, setEditors] = useState<Array<{ editor: string; totalActions: number; prsTouched: number; eipsActions: number; ercsActions: number; ripsActions: number }>>([]);
+  const [reviewers, setReviewers] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsCreated: number }>>([]);
+  const [authors, setAuthors] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsCreated: number }>>([]);
+  const [contributors, setContributors] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsCreated: number }>>([]);
+  const [peopleRoleTab, setPeopleRoleTab] = useState<"editors" | "reviewers" | "authors" | "contributors">("editors");
   const [draftFinalHistory, setDraftFinalHistory] = useState<Array<{ month: string; draft: number; final: number }>>([]);
   const [historyUpdatedAt, setHistoryUpdatedAt] = useState<string | null>(null);
   const [statusTrendStatus, setStatusTrendStatus] = useState<string>("Review");
@@ -236,6 +253,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   useEffect(() => {
     client.insights.getAvailableMonths().then(setAvailableMonths).catch(console.error);
   }, []);
+
+  const isSingleMonth = effectiveFrom === effectiveTo;
+  const chartGranularity: "day" | "month" = isSingleMonth ? "day" : "month";
+  const chartFromMonth = isSingleMonth ? effectiveFrom : historyFrom;
+  const chartToMonth = isSingleMonth ? effectiveTo : historyTo;
 
   useEffect(() => {
     const run = async () => {
@@ -274,19 +296,22 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
           }),
           client.insights.getDraftVsFinalHistory({
             repo: repo === "all" ? undefined : repo,
-            fromMonth: historyFrom,
-            toMonth: historyTo,
+            fromMonth: chartFromMonth,
+            toMonth: chartToMonth,
+            granularity: chartGranularity,
           }),
           client.insights.getStatusCategoryTrend({
             repo: repo === "all" ? undefined : repo,
             status: statusTrendStatus,
-            fromMonth: historyFrom,
-            toMonth: historyTo,
+            fromMonth: chartFromMonth,
+            toMonth: chartToMonth,
+            granularity: chartGranularity,
           }),
           client.insights.getMonthlyChangeMixTrend({
             repo: repo === "all" ? undefined : repo,
-            fromMonth: historyFrom,
-            toMonth: historyTo,
+            fromMonth: chartFromMonth,
+            toMonth: chartToMonth,
+            granularity: chartGranularity,
           }),
         ]);
 
@@ -315,7 +340,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       }
     };
     run();
-  }, [repo, month, effectiveFrom, effectiveTo, page, pageSize, tableStatusFilter, tableRepoFilter, changeFilter, sortFilter, globalSearch, historyFrom, historyTo, statusTrendStatus]);
+  }, [repo, month, effectiveFrom, effectiveTo, page, pageSize, tableStatusFilter, tableRepoFilter, changeFilter, sortFilter, globalSearch, chartFromMonth, chartToMonth, chartGranularity, statusTrendStatus]);
 
   // Deep-link support: once content is loaded, scroll to the #section in the URL.
   useEffect(() => {
@@ -335,19 +360,26 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     if (!year || !monthNum) return;
     const repoArg = repo === "all" ? undefined : repo;
 
+    const minDate = `${effectiveFrom}-01`;
+    const maxDate = `${effectiveTo}-31`;
+
     Promise.all([
       client.analytics.getPRMonthHeroKPIs({ year, month: monthNum, repo: repoArg }).catch(() => null),
       client.analytics.getIssueMonthlySummary({ year, month: monthNum, repo: repoArg }).catch(() => null),
       client.calls.listRecentCalls({ limit: 300 }).catch(() => []),
       client.calls.listRecentDecisions({ limit: 300 }).catch(() => []),
-    ]).then(([pr, issue, calls, decisions]) => {
+      client.explore.getLeaderboard({ role: "REVIEWER", repo, from: minDate, to: maxDate, sortBy: "actions", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
+      client.explore.getLeaderboard({ role: "ALL", repo, from: minDate, to: maxDate, sortBy: "created", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
+      client.explore.getLeaderboard({ role: "CONTRIBUTOR", repo, from: minDate, to: maxDate, sortBy: "actions", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
+    ]).then(([pr, issue, calls, decisions, revRes, authRes, contribRes]) => {
       if (cancelled) return;
       setPrKpis(pr);
       setIssueKpis(issue);
-      const minDate = `${effectiveFrom}-01`;
-      const maxDate = `${effectiveTo}-31`;
       setMonthCalls((calls as typeof monthCalls).filter((c) => c.occurred_on >= minDate && c.occurred_on <= maxDate));
       setMonthDecisions((decisions as typeof monthDecisions).filter((d) => d.occurred_on >= minDate && d.occurred_on <= maxDate));
+      setReviewers((revRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
+      setAuthors((authRes?.items ?? []).filter((r) => r.prsCreated > 0).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
+      setContributors((contribRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
     });
     return () => {
       cancelled = true;
@@ -554,7 +586,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   }, [editors]);
 
   const draftVsFinalOption = useMemo(() => {
-    const months = draftFinalHistory.map((row) => monthLabel(row.month));
+    const months = draftFinalHistory.map((row) => formatBucketLabel(row.month));
     return {
       tooltip: chartTooltip({ trigger: "axis" }),
       legend: {
@@ -602,12 +634,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     };
   }, [draftFinalHistory]);
 
-  // Month-over-month change mix — the three types the single-month pie showed.
   const changeMixOption = useMemo(() => {
-    const months = changeMixTrend.map((row) => {
-      const [y, m] = row.month.split("-");
-      return `${new Date(Date.UTC(Number(y), Number(m) - 1, 1)).toLocaleString("default", { month: "short" })} '${y.slice(2)}`;
-    });
+    const months = changeMixTrend.map((row) => formatBucketLabel(row.month));
     const mk = (name: string, key: "status" | "content" | "metadata", color: string) => ({
       name,
       type: "line" as const,
@@ -646,7 +674,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const statusCategoryOption = useMemo(() => {
     const months = Array.from(new Set(statusCategoryTrend.map((row) => row.month))).sort();
     const categories = Array.from(new Set(statusCategoryTrend.map((row) => row.category)));
-    const monthLabels = months.map((m) => monthLabel(m));
+    const monthLabels = months.map((m) => formatBucketLabel(m));
     const series = categories.map((category, index) => ({
       name: category,
       type: "line",
@@ -712,7 +740,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     URL.revokeObjectURL(url);
   };
 
-  const isSingleMonth = effectiveFrom === effectiveTo;
   const displayPeriodLabel = isSingleMonth
     ? monthLabel(effectiveFrom)
     : `${monthLabel(effectiveFrom)} – ${monthLabel(effectiveTo)}`;
@@ -758,7 +785,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       }
       lines.push("");
 
-      // 3. Editors Leaderboard
+      // 3. Editors, Reviewers, Authors & Contributors
       lines.push("SECTION,Editors Leaderboard");
       lines.push(["#", "editor", "total_actions", "prs_touched", "eips_actions", "ercs_actions", "rips_actions"].join(","));
       editors.forEach((ed, idx) => {
@@ -771,6 +798,27 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
           ed.ercsActions,
           ed.ripsActions,
         ].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      lines.push("SECTION,Reviewers Leaderboard");
+      lines.push(["#", "reviewer", "total_actions", "prs_reviewed", "prs_touched"].join(","));
+      reviewers.forEach((r, idx) => {
+        lines.push([idx + 1, r.actor, r.totalActions, r.prsReviewed, r.prsTouched].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      lines.push("SECTION,Authors Leaderboard");
+      lines.push(["#", "author", "prs_created", "total_actions", "prs_touched"].join(","));
+      authors.forEach((a, idx) => {
+        lines.push([idx + 1, a.actor, a.prsCreated, a.totalActions, a.prsTouched].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      lines.push("SECTION,Contributors Leaderboard");
+      lines.push(["#", "contributor", "total_actions", "prs_touched"].join(","));
+      contributors.forEach((c, idx) => {
+        lines.push([idx + 1, c.actor, c.totalActions, c.prsTouched].map(csvEscape).join(","));
       });
       lines.push("");
 
@@ -1125,72 +1173,139 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   </div>
                 </div>
 
-                <div id="editors-leaderboard" className="scroll-mt-24 xl:col-span-7 flex flex-col rounded-xl border border-border bg-card p-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
+                <div id="editors-leaderboard" className="scroll-mt-24 xl:col-span-7 flex flex-col rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-foreground">Editors Leaderboard - {displayPeriodLabel}</h3>
-                      <CopyLinkButton anchor="editors-leaderboard" label="Editors Leaderboard" />
+                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">People &amp; Roles - {displayPeriodLabel}</h3>
+                      <CopyLinkButton anchor="editors-leaderboard" label="People and Roles" />
                     </div>
-                    <div role="radiogroup" aria-label="Editors view" className="inline-flex items-center rounded-md border border-border bg-muted/40 p-0.5 text-[11px] font-medium">
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={editorView === "chart"}
-                        onClick={() => setEditorView("chart")}
-                        className={`rounded px-2 py-0.5 transition-colors ${editorView === "chart" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-                      >
-                        Chart
-                      </button>
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={editorView === "list"}
-                        onClick={() => setEditorView("list")}
-                        className={`rounded px-2 py-0.5 transition-colors ${editorView === "list" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-                      >
-                        List
-                      </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: "editors", label: "Editors", count: editors.length },
+                          { id: "reviewers", label: "Reviewers", count: reviewers.length },
+                          { id: "authors", label: "Authors", count: authors.length },
+                          { id: "contributors", label: "Contributors", count: contributors.length },
+                        ] as const
+                      ).map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          data-active={peopleRoleTab === t.id ? "true" : undefined}
+                          onClick={() => setPeopleRoleTab(t.id)}
+                          className="chip cursor-pointer px-2.5 py-1 text-[11px] font-medium"
+                        >
+                          {t.label} <span className="ml-1 font-mono opacity-75">{t.count}</span>
+                        </button>
+                      ))}
+                      {peopleRoleTab === "editors" && (
+                        <div role="radiogroup" aria-label="Editors view" className="ml-1 inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={editorView === "chart"}
+                            onClick={() => setEditorView("chart")}
+                            className={`rounded px-2 py-0.5 transition-colors ${editorView === "chart" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
+                          >
+                            Chart
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={editorView === "list"}
+                            onClick={() => setEditorView("list")}
+                            className={`rounded px-2 py-0.5 transition-colors ${editorView === "list" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
+                          >
+                            List
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  {editors.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No editor activity for this month.</p>
-                  ) : editorView === "chart" ? (
-                    <div className="min-h-[300px] flex-1 rounded-lg border border-border bg-background/50 p-2">
-                      <div className="relative h-full min-h-[280px]">
-                        <ReactECharts option={editorBarOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "canvas" }} />
-                        <div className="pointer-events-none absolute bottom-3 right-3 rounded-md border border-border/70 bg-background/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80 backdrop-blur-sm">
-                          EIPsInsight.com
+
+                  {peopleRoleTab === "editors" ? (
+                    editors.length === 0 ? (
+                      <p className="text-sm text-[var(--ink-muted)]">No editor activity for this period.</p>
+                    ) : editorView === "chart" ? (
+                      <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
+                        <div className="relative h-full min-h-[280px]">
+                          <ReactECharts option={editorBarOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "canvas" }} />
                         </div>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="min-h-[300px] flex-1 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-border/70 scrollbar-track-transparent">
-                      <div className="grid gap-2 sm:grid-cols-2">
+                    ) : (
+                      <div className="min-h-[300px] flex-1 overflow-y-auto border-t border-[var(--border)] pt-3">
+                        <div className="divide-y divide-[var(--border)]">
                           {editors.slice(0, 8).map((ed, idx) => (
                             <Link
                               key={ed.editor}
                               href={`/contributors/${encodeURIComponent(ed.editor)}`}
-                              className="flex items-center gap-2.5 rounded-lg border border-border bg-background/60 px-2.5 py-2 transition-colors hover:border-primary/40 hover:bg-muted/40"
+                              className="flex items-center justify-between gap-3 py-2 text-xs transition-colors hover:bg-[var(--surface-2)] px-2"
                             >
-                              <span className="w-5 text-right text-xs font-semibold text-muted-foreground">#{idx + 1}</span>
-                              <img
-                                src={`https://github.com/${ed.editor}.png`}
-                                alt={ed.editor}
-                                onError={(ev) => {
-                                  (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(ed.editor)}&background=0f172a&color=f8fafc&size=48`;
-                                }}
-                                className="h-8 w-8 rounded-full border border-border object-cover"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                  <p className="truncate text-sm font-medium text-foreground">@{ed.editor}</p>
-                                </div>
-                                <p className="text-[11px] text-muted-foreground">{ed.totalActions} actions · {ed.prsTouched} PRs touched</p>
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
+                                <img
+                                  src={`https://github.com/${ed.editor}.png`}
+                                  alt={ed.editor}
+                                  onError={(ev) => {
+                                    (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(ed.editor)}&background=0f172a&color=f8fafc&size=48`;
+                                  }}
+                                  className="h-7 w-7 rounded-full border border-[var(--border)] object-cover"
+                                />
+                                <span className="truncate font-mono font-semibold text-[var(--brand-strong)]">@{ed.editor}</span>
                               </div>
+                              <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
+                                {ed.totalActions} actions · {ed.prsTouched} PRs
+                              </span>
                             </Link>
                           ))}
+                        </div>
                       </div>
-                    </div>
+                    )
+                  ) : (
+                    (() => {
+                      const list =
+                        peopleRoleTab === "reviewers"
+                          ? reviewers
+                          : peopleRoleTab === "authors"
+                            ? authors
+                            : contributors;
+                      if (list.length === 0) {
+                        return <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No {peopleRoleTab} activity for this period.</p>;
+                      }
+                      return (
+                        <div className="min-h-[300px] flex-1 overflow-y-auto border-t border-[var(--border)] pt-2">
+                          <div className="divide-y divide-[var(--border)]">
+                            {list.slice(0, 8).map((person, idx) => (
+                              <Link
+                                key={person.actor}
+                                href={`/contributors/${encodeURIComponent(person.actor)}`}
+                                className="flex items-center justify-between gap-3 px-2 py-2 text-xs transition-colors hover:bg-[var(--surface-2)]"
+                              >
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
+                                  <img
+                                    src={`https://github.com/${person.actor}.png`}
+                                    alt={person.actor}
+                                    onError={(ev) => {
+                                      (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.actor)}&background=0f172a&color=f8fafc&size=48`;
+                                    }}
+                                    className="h-7 w-7 rounded-full border border-[var(--border)] object-cover"
+                                  />
+                                  <span className="truncate font-mono font-semibold text-[var(--brand-strong)]">@{person.actor}</span>
+                                </div>
+                                <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
+                                  {peopleRoleTab === "reviewers"
+                                    ? `${person.prsReviewed} reviews · ${person.totalActions} actions`
+                                    : peopleRoleTab === "authors"
+                                      ? `${person.prsCreated} PRs opened · ${person.totalActions} actions`
+                                      : `${person.totalActions} actions · ${person.prsTouched} PRs`}
+                                </span>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()
                   )}
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
                     <LastUpdated timestamp={dataUpdatedAt} prefix="Updated" showAbsolute className="bg-muted/40 text-xs" />
@@ -1407,7 +1522,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     </button>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Show</span>
+                    <span className="eyebrow">Show</span>
                     {[
                       { days: null as number | null, label: "All this month" },
                       { days: 7, label: "Last 7 days" },
@@ -1416,8 +1531,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     ].map((opt) => (
                       <button
                         key={opt.label}
+                        type="button"
+                        data-active={rangeDays === opt.days ? "true" : undefined}
                         onClick={() => setRangeDays(opt.days)}
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${rangeDays === opt.days ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}
+                        className="chip cursor-pointer px-2.5 py-1 text-[11px] font-medium"
                       >
                         {opt.label}
                       </button>
@@ -1425,59 +1542,41 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   </div>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-border bg-muted/40">
-                        <th className="w-12 px-3 py-2 text-left align-top">
-                          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">#</div>
-                        </th>
-                        {[
-                          ["proposal", "Proposal"],
-                          ["currentStatus", "Current Status"],
-                          ["statusChange", "Status Change"],
-                          ["changeEvidence", "Change Evidence"],
-                          ["prLinkage", "PR Linkage"],
-                          ["author", "Author"],
-                          ["latestChange", "Latest Change"],
-                          ["metrics", "Metrics"],
-                        ].map(([key, label]) => (
-                          <th key={key} className="px-3 py-2 text-left">
-                            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
-                            <input
-                              type="text"
-                              value={columnSearch[key] || ""}
-                              onChange={(e) => setColumnSearch((p) => ({ ...p, [key]: e.target.value }))}
-                              placeholder="Search..."
-                              className="mt-1 h-7 w-full rounded-md border border-border bg-background px-2 text-[11px] text-foreground placeholder:text-muted-foreground/70"
-                            />
-                          </th>
-                        ))}
+                      <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
+                        <th className="w-12 px-4 py-3 text-left eyebrow">#</th>
+                        <th className="px-4 py-3 text-left eyebrow">Proposal</th>
+                        <th className="px-4 py-3 text-left eyebrow">Status</th>
+                        <th className="px-4 py-3 text-left eyebrow">Transition</th>
+                        <th className="px-4 py-3 text-left eyebrow">Change</th>
+                        <th className="px-4 py-3 text-left eyebrow">PR</th>
+                        <th className="px-4 py-3 text-left eyebrow">Author</th>
+                        <th className="px-4 py-3 text-left eyebrow">Updated</th>
+                        <th className="px-4 py-3 text-right eyebrow">Activity</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-[var(--border)]">
                       {rangeFilteredRows.length === 0 ? (
                         <tr>
-                          <td colSpan={9} className="px-3 py-10 text-center text-sm text-muted-foreground">
+                          <td colSpan={9} className="px-4 py-10 text-center text-sm text-[var(--ink-muted)]">
                             No {changeFilter === "all" ? "changed" : changeTabs.find((t) => t.key === changeFilter)?.label.toLowerCase()} proposals found for {monthLabel(month)}{rangeDays != null ? ` in the last ${rangeDays} days` : ""}.
                           </td>
                         </tr>
                       ) : rangeFilteredRows.map((r, rowIdx) => (
-                        <tr key={`${r.repo}-${r.number}`} className="border-b border-border/60 hover:bg-muted/20">
-                          <td className="px-3 py-2 align-top font-mono text-xs text-muted-foreground">
+                        <tr key={`${r.repo}-${r.number}`} className="transition-colors hover:bg-[var(--surface-2)]">
+                          <td className="px-4 py-3 align-top font-mono text-[var(--ink-faint)]">
                             {(page - 1) * pageSize + rowIdx + 1}
                           </td>
-                          <td className="px-3 py-2 align-top">
-                            <Link href={r.proposalUrl} className="font-mono text-xs font-semibold text-primary hover:underline">
+                          <td className="px-4 py-3 align-top">
+                            <Link href={r.proposalUrl} className="font-mono font-semibold text-[var(--brand-strong)] hover:underline">
                               {r.proposalKind}-{r.number}
                             </Link>
-                            <p className="max-w-[320px] truncate text-sm text-foreground">{r.title || "Untitled"}</p>
-                            <p className="text-[10px] text-muted-foreground">{r.repo.toUpperCase()}</p>
+                            <p className="mt-0.5 max-w-[300px] truncate text-sm text-[var(--ink)]">{r.title || "Untitled"}</p>
+                            <p className="font-mono text-[10px] text-[var(--ink-faint)]">{r.repo.toUpperCase()}</p>
                           </td>
-                          <td className="px-3 py-2 align-top">
-                            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] text-foreground">
-                              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: STATUS_COLORS[r.currentStatus] || "#94a3b8" }} />
-                              {r.currentStatus}
-                            </span>
+                          <td className="px-4 py-3 align-top">
+                            <LedgerBadge token={r.currentStatus}>{r.currentStatus}</LedgerBadge>
                           </td>
                           <td className="px-3 py-2 align-top text-xs text-muted-foreground">
                             {r.statusTransition ? (
@@ -1638,68 +1737,66 @@ function MonthInReview({
   };
 
   return (
-    <section id="month-in-review" className="scroll-mt-24 rounded-xl border border-border bg-card p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">Period in review</h3>
-            <p className="text-xs text-muted-foreground">
-              Everything that moved in {labelText} — not just status changes.
-            </p>
+    <section id="month-in-review" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div>
+          <p className="eyebrow">Period in review</p>
+          <div className="mt-1 flex items-center gap-2">
+            <h2 className="dec-title text-lg font-semibold text-[var(--ink)]">{labelText}</h2>
+            <CopyLinkButton anchor="month-in-review" label="Period in review" />
           </div>
-          <CopyLinkButton anchor="month-in-review" label="Period in review" />
+          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+            PRs, issues, protocol calls, and governance decisions for {labelText}.
+          </p>
         </div>
       </div>
 
-      {/* KPI band: PRs · Issues · Calls · Decisions — each opens its analytics
-          page scoped to this month. */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Kpi icon={GitPullRequest} accent="text-emerald-500" label="PRs merged" value={prKpis?.mergedPRs} href={analyticsHref("prs", { prState: "merged" })} />
-        <Kpi icon={GitPullRequest} accent="text-blue-500" label="PRs opened" value={prKpis?.newPRs} href={analyticsHref("prs", { prState: "created" })} />
-        <Kpi icon={GitPullRequest} accent="text-rose-500" label="PRs closed" value={prKpis?.closedUnmerged} href={analyticsHref("prs", { prState: "closed" })} />
-        <Kpi icon={CircleDot} accent="text-amber-500" label="Issues opened" value={issueKpis?.newIssues} href={analyticsHref("issues")} />
-        <Kpi icon={CalendarClock} accent="text-violet-500" label="Protocol calls" value={calls.length} href="/calls" />
-        <Kpi icon={Gavel} accent="text-cyan-500" label="Decisions" value={decisionCount} href="/decisions" />
+      {/* Hairline-divided KPI strip (rules, not nested boxes) */}
+      <div className="grid grid-cols-2 divide-y divide-[var(--border)] border-y border-[var(--border)] sm:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-y-0">
+        <Kpi icon={GitPullRequest} accent="text-emerald-600 dark:text-emerald-400" label="PRs merged" value={prKpis?.mergedPRs} href={analyticsHref("prs", { prState: "merged" })} />
+        <Kpi icon={GitPullRequest} accent="text-sky-600 dark:text-sky-400" label="PRs opened" value={prKpis?.newPRs} href={analyticsHref("prs", { prState: "created" })} />
+        <Kpi icon={GitPullRequest} accent="text-rose-600 dark:text-rose-400" label="PRs closed" value={prKpis?.closedUnmerged} href={analyticsHref("prs", { prState: "closed" })} />
+        <Kpi icon={CircleDot} accent="text-amber-600 dark:text-amber-400" label="Issues opened" value={issueKpis?.newIssues} href={analyticsHref("issues")} />
+        <Kpi icon={CalendarClock} accent="text-violet-600 dark:text-violet-400" label="Protocol calls" value={calls.length} href="/calls" />
+        <Kpi icon={Gavel} accent="text-cyan-600 dark:text-cyan-400" label="Decisions" value={decisionCount} href="/decisions" />
       </div>
 
-      {/* Calls & decisions detail for the month */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <details className="group rounded-lg border border-border/70 bg-background/40 p-3">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <CalendarClock className="h-3.5 w-3.5 text-violet-500" />
+      {/* Collapsible Calls & Decisions disclosures */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <details className="group border-b border-[var(--border)] pb-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+              <CalendarClock className="h-3.5 w-3.5 text-[var(--brand-strong)]" />
               Protocol calls
-              <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                {calls.length}
-              </span>
+              <span className="chip font-mono text-[10px]">{calls.length}</span>
             </span>
-            <div className="flex items-center gap-2">
-              <Link href="/calls" className="inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline">
+            <div className="flex items-center gap-3">
+              <Link href="/calls" className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--brand-strong)] hover:underline">
                 All calls <ArrowUpRight className="h-3 w-3" />
               </Link>
-              <span className="text-[11px] text-muted-foreground group-open:hidden">Show ▾</span>
-              <span className="hidden text-[11px] text-muted-foreground group-open:inline">Hide ▴</span>
+              <span className="text-[11px] text-[var(--ink-faint)] group-open:hidden">Show ▾</span>
+              <span className="hidden text-[11px] text-[var(--ink-faint)] group-open:inline">Hide ▴</span>
             </div>
           </summary>
           {calls.length === 0 ? (
-            <p className="py-3 text-center text-xs text-muted-foreground">No calls recorded this month.</p>
+            <p className="py-3 text-xs text-[var(--ink-muted)]">No calls recorded in this period.</p>
           ) : (
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-border/70 text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--border)] eyebrow">
                     <th className="w-8 py-1.5 text-left">#</th>
                     <th className="w-24 py-1.5 text-left">Date</th>
                     <th className="py-1.5 text-left">Call</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/50">
+                <tbody className="divide-y divide-[var(--border)]">
                   {calls.slice(0, 10).map((c, idx) => (
-                    <tr key={`${c.series}-${c.call_id}`} className="hover:bg-muted/40">
-                      <td className="py-1.5 font-mono text-muted-foreground">{idx + 1}</td>
-                      <td className="py-1.5 font-mono text-muted-foreground">{c.occurred_on}</td>
+                    <tr key={`${c.series}-${c.call_id}`} className="hover:bg-[var(--surface-2)]">
+                      <td className="py-1.5 font-mono text-[var(--ink-faint)]">{idx + 1}</td>
+                      <td className="py-1.5 font-mono text-[var(--ink-muted)]">{c.occurred_on}</td>
                       <td className="py-1.5">
-                        <Link href={callHref(c)} className="text-foreground/90 hover:text-primary hover:underline">
+                        <Link href={callHref(c)} className="text-[var(--ink)] hover:text-[var(--brand-strong)] hover:underline">
                           {callTitle(c)}
                         </Link>
                       </td>
@@ -1711,37 +1808,43 @@ function MonthInReview({
           )}
         </details>
 
-        <div className="rounded-lg border border-border/70 bg-background/40 p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <Gavel className="h-3.5 w-3.5 text-cyan-500" /> Decisions
+        <details className="group border-b border-[var(--border)] pb-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+              <Gavel className="h-3.5 w-3.5 text-[var(--brand-strong)]" />
+              Decisions
+              <span className="chip font-mono text-[10px]">{decisionCount}</span>
             </span>
-            <Link href="/decisions" className="inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline">
-              All decisions <ArrowUpRight className="h-3 w-3" />
-            </Link>
-          </div>
+            <div className="flex items-center gap-3">
+              <Link href="/decisions" className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[var(--brand-strong)] hover:underline">
+                All decisions <ArrowUpRight className="h-3 w-3" />
+              </Link>
+              <span className="text-[11px] text-[var(--ink-faint)] group-open:hidden">Show ▾</span>
+              <span className="hidden text-[11px] text-[var(--ink-faint)] group-open:inline">Hide ▴</span>
+            </div>
+          </summary>
           {decisions.length === 0 ? (
-            <p className="py-3 text-center text-xs text-muted-foreground">No decisions recorded this month.</p>
+            <p className="py-3 text-xs text-[var(--ink-muted)]">No decisions recorded in this period.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="mt-2 overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-border/70 text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--border)] eyebrow">
                     <th className="w-8 py-1.5 text-left">#</th>
                     <th className="w-24 py-1.5 text-left">Date</th>
                     <th className="py-1.5 text-left">Decision</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/50">
+                <tbody className="divide-y divide-[var(--border)]">
                   {decisions.slice(0, 5).flatMap((d) => {
                     const texts = decisionTexts(d.key_decisions).slice(0, 2);
                     return texts.map((t, i) => ({ d, t, key: `${d.series}-${d.call_id}-${i}` }));
                   }).map((row, idx) => (
-                    <tr key={row.key} className="hover:bg-muted/40">
-                      <td className="py-1.5 align-top font-mono text-muted-foreground">{idx + 1}</td>
-                      <td className="py-1.5 align-top font-mono text-muted-foreground">{row.d.occurred_on}</td>
+                    <tr key={row.key} className="hover:bg-[var(--surface-2)]">
+                      <td className="py-1.5 align-top font-mono text-[var(--ink-faint)]">{idx + 1}</td>
+                      <td className="py-1.5 align-top font-mono text-[var(--ink-muted)]">{row.d.occurred_on}</td>
                       <td className="py-1.5 align-top">
-                        <Link href={callHref(row.d)} className="line-clamp-2 text-muted-foreground hover:text-foreground">
+                        <Link href={callHref(row.d)} className="line-clamp-2 text-[var(--ink-muted)] hover:text-[var(--ink)]">
                           {row.t}
                         </Link>
                       </td>
@@ -1751,7 +1854,7 @@ function MonthInReview({
               </table>
             </div>
           )}
-        </div>
+        </details>
       </div>
     </section>
   );
@@ -1773,13 +1876,15 @@ function Kpi({
   return (
     <Link
       href={href}
-      className="group rounded-lg border border-border bg-background/40 p-2.5 transition-colors hover:border-primary/40"
+      className="group flex flex-col justify-between px-3 py-3 transition-colors hover:bg-[var(--surface-2)]"
     >
-      <Icon className={`h-4 w-4 ${accent}`} />
-      <p className="mt-1.5 text-xl font-bold tracking-tight text-foreground">
-        {value == null ? "—" : value.toLocaleString()}
+      <div className="flex items-center justify-between">
+        <span className="eyebrow">{label}</span>
+        <Icon className={`h-3.5 w-3.5 ${accent}`} />
+      </div>
+      <p className="mt-1.5 font-serif text-2xl font-bold tabular-nums text-[var(--ink)]">
+        {value == null ? "0" : value.toLocaleString()}
       </p>
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
     </Link>
   );
 }
