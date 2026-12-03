@@ -101,12 +101,14 @@ export const insightsProcedures = {
   getDraftVsFinalHistory: optionalAuthProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
+      category: z.string().optional(),
       fromMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       toMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       granularity: z.enum(['month', 'day']).optional().default('month'),
     }))
     .handler(async ({ input }) => {
       const repoIds = await getRepoIds(input.repo);
+      const categoryFilter = input.category && input.category !== 'ALL' ? input.category : null;
       const toMonth = input.toMonth ?? new Date().toISOString().slice(0, 7);
       const fromMonth = input.fromMonth ?? (() => {
         const end = new Date(`${toMonth}-01T00:00:00.000Z`);
@@ -139,9 +141,11 @@ export const insightsProcedures = {
             COUNT(*) FILTER (WHERE se.to_status = 'Final')::bigint AS final,
             MAX(se.changed_at) AS latest_changed_at
           FROM eip_status_events se
+          LEFT JOIN eip_snapshots s ON s.eip_id = se.eip_id
           WHERE se.changed_at >= $2::date
             AND se.changed_at < $3::date
             AND ($1::int[] IS NULL OR se.repository_id = ANY($1))
+            AND ($4::text IS NULL OR LOWER(COALESCE(NULLIF(s.category, ''), NULLIF(s.type, ''), '')) = LOWER($4))
           GROUP BY 1
         )
         SELECT
@@ -155,7 +159,8 @@ export const insightsProcedures = {
         `,
         repoIds,
         fromDate,
-        toExclusive
+        toExclusive,
+        categoryFilter
       );
 
       const updatedAt = rows.reduce<Date | null>((latest, row) => {

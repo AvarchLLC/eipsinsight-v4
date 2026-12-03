@@ -243,6 +243,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [peopleRoleTab, setPeopleRoleTab] = useState<"editors" | "reviewers">("editors");
   const [draftFinalHistory, setDraftFinalHistory] = useState<Array<{ month: string; draft: number; final: number }>>([]);
   const [historyUpdatedAt, setHistoryUpdatedAt] = useState<string | null>(null);
+  const [draftFinalCategory, setDraftFinalCategory] = useState<string>("ALL");
   const [statusTrendStatus, setStatusTrendStatus] = useState<string>("ALL");
   const [statusCategoryTrend, setStatusCategoryTrend] = useState<Array<{ month: string; status: string; category: string; count: number }>>([]);
   const [changeMixTrend, setChangeMixTrend] = useState<Array<{ month: string; status: number; content: number; metadata: number }>>([]);
@@ -314,6 +315,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
           }),
           client.insights.getDraftVsFinalHistory({
             repo: repo === "all" ? undefined : repo,
+            category: draftFinalCategory === "ALL" ? undefined : draftFinalCategory,
             fromMonth: chartFromMonth,
             toMonth: chartToMonth,
             granularity: chartGranularity,
@@ -358,7 +360,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       }
     };
     run();
-  }, [repo, month, effectiveFrom, effectiveTo, page, pageSize, tableStatusFilter, tableRepoFilter, changeFilter, sortFilter, globalSearch, chartFromMonth, chartToMonth, chartGranularity, statusTrendStatus]);
+  }, [repo, month, effectiveFrom, effectiveTo, page, pageSize, tableStatusFilter, tableRepoFilter, changeFilter, sortFilter, globalSearch, chartFromMonth, chartToMonth, chartGranularity, statusTrendStatus, draftFinalCategory]);
 
   // Deep-link support: once content is loaded, scroll to the #section in the URL.
   useEffect(() => {
@@ -1745,11 +1747,26 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     </div>
                     <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
                       {isSingleMonth
-                        ? `Daily Draft and Final status transitions across ${displayPeriodLabel}.`
-                        : `Monthly status transitions from ${monthLabel(historyFrom)} to ${monthLabel(historyTo)}.`}
+                        ? `Daily Draft and Final status transitions across ${displayPeriodLabel}${draftFinalCategory !== "ALL" ? ` (${draftFinalCategory})` : ""}.`
+                        : `Monthly status transitions from ${monthLabel(historyFrom)} to ${monthLabel(historyTo)}${draftFinalCategory !== "ALL" ? ` (${draftFinalCategory})` : ""}.`}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
+                    <select
+                      value={draftFinalCategory}
+                      onChange={(e) => setDraftFinalCategory(e.target.value)}
+                      className="h-8 text-xs"
+                      aria-label="Filter Draft vs Final by category or type"
+                    >
+                      <option value="ALL">All Categories</option>
+                      <option value="Core">Core</option>
+                      <option value="Networking">Networking</option>
+                      <option value="Interface">Interface</option>
+                      <option value="ERC">ERC</option>
+                      <option value="RIP">RIP</option>
+                      <option value="Meta">Meta</option>
+                      <option value="Informational">Informational</option>
+                    </select>
                     <button
                       type="button"
                       onClick={exportDraftFinalCsv}
