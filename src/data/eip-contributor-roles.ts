@@ -33,11 +33,37 @@ export const CANONICAL_ASSOCIATE_EDITOR_LOWER = ASSOCIATE_EIP_EDITORS.map((a) =>
 export const EIP_COORDINATORS = ['poojaranjan'] as const;
 export const EIP_COORDINATOR_LOWER = ['poojaranjan', 'pooja ranjan'];
 
+// Maps lowercased git display-name actors to their canonical GitHub handle so
+// activity logged under a commit author name folds into the handle's stats.
+// Every handle below was verified to exist as its own actor row in
+// contributor_activity (so these merge two real rows, not invent a target).
+// NOTE: the same mappings are mirrored in the hardcoded SQL CASE in
+// src/server/orpc/procedures/explore.ts — keep the two in sync.
 export const CANONICAL_ACTOR_ALIASES: Record<string, string> = {
   'pooja ranjan': 'poojaranjan',
   'marc harvey-hill': 'Marchhill',
   'thomas coratger': 'tcoratger',
   'manu nalepa': 'nalepae',
+  // Canonical EIP editors double-counted under their display names.
+  'sam wilson': 'SamWilsn',
+  'zainan victor zhou': 'xinbenlv',
+  // Well-known frequent authors/reviewers with display-name duplicate rows.
+  'alex beregszaszi': 'axic',
+  'nick johnson': 'Arachnid',
+  'micah zoltu': 'MicahZoltu',
+  'nick mudge': 'mudgen',
+  'william entriken': 'fulldecent',
+  'greg colvin': 'gcolvin',
+  'francisco giordano': 'frangio',
+  'tim beiko': 'timbeiko',
+  'toni wahrstätter': 'nerolation',
+  'etan kissling': 'etan-status',
+  'alex forshtat': 'forshtat',
+  'christian fries': 'cfries',
+  'gavin john': 'Pandapip1',
+  // Team/contributor display names matched to handles present in the data.
+  'gary yang - finchtech': 'GaryYang-FinChip',
+  'ahmad sghaier': 'asghaier76',
 };
 
 export function canonicalizeActor(actor: string): string {

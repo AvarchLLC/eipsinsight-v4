@@ -1850,6 +1850,25 @@ export const exploreProcedures = {
               WHEN LOWER(TRIM(ca.actor)) = 'marc harvey-hill' THEN 'marchhill'
               WHEN LOWER(TRIM(ca.actor)) = 'thomas coratger' THEN 'tcoratger'
               WHEN LOWER(TRIM(ca.actor)) = 'manu nalepa' THEN 'nalepae'
+              -- Mirror of CANONICAL_ACTOR_ALIASES in eip-contributor-roles.ts
+              -- (targets lowercased to match this CASE's ELSE branch).
+              WHEN LOWER(TRIM(ca.actor)) = 'sam wilson' THEN 'samwilsn'
+              WHEN LOWER(TRIM(ca.actor)) = 'zainan victor zhou' THEN 'xinbenlv'
+              WHEN LOWER(TRIM(ca.actor)) = 'alex beregszaszi' THEN 'axic'
+              WHEN LOWER(TRIM(ca.actor)) = 'nick johnson' THEN 'arachnid'
+              WHEN LOWER(TRIM(ca.actor)) = 'micah zoltu' THEN 'micahzoltu'
+              WHEN LOWER(TRIM(ca.actor)) = 'nick mudge' THEN 'mudgen'
+              WHEN LOWER(TRIM(ca.actor)) = 'william entriken' THEN 'fulldecent'
+              WHEN LOWER(TRIM(ca.actor)) = 'greg colvin' THEN 'gcolvin'
+              WHEN LOWER(TRIM(ca.actor)) = 'francisco giordano' THEN 'frangio'
+              WHEN LOWER(TRIM(ca.actor)) = 'tim beiko' THEN 'timbeiko'
+              WHEN LOWER(TRIM(ca.actor)) = 'toni wahrstätter' THEN 'nerolation'
+              WHEN LOWER(TRIM(ca.actor)) = 'etan kissling' THEN 'etan-status'
+              WHEN LOWER(TRIM(ca.actor)) = 'alex forshtat' THEN 'forshtat'
+              WHEN LOWER(TRIM(ca.actor)) = 'christian fries' THEN 'cfries'
+              WHEN LOWER(TRIM(ca.actor)) = 'gavin john' THEN 'pandapip1'
+              WHEN LOWER(TRIM(ca.actor)) = 'gary yang - finchtech' THEN 'garyyang-finchip'
+              WHEN LOWER(TRIM(ca.actor)) = 'ahmad sghaier' THEN 'asghaier76'
               ELSE LOWER(TRIM(ca.actor))
             END AS canonical_actor
           FROM contributor_activity ca
