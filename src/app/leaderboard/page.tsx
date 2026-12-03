@@ -115,7 +115,7 @@ const SORT_LABELS: Record<SortBy, string> = {
   actions: 'Total Actions',
   reviews: 'PRs Reviewed',
   merged: 'PRs Merged',
-  created: 'PRs Created',
+  created: 'PRs Opened',
   comments: 'Comments',
   prs_touched: 'PRs Touched',
   recent: 'Last Active',
@@ -652,6 +652,31 @@ function LeaderboardContent() {
     );
   };
 
+  // The column backing the active sort is tinted (header + body) so the
+  // selected filter reads as a highlight down the whole table.
+  const isActiveCol = (col: SortBy) => sortBy === col;
+  const tdCls = (col: SortBy, extra = '') =>
+    cn('px-4 py-2.5 text-right font-mono tabular-nums', extra, isActiveCol(col) && 'bg-[var(--brand-soft)]');
+
+  // Sortable numeric header. `main` keeps a column visually prominent (Actions)
+  // even when it isn't the active sort.
+  const SortTh = ({ col, label, title, main }: { col: SortBy; label: string; title?: string; main?: boolean }) => (
+    <th className={cn('px-4 py-3 text-right', isActiveCol(col) && 'bg-[var(--brand-soft)]')}>
+      <button
+        type="button"
+        onClick={() => handleSort(col)}
+        title={title}
+        className={cn(
+          'inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]',
+          (isActiveCol(col) || main) && 'text-[var(--ink)]',
+          main && 'font-semibold',
+        )}
+      >
+        {label} <SortIcon col={col} />
+      </button>
+    </th>
+  );
+
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
   const pagedItems = items.slice((page - 1) * pageSize, page * pageSize);
   const breakdownTotalPages = Math.max(1, Math.ceil(breakdownRows.length / breakdownPageSize));
@@ -874,79 +899,14 @@ function LeaderboardContent() {
                     <th className="px-4 py-3 text-left eyebrow">#</th>
                     <th className="px-4 py-3 text-left eyebrow">Contributor</th>
                     <th className="px-4 py-3 text-left eyebrow">Role</th>
-                    <th className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('score')}
-                        title="Score = PRs Touched + (Reviews × 2) + (Merged × 3) + Created"
-                        className="inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]"
-                      >
-                        Score <SortIcon col="score" />
-                      </button>
-                    </th>
-                    <th className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('actions')}
-                        className="inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]"
-                      >
-                        Actions <SortIcon col="actions" />
-                      </button>
-                    </th>
-                    <th className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('reviews')}
-                        className="inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]"
-                      >
-                        Reviews <SortIcon col="reviews" />
-                      </button>
-                    </th>
-                    <th className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('merged')}
-                        className="inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]"
-                      >
-                        Merged <SortIcon col="merged" />
-                      </button>
-                    </th>
-                    <th className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('created')}
-                        className="inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]"
-                      >
-                        Created <SortIcon col="created" />
-                      </button>
-                    </th>
-                    <th className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('comments')}
-                        className="inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]"
-                      >
-                        Comments <SortIcon col="comments" />
-                      </button>
-                    </th>
-                    <th className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('prs_touched')}
-                        className="inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]"
-                      >
-                        PRs <SortIcon col="prs_touched" />
-                      </button>
-                    </th>
-                    <th className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('recent')}
-                        className="inline-flex items-center gap-1 eyebrow hover:text-[var(--ink)]"
-                      >
-                        Last Active <SortIcon col="recent" />
-                      </button>
-                    </th>
+                    <SortTh col="recent" label="Last Active" title="Most recent tracked activity in this window" />
+                    <SortTh col="actions" label="Actions" main title="All tracked PR & issue actions (reviews + merges + opens + comments)" />
+                    <SortTh col="reviews" label="Reviews" title="Pull requests this contributor reviewed" />
+                    <SortTh col="merged" label="Merged" title="Pull requests that were merged (merge credited to them)" />
+                    <SortTh col="created" label="Opened" title="Pull requests this contributor opened" />
+                    <SortTh col="comments" label="Comments" title="Review and issue comments left" />
+                    <SortTh col="prs_touched" label="PRs Touched" title="Distinct pull requests they interacted with" />
+                    <SortTh col="score" label="Score" title="Derived: PRs Touched + (Reviews × 2) + (Merged × 3) + Opened" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -999,32 +959,32 @@ function LeaderboardContent() {
                             {roleDisplay(item.role).label}
                           </LedgerBadge>
                         </td>
+                        <td className={tdCls('recent', 'text-[var(--ink-muted)]')}>
+                          {formatDate(item.lastActivity)}
+                        </td>
+                        <td className={tdCls('actions', 'font-bold text-[var(--ink)]')}>
+                          {item.totalActions.toLocaleString()}
+                        </td>
+                        <td className={tdCls('reviews', 'text-[var(--ink-muted)]')}>
+                          {item.prsReviewed.toLocaleString()}
+                        </td>
+                        <td className={tdCls('merged', 'text-[var(--ink-muted)]')}>
+                          {item.prsMerged.toLocaleString()}
+                        </td>
+                        <td className={tdCls('created', 'text-[var(--ink-muted)]')}>
+                          {item.prsCreated.toLocaleString()}
+                        </td>
+                        <td className={tdCls('comments', 'text-[var(--ink-muted)]')}>
+                          {item.comments.toLocaleString()}
+                        </td>
+                        <td className={tdCls('prs_touched', 'text-[var(--ink-muted)]')}>
+                          {item.prsTouched.toLocaleString()}
+                        </td>
                         <td
-                          className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-[var(--ink)] cursor-help"
+                          className={tdCls('score', 'text-[var(--ink-muted)] cursor-help')}
                           title={scoreFormulaTitle(item)}
                         >
                           {item.totalScore.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[var(--ink)]">
-                          {item.totalActions.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[var(--ink-muted)]">
-                          {item.prsReviewed.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[var(--ink-muted)]">
-                          {item.prsMerged.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[var(--ink-muted)]">
-                          {item.prsCreated.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[var(--ink-muted)]">
-                          {item.comments.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[var(--ink-muted)]">
-                          {item.prsTouched.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[var(--ink-muted)]">
-                          {formatDate(item.lastActivity)}
                         </td>
                       </tr>
                     );
