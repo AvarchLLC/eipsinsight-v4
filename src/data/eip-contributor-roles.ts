@@ -66,6 +66,24 @@ export const CANONICAL_ACTOR_ALIASES: Record<string, string> = {
   'ahmad sghaier': 'asghaier76',
 };
 
+/**
+ * Builds a SQL expression that maps an actor column to its canonical lowercase
+ * handle, generated from CANONICAL_ACTOR_ALIASES so raw-SQL procedures stay in
+ * sync with the map above. Rows not in the map fall through to LOWER(TRIM(col)).
+ * Safe to interpolate into a query: every key/value is an internal constant
+ * (single quotes are escaped defensively regardless).
+ */
+export function actorCanonicalSql(column: string): string {
+  const whens = Object.entries(CANONICAL_ACTOR_ALIASES)
+    .map(([name, handle]) => {
+      const n = name.toLowerCase().replace(/'/g, "''");
+      const h = handle.toLowerCase().replace(/'/g, "''");
+      return `WHEN LOWER(TRIM(${column})) = '${n}' THEN '${h}'`;
+    })
+    .join(' ');
+  return `(CASE ${whens} ELSE LOWER(TRIM(${column})) END)`;
+}
+
 export function canonicalizeActor(actor: string): string {
   const trimmed = actor.trim();
   const lower = trimmed.toLowerCase();
