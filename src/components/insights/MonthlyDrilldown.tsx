@@ -248,6 +248,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [statusCategoryTrend, setStatusCategoryTrend] = useState<Array<{ month: string; status: string; category: string; count: number }>>([]);
   const [changeMixTrend, setChangeMixTrend] = useState<Array<{ month: string; status: number; content: number; metadata: number }>>([]);
   const [editorView, setEditorView] = useState<"chart" | "list">("chart");
+  const [editorChartMode, setEditorChartMode] = useState<"action" | "repo">("action");
   const [contributorView, setContributorView] = useState<"chart" | "list">("chart");
   const [statusCategoryUpdatedAt, setStatusCategoryUpdatedAt] = useState<string | null>(null);
   const [columnSearch, setColumnSearch] = useState<Record<string, string>>({});
@@ -268,6 +269,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [issueKpis, setIssueKpis] = useState<Awaited<ReturnType<typeof client.analytics.getIssueMonthlySummary>> | null>(null);
   const [monthCalls, setMonthCalls] = useState<Array<Awaited<ReturnType<typeof client.calls.listRecentCalls>>[number]>>([]);
   const [monthDecisions, setMonthDecisions] = useState<Array<Awaited<ReturnType<typeof client.calls.listRecentDecisions>>[number]>>([]);
+  const [editorActions, setEditorActions] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsMerged: number; prsCreated: number; comments: number }>>([]);
 
   useEffect(() => {
     client.insights.getAvailableMonths().then(setAvailableMonths).catch(console.error);
@@ -388,15 +390,17 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       client.analytics.getIssueMonthlySummary({ year, month: monthNum, repo: repoArg }).catch(() => null),
       client.calls.listRecentCalls({ limit: 300 }).catch(() => []),
       client.calls.listRecentDecisions({ limit: 300 }).catch(() => []),
+      client.explore.getLeaderboard({ role: "EDITOR", repo, from: minDate, to: maxDate, sortBy: "actions", sortDir: "desc", limit: 12 }).catch(() => ({ items: [] })),
       client.explore.getLeaderboard({ role: "REVIEWER", repo, from: minDate, to: maxDate, sortBy: "actions", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
       client.explore.getLeaderboard({ role: "ALL", repo, from: minDate, to: maxDate, sortBy: "created", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
       client.explore.getLeaderboard({ role: "CONTRIBUTOR", repo, from: minDate, to: maxDate, sortBy: "actions", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
-    ]).then(([pr, issue, calls, decisions, revRes, authRes, contribRes]) => {
+    ]).then(([pr, issue, calls, decisions, edActRes, revRes, authRes, contribRes]) => {
       if (cancelled) return;
       setPrKpis(pr);
       setIssueKpis(issue);
       setMonthCalls((calls as typeof monthCalls).filter((c) => c.occurred_on >= minDate && c.occurred_on <= maxDate));
       setMonthDecisions((decisions as typeof monthDecisions).filter((d) => d.occurred_on >= minDate && d.occurred_on <= maxDate));
+      setEditorActions((edActRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsMerged: r.prsMerged, prsCreated: r.prsCreated, comments: r.comments })));
       setReviewers((revRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
       setAuthors((authRes?.items ?? []).filter((r) => r.prsCreated > 0).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
       setContributors((contribRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
@@ -607,6 +611,122 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       ],
     };
   }, [editors, chartInk, chartInkMuted, chartInkFaint, chartBorder]);
+
+  const editorActionBarOption = useMemo(() => {
+    const top = [...editorActions].slice(0, 10).reverse();
+    return {
+      tooltip: chartTooltip({
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        formatter: (params: Array<{ seriesName: string; value: number; color: string; dataIndex: number }>) => {
+          const idx = params[0]?.dataIndex ?? 0;
+          const row = top[idx];
+          const total = row?.totalActions ?? 0;
+          const lines = [
+            `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">` +
+              `<img src="${actorAvatarImage(row?.actor ?? "")}" alt="" style="width:20px;height:20px;border-radius:9999px;object-fit:cover;border:1px solid ${CHART_TOOLTIP_BORDER}" />` +
+              `<span style="font-weight:600;color:${CHART_TOOLTIP_FG}">@${row?.actor ?? ""}</span>` +
+            `</div>`,
+            ...params.map((p) => `<span style="display:inline-block;margin-right:8px;color:${p.color}">●</span>${p.seriesName}: <b>${Number(p.value || 0)}</b>`),
+            `<div style="margin-top:6px;padding-top:6px;border-top:1px solid ${CHART_TOOLTIP_BORDER}">Total actions: <b>${total}</b></div>`,
+          ];
+          return lines.join("<br/>");
+        },
+      }),
+      legend: {
+        top: 0,
+        right: 0,
+        icon: "roundRect",
+        itemWidth: 10,
+        itemHeight: 10,
+        textStyle: { color: chartInkMuted, fontSize: 11 },
+      },
+      grid: { left: 150, right: 26, top: 32, bottom: 24 },
+      xAxis: {
+        type: "value",
+        axisLabel: { color: chartInkFaint, fontSize: 11 },
+        splitLine: { lineStyle: { color: chartBorder, type: "dashed" } },
+      },
+      yAxis: {
+        type: "category",
+        data: top.map((e) => e.actor),
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: chartBorder } },
+        axisLabel: {
+          color: chartInk,
+          fontSize: 11,
+          margin: 10,
+          formatter: (value: string) => {
+            const idx = top.findIndex((e) => e.actor === value);
+            return `{a${idx}|}  ${value}`;
+          },
+          rich: Object.fromEntries(
+            top.map((e, i) => [
+              `a${i}`,
+              {
+                height: 18,
+                width: 18,
+                borderRadius: 9,
+                backgroundColor: { image: actorAvatarImage(e.actor) },
+              },
+            ])
+          ),
+        },
+      },
+      series: [
+        {
+          name: "Reviews",
+          type: "bar",
+          stack: "actions",
+          data: top.map((e) => e.prsReviewed),
+          barWidth: 14,
+          itemStyle: { color: "#10b981" },
+        },
+        {
+          name: "Merged",
+          type: "bar",
+          stack: "actions",
+          data: top.map((e) => e.prsMerged),
+          barWidth: 14,
+          itemStyle: { color: "#0ea5e9" },
+        },
+        {
+          name: "Comments",
+          type: "bar",
+          stack: "actions",
+          data: top.map((e) => e.comments),
+          barWidth: 14,
+          itemStyle: { color: "#f59e0b" },
+        },
+        {
+          name: "PRs Opened",
+          type: "bar",
+          stack: "actions",
+          data: top.map((e) => e.prsCreated),
+          barWidth: 14,
+          itemStyle: { color: "#8b5cf6" },
+        },
+        {
+          name: "Other",
+          type: "bar",
+          stack: "actions",
+          data: top.map((e) => Math.max(0, e.totalActions - e.prsReviewed - e.prsMerged - e.comments - e.prsCreated)),
+          barWidth: 14,
+          itemStyle: { color: "#64748b", borderRadius: [0, 6, 6, 0] },
+          label: {
+            show: true,
+            position: "right",
+            color: chartInkMuted,
+            fontSize: 10,
+            formatter: (params: { dataIndex: number }) => {
+              const total = top[params.dataIndex]?.totalActions ?? 0;
+              return total > 0 ? String(total) : "";
+            },
+          },
+        },
+      ],
+    };
+  }, [editorActions, chartInk, chartInkMuted, chartInkFaint, chartBorder]);
 
   const reviewerBarOption = useMemo(() => {
     const top = [...reviewers].slice(0, 10).reverse();
@@ -1490,6 +1610,28 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                           {t.label} <span className="ml-1 font-mono opacity-75">{t.count}</span>
                         </button>
                       ))}
+                      {peopleRoleTab === "editors" && editorView === "chart" && (
+                        <div role="radiogroup" aria-label="Editor chart breakdown" className="ml-1 inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={editorChartMode === "action"}
+                            onClick={() => setEditorChartMode("action")}
+                            className={`rounded px-2 py-0.5 transition-colors ${editorChartMode === "action" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
+                          >
+                            By Action
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={editorChartMode === "repo"}
+                            onClick={() => setEditorChartMode("repo")}
+                            className={`rounded px-2 py-0.5 transition-colors ${editorChartMode === "repo" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
+                          >
+                            By Repo
+                          </button>
+                        </div>
+                      )}
                       <div role="radiogroup" aria-label="Leaderboard view" className="ml-1 inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
                         <button
                           type="button"
@@ -1521,7 +1663,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                         <div className="relative h-full min-h-[280px]">
                           <ChartWatermark position="center" />
                           <ReactECharts
-                            option={editorBarOption}
+                            option={editorChartMode === "action" && editorActions.length > 0 ? editorActionBarOption : editorBarOption}
                             style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
                             opts={{ renderer: "canvas" }}
                             onEvents={{
