@@ -268,6 +268,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [monthCalls, setMonthCalls] = useState<Array<Awaited<ReturnType<typeof client.calls.listRecentCalls>>[number]>>([]);
   const [monthDecisions, setMonthDecisions] = useState<Array<Awaited<ReturnType<typeof client.calls.listRecentDecisions>>[number]>>([]);
   const [editorActions, setEditorActions] = useState<Array<{ actor: string; totalActions: number; prsTouched: number; prsReviewed: number; prsMerged: number; prsCreated: number; comments: number }>>([]);
+  const [prMonthlyActivity, setPrMonthlyActivity] = useState<Array<{ month: string; created: number; merged: number; closed: number; openAtMonthEnd: number }>>([]);
 
   useEffect(() => {
     client.insights.getAvailableMonths().then(setAvailableMonths).catch(console.error);
@@ -383,6 +384,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     const minDate = `${effectiveFrom}-01`;
     const maxDate = `${effectiveTo}-31`;
 
+    const [toY, toM] = effectiveTo.split("-").map(Number);
+    const prFromDate = isSingleMonth
+      ? new Date(Date.UTC(toY, toM - 12, 1)).toISOString().slice(0, 7)
+      : effectiveFrom;
+
     Promise.all([
       client.analytics.getPRMonthHeroKPIs({ year, month: monthNum, repo: repoArg }).catch(() => null),
       client.analytics.getIssueMonthlySummary({ year, month: monthNum, repo: repoArg }).catch(() => null),
@@ -392,7 +398,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       client.explore.getLeaderboard({ role: "REVIEWER", repo, from: minDate, to: maxDate, sortBy: "actions", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
       client.explore.getLeaderboard({ role: "ALL", repo, from: minDate, to: maxDate, sortBy: "created", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
       client.explore.getLeaderboard({ role: "CONTRIBUTOR", repo, from: minDate, to: maxDate, sortBy: "actions", sortDir: "desc", limit: 10 }).catch(() => ({ items: [] })),
-    ]).then(([pr, issue, calls, decisions, edActRes, revRes, authRes, contribRes]) => {
+      client.analytics.getPRMonthlyActivity({ repo: repoArg, from: prFromDate, to: effectiveTo }).catch(() => []),
+    ]).then(([pr, issue, calls, decisions, edActRes, revRes, authRes, contribRes, prActRes]) => {
       if (cancelled) return;
       setPrKpis(pr);
       setIssueKpis(issue);
@@ -402,6 +409,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       setReviewers((revRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
       setAuthors((authRes?.items ?? []).filter((r) => r.prsCreated > 0).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
       setContributors((contribRes?.items ?? []).map((r) => ({ actor: r.actor, totalActions: r.totalActions, prsTouched: r.prsTouched, prsReviewed: r.prsReviewed, prsCreated: r.prsCreated })));
+      setPrMonthlyActivity((prActRes as Array<{ month: string; created: number; merged: number; closed: number; openAtMonthEnd: number }>) ?? []);
     });
     return () => {
       cancelled = true;
@@ -901,6 +909,41 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       ],
     };
   }, [contributors, chartInk, chartInkMuted, chartInkFaint, chartBorder]);
+
+  const prActivityOption = useMemo(() => {
+    const months = prMonthlyActivity.map((m) => monthLabel(m.month));
+    return {
+      backgroundColor: "transparent",
+      tooltip: chartTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
+      legend: {
+        top: 0,
+        left: 0,
+        icon: "roundRect",
+        itemWidth: 10,
+        itemHeight: 10,
+        textStyle: { color: chartInkMuted, fontSize: 11 },
+      },
+      grid: { top: 40, left: 40, right: 20, bottom: 28 },
+      xAxis: {
+        type: "category",
+        data: months,
+        axisLabel: { color: chartInkFaint, fontSize: 11, rotate: months.length > 10 ? 35 : 0 },
+        axisLine: { lineStyle: { color: chartBorder } },
+        axisTick: { show: false },
+      },
+      yAxis: {
+        type: "value",
+        axisLabel: { color: chartInkFaint, fontSize: 11 },
+        splitLine: { lineStyle: { color: chartBorder, type: "dashed" } },
+      },
+      series: [
+        { name: "Created", type: "bar", barMaxWidth: 14, data: prMonthlyActivity.map((m) => m.created), itemStyle: { color: "#0ea5e9", borderRadius: [3, 3, 0, 0] } },
+        { name: "Merged", type: "bar", barMaxWidth: 14, data: prMonthlyActivity.map((m) => m.merged), itemStyle: { color: "#10b981", borderRadius: [3, 3, 0, 0] } },
+        { name: "Closed", type: "bar", barMaxWidth: 14, data: prMonthlyActivity.map((m) => m.closed), itemStyle: { color: "#f59e0b", borderRadius: [3, 3, 0, 0] } },
+        { name: "Open EOM", type: "line", smooth: true, showSymbol: false, symbolSize: 6, data: prMonthlyActivity.map((m) => m.openAtMonthEnd), lineStyle: { width: 2, color: "#8b5cf6" }, itemStyle: { color: "#8b5cf6" } },
+      ],
+    };
+  }, [prMonthlyActivity, chartInkMuted, chartInkFaint, chartBorder]);
 
   const draftVsFinalOption = useMemo(() => {
     const months = draftFinalHistory.map((row) => formatBucketLabel(row.month));
@@ -1701,6 +1744,45 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                         }}
                       />
                     </div>
+                  </div>
+                )}
+                <ChartFooter />
+              </div>
+
+              <div id="pr-analytics" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <GitPullRequest className="h-4 w-4 text-[var(--brand-strong)]" />
+                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">PR Activity</h3>
+                      <CopyLinkButton anchor="pr-analytics" label="PR Activity" />
+                    </div>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Created, merged, closed, and end-of-month open pull requests. Click to open full PR analytics.
+                    </p>
+                  </div>
+                  <Link
+                    href={`/analytics/prs?range=custom&fromMonth=${effectiveFrom}&toMonth=${effectiveTo}${repo !== "all" ? `&repo=${repo}` : ""}`}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand-strong)] hover:underline"
+                  >
+                    Open PR Analytics <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                {prMonthlyActivity.length === 0 ? (
+                  <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No PR activity data for this period.</p>
+                ) : (
+                  <div className="relative h-[300px] border-t border-[var(--border)] pt-3">
+                    <ChartWatermark position="center" />
+                    <ReactECharts
+                      option={prActivityOption}
+                      style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
+                      opts={{ renderer: "svg" }}
+                      onEvents={{
+                        click: () => {
+                          router.push(`/analytics/prs?range=custom&fromMonth=${effectiveFrom}&toMonth=${effectiveTo}${repo !== "all" ? `&repo=${repo}` : ""}`);
+                        },
+                      }}
+                    />
                   </div>
                 )}
                 <ChartFooter />
