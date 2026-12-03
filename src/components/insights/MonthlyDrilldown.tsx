@@ -230,6 +230,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const [statusCategoryTrend, setStatusCategoryTrend] = useState<Array<{ month: string; category: string; count: number }>>([]);
   const [changeMixTrend, setChangeMixTrend] = useState<Array<{ month: string; status: number; content: number; metadata: number }>>([]);
   const [editorView, setEditorView] = useState<"chart" | "list">("chart");
+  const [contributorView, setContributorView] = useState<"chart" | "list">("chart");
   const [statusCategoryUpdatedAt, setStatusCategoryUpdatedAt] = useState<string | null>(null);
   const [columnSearch, setColumnSearch] = useState<Record<string, string>>({});
   const [tableStatusFilter, setTableStatusFilter] = useState<string | null>(null);
@@ -665,6 +666,95 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       ],
     };
   }, [reviewers]);
+
+  const contributorBarOption = useMemo(() => {
+    const top = [...contributors].slice(0, 10).reverse();
+    return {
+      tooltip: chartTooltip({
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        formatter: (params: Array<{ seriesName: string; value: number; color: string; dataIndex: number }>) => {
+          const idx = params[0]?.dataIndex ?? 0;
+          const row = top[idx];
+          const total = row?.totalActions ?? 0;
+          const lines = [
+            `<div style="margin-bottom:6px;font-weight:600;color:${CHART_TOOLTIP_FG}">@${row?.actor ?? ""}</div>`,
+            ...params.map((p) => `<span style="display:inline-block;margin-right:8px;color:${p.color}">●</span>${p.seriesName}: <b>${Number(p.value || 0)}</b>`),
+            `<div style="margin-top:6px;padding-top:6px;border-top:1px solid ${CHART_TOOLTIP_BORDER}">Total actions: <b>${total}</b></div>`,
+          ];
+          return lines.join("<br/>");
+        },
+      }),
+      grid: { left: 150, right: 22, top: 10, bottom: 24 },
+      xAxis: {
+        type: "value",
+        axisLabel: { color: "#94a3b8", fontSize: 11 },
+        splitLine: { lineStyle: { color: "#1e293b", type: "dashed" } },
+      },
+      yAxis: {
+        type: "category",
+        data: top.map((c) => c.actor),
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: "#334155" } },
+        axisLabel: {
+          color: "#cbd5e1",
+          fontSize: 11,
+          margin: 10,
+          formatter: (value: string) => {
+            const idx = top.findIndex((c) => c.actor === value);
+            return `{a${idx}|}  ${value}`;
+          },
+          rich: Object.fromEntries(
+            top.map((c, i) => [
+              `a${i}`,
+              {
+                height: 18,
+                width: 18,
+                borderRadius: 9,
+                backgroundColor: { image: `https://github.com/${c.actor}.png` },
+              },
+            ])
+          ),
+        },
+      },
+      series: [
+        {
+          name: "PRs Opened",
+          type: "bar",
+          stack: "actions",
+          data: top.map((c) => c.prsCreated),
+          barWidth: 14,
+          itemStyle: { color: "#22c55e", borderRadius: [0, 0, 0, 0] },
+        },
+        {
+          name: "Reviews",
+          type: "bar",
+          stack: "actions",
+          data: top.map((c) => c.prsReviewed),
+          barWidth: 14,
+          itemStyle: { color: "#60a5fa", borderRadius: [0, 0, 0, 0] },
+        },
+        {
+          name: "Other Actions",
+          type: "bar",
+          stack: "actions",
+          data: top.map((c) => Math.max(0, c.totalActions - c.prsCreated - c.prsReviewed)),
+          barWidth: 14,
+          itemStyle: { color: "#f59e0b", borderRadius: [0, 6, 6, 0] },
+          label: {
+            show: true,
+            position: "right",
+            color: "#cbd5e1",
+            fontSize: 10,
+            formatter: (params: { dataIndex: number }) => {
+              const total = top[params.dataIndex]?.totalActions ?? 0;
+              return total > 0 ? String(total) : "";
+            },
+          },
+        },
+      ],
+    };
+  }, [contributors]);
 
   const draftVsFinalOption = useMemo(() => {
     const months = draftFinalHistory.map((row) => formatBucketLabel(row.month));
@@ -1390,11 +1480,87 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                       </div>
                     </div>
                   )}
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-                    <LastUpdated timestamp={dataUpdatedAt} prefix="Updated" showAbsolute className="bg-muted/40 text-xs" />
-                    <span className="text-xs text-muted-foreground">Editorial activity snapshot</span>
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+                    <LastUpdated timestamp={dataUpdatedAt} prefix="Updated" showAbsolute className="bg-[var(--surface-2)] text-xs" />
+                    <span className="text-xs text-[var(--ink-muted)]">Editorial activity snapshot</span>
                   </div>
                 </div>
+              </div>
+
+              <div id="contributors-leaderboard" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Contributors - {displayPeriodLabel}</h3>
+                    <CopyLinkButton anchor="contributors-leaderboard" label="Contributors" />
+                  </div>
+                  <div role="radiogroup" aria-label="Contributors view" className="inline-flex items-center rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-[11px] font-medium">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={contributorView === "chart"}
+                      onClick={() => setContributorView("chart")}
+                      className={`rounded px-2 py-0.5 transition-colors ${contributorView === "chart" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
+                    >
+                      Chart
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={contributorView === "list"}
+                      onClick={() => setContributorView("list")}
+                      className={`rounded px-2 py-0.5 transition-colors ${contributorView === "list" ? "bg-[var(--surface)] text-[var(--ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink)]"}`}
+                    >
+                      List
+                    </button>
+                  </div>
+                </div>
+
+                {contributors.length === 0 ? (
+                  <p className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">No contributor activity for this period.</p>
+                ) : contributorView === "chart" ? (
+                  <div className="min-h-[300px] border-t border-[var(--border)] pt-3">
+                    <div className="relative h-[300px]">
+                      <ReactECharts
+                        option={contributorBarOption}
+                        style={{ height: "100%", width: "100%" }}
+                        opts={{ renderer: "canvas" }}
+                        onEvents={{
+                          click: (params: { name?: string }) => {
+                            if (params?.name) router.push(`/contributors/${encodeURIComponent(params.name)}`);
+                          },
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="border-t border-[var(--border)] pt-2">
+                    <div className="grid gap-x-6 divide-y divide-[var(--border)] md:grid-cols-2 md:divide-y-0">
+                      {contributors.slice(0, 10).map((person, idx) => (
+                        <Link
+                          key={person.actor}
+                          href={`/contributors/${encodeURIComponent(person.actor)}`}
+                          className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-2 py-2 text-xs transition-colors hover:bg-[var(--surface-2)]"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="w-5 font-mono text-[var(--ink-faint)]">#{idx + 1}</span>
+                            <img
+                              src={`https://github.com/${person.actor}.png`}
+                              alt={person.actor}
+                              onError={(ev) => {
+                                (ev.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(person.actor)}&background=0f172a&color=f8fafc&size=48`;
+                              }}
+                              className="h-7 w-7 rounded-full border border-[var(--border)] object-cover"
+                            />
+                            <span className="truncate font-mono font-semibold text-[var(--brand-strong)]">@{person.actor}</span>
+                          </div>
+                          <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
+                            {person.totalActions} actions · {person.prsTouched} PRs
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div id="change-timeline" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
