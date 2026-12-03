@@ -1361,6 +1361,70 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
           text,
         ].map(csvEscape).join(","));
       });
+      lines.push("");
+
+      // 7. Editors Action Breakdown
+      lines.push("SECTION,Editors Action Breakdown");
+      lines.push(["#", "editor", "reviews", "merged", "comments", "prs_opened", "total_actions"].join(","));
+      editorActions.forEach((ed, idx) => {
+        lines.push([
+          idx + 1,
+          ed.actor,
+          ed.prsReviewed,
+          ed.prsMerged,
+          ed.comments,
+          ed.prsCreated,
+          ed.totalActions,
+        ].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      // 8. PR Activity
+      lines.push("SECTION,PR Activity");
+      lines.push(["month", "created", "merged", "closed", "open_eom"].join(","));
+      prMonthlyActivity.forEach((m) => {
+        lines.push([m.month, m.created, m.merged, m.closed, m.openAtMonthEnd].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      // 9. Change Timeline
+      lines.push("SECTION,Change Timeline");
+      lines.push(["date", "status_changes", "content_changes", "metadata_changes"].join(","));
+      changeMixTrend.forEach((row) => {
+        lines.push([row.month, row.status, row.content, row.metadata].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      // 10. Draft vs Final History
+      lines.push("SECTION,Draft vs Final History");
+      lines.push(["date", "draft", "final"].join(","));
+      draftFinalHistory.forEach((row) => {
+        lines.push([row.month, row.draft, row.final].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      // 11. Category Trend by Status
+      lines.push("SECTION,Category Trend by Status");
+      lines.push(["date", "status", "category", "count"].join(","));
+      statusCategoryTrend.forEach((row) => {
+        lines.push([row.month, row.status || statusTrendStatus, row.category, row.count].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      // 12. Freshly Proposed
+      lines.push("SECTION,Freshly Proposed");
+      lines.push(["#", "proposal_id", "title", "repo"].join(","));
+      freshlyProposed.forEach((p, idx) => {
+        lines.push([idx + 1, `${p.proposalKind}-${p.number}`, p.title || "", p.repo].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      // 13. Upcoming Calls
+      lines.push("SECTION,Upcoming Calls");
+      lines.push(["#", "date", "series", "call_number", "title"].join(","));
+      upcomingCalls.forEach((c, idx) => {
+        lines.push([idx + 1, c.occursOn || "TBD", c.series, c.callNumber, c.title || ""].map(csvEscape).join(","));
+      });
 
       const csv = lines.join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -1585,8 +1649,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 <button
                   type="button"
                   onClick={exportCsv}
-                  title="Download CSV"
-                  aria-label="Download CSV"
+                  title="Download complete report (CSV)"
+                  aria-label="Download complete report (CSV)"
                   className="btn btn-primary h-8 w-8 shrink-0 cursor-pointer p-0"
                 >
                   <Download className="h-3.5 w-3.5" />
