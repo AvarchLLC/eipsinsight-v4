@@ -199,7 +199,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const historyFrom = searchParams.get("from") || effectiveFrom;
   const historyTo = searchParams.get("to") || effectiveTo;
   const page = Math.max(1, Number(searchParams.get("page") || "1"));
-  const pageSize = 60;
+  const pageSize = 5;
 
   const [loading, setLoading] = useState(true);
   const [dataUpdatedAt, setDataUpdatedAt] = useState<Date>(new Date());
@@ -732,7 +732,52 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
         pageSize: 2000,
       });
 
-      const header = [
+      const lines: string[] = [];
+
+      // 1. Period in Review KPIs
+      lines.push("SECTION,Period in Review");
+      lines.push("metric,value,period");
+      lines.push(["PRs Merged", prKpis?.mergedPRs ?? 0, displayPeriodLabel].map(csvEscape).join(","));
+      lines.push(["PRs Opened", prKpis?.newPRs ?? 0, displayPeriodLabel].map(csvEscape).join(","));
+      lines.push(["PRs Closed", prKpis?.closedUnmerged ?? 0, displayPeriodLabel].map(csvEscape).join(","));
+      lines.push(["Issues Opened", issueKpis?.newIssues ?? 0, displayPeriodLabel].map(csvEscape).join(","));
+      lines.push(["Protocol Calls", monthCalls.length, displayPeriodLabel].map(csvEscape).join(","));
+      lines.push(["Decisions", monthDecisions.length, displayPeriodLabel].map(csvEscape).join(","));
+      lines.push("");
+
+      // 2. Status Transition Summary
+      lines.push("SECTION,Status Transition Summary");
+      lines.push(["status", "eips", "ercs", "rips"].join(","));
+      for (const status of visibleStatusOrder) {
+        lines.push([
+          status,
+          statusRepoMatrix[status]?.eips || 0,
+          statusRepoMatrix[status]?.ercs || 0,
+          statusRepoMatrix[status]?.rips || 0,
+        ].map(csvEscape).join(","));
+      }
+      lines.push("");
+
+      // 3. Editors Leaderboard
+      lines.push("SECTION,Editors Leaderboard");
+      lines.push(["#", "editor", "total_actions", "prs_touched", "eips_actions", "ercs_actions", "rips_actions"].join(","));
+      editors.forEach((ed, idx) => {
+        lines.push([
+          idx + 1,
+          ed.editor,
+          ed.totalActions,
+          ed.prsTouched,
+          ed.eipsActions,
+          ed.ercsActions,
+          ed.ripsActions,
+        ].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      // 4. Proposal Changes (EIPs, ERCs, RIPs)
+      lines.push("SECTION,Proposal Changes");
+      lines.push([
+        "#",
         "proposal_id",
         "title",
         "repo",
@@ -744,31 +789,67 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
         "primary_pr_number",
         "primary_pr_url",
         "all_pr_numbers",
+        "author",
         "period",
-      ].join(",");
+      ].join(","));
 
-      const csvRows = full.rows.map((r) => [
-        `${r.proposalKind}-${r.number}`,
-        r.title || "",
-        r.repo,
-        r.currentStatus || "",
-        r.changedTypes.map((ct) => CHANGE_LABELS[ct] || ct).join("|"),
-        r.statusTransition?.from || "",
-        r.statusTransition?.to || "",
-        r.statusTransition?.changedAt || "",
-        r.primaryPrNumber || "",
-        r.primaryPrUrl || "",
-        r.allPrNumbers.join("|"),
-        displayPeriodLabel,
-      ].map(csvEscape).join(","));
+      full.rows.forEach((r, idx) => {
+        lines.push([
+          idx + 1,
+          `${r.proposalKind}-${r.number}`,
+          r.title || "",
+          r.repo,
+          r.currentStatus || "",
+          r.changedTypes.map((ct) => CHANGE_LABELS[ct] || ct).join("|"),
+          r.statusTransition?.from || "",
+          r.statusTransition?.to || "",
+          r.statusTransition?.changedAt || "",
+          r.primaryPrNumber || "",
+          r.primaryPrUrl || "",
+          r.allPrNumbers.join("|"),
+          r.author || "",
+          displayPeriodLabel,
+        ].map(csvEscape).join(","));
+      });
+      lines.push("");
 
-      const csv = [header, ...csvRows].join("\n");
+      // 5. Protocol Calls
+      lines.push("SECTION,Protocol Calls");
+      lines.push(["#", "date", "series", "call_number", "title"].join(","));
+      monthCalls.forEach((c, idx) => {
+        lines.push([
+          idx + 1,
+          c.occurred_on,
+          c.series,
+          c.call_number ?? c.call_id,
+          c.display_name || "",
+        ].map(csvEscape).join(","));
+      });
+      lines.push("");
+
+      // 6. Decisions
+      lines.push("SECTION,Decisions");
+      lines.push(["#", "date", "series", "call_number", "decisions"].join(","));
+      monthDecisions.forEach((d, idx) => {
+        const text = Array.isArray(d.key_decisions)
+          ? d.key_decisions.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join(" | ")
+          : String(d.key_decisions ?? "");
+        lines.push([
+          idx + 1,
+          d.occurred_on,
+          d.series,
+          d.call_number ?? d.call_id,
+          text,
+        ].map(csvEscape).join(","));
+      });
+
+      const csv = lines.join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       const dateRangeTag = isSingleMonth ? effectiveFrom : `${effectiveFrom}-to-${effectiveTo}`;
-      a.download = `insights-${repo}-${dateRangeTag}.csv`;
+      a.download = `eipsinsight-full-report-${repo}-${dateRangeTag}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -966,6 +1047,17 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
             </div>
           ) : (
             <div className="flex flex-col gap-4">
+              {/* Period in review — sits first above the leaderboard, charts, and change table. */}
+              <MonthInReview
+                month={month}
+                periodLabel={displayPeriodLabel}
+                repo={repo}
+                prKpis={prKpis}
+                issueKpis={issueKpis}
+                calls={monthCalls}
+                decisions={monthDecisions}
+              />
+
               <div className="grid items-stretch gap-3 xl:grid-cols-12">
                 <div id="status-transition-summary" className="scroll-mt-24 xl:col-span-5 rounded-xl border border-border bg-card p-4">
                   <div className="mx-auto flex h-full w-full max-w-[860px] flex-col justify-center">
@@ -1075,11 +1167,12 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <div className="min-h-[300px] flex-1 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-border/70 scrollbar-track-transparent">
                       <div className="grid gap-2 sm:grid-cols-2">
                           {editors.slice(0, 8).map((ed, idx) => (
-                            <div
+                            <Link
                               key={ed.editor}
-                              className="flex items-center gap-2.5 rounded-lg border border-border bg-background/60 px-2.5 py-2"
+                              href={`/contributors/${encodeURIComponent(ed.editor)}`}
+                              className="flex items-center gap-2.5 rounded-lg border border-border bg-background/60 px-2.5 py-2 transition-colors hover:border-primary/40 hover:bg-muted/40"
                             >
-                              <span className="w-5 text-right text-xs font-semibold text-muted-foreground">{idx + 1}</span>
+                              <span className="w-5 text-right text-xs font-semibold text-muted-foreground">#{idx + 1}</span>
                               <img
                                 src={`https://github.com/${ed.editor}.png`}
                                 alt={ed.editor}
@@ -1090,11 +1183,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
-                                  <p className="truncate text-sm font-medium text-foreground">{ed.editor}</p>
+                                  <p className="truncate text-sm font-medium text-foreground">@{ed.editor}</p>
                                 </div>
                                 <p className="text-[11px] text-muted-foreground">{ed.totalActions} actions · {ed.prsTouched} PRs touched</p>
                               </div>
-                            </div>
+                            </Link>
                           ))}
                       </div>
                     </div>
@@ -1250,18 +1343,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 </div>
               </div>
 
-              {/* Month in review — the whole month across EIPs: PRs, issues,
-                  protocol calls and decisions. Sits right above the change table. */}
-              <MonthInReview
-                month={month}
-                periodLabel={displayPeriodLabel}
-                repo={repo}
-                prKpis={prKpis}
-                issueKpis={issueKpis}
-                calls={monthCalls}
-                decisions={monthDecisions}
-              />
-
               <div ref={tableSectionRef} id="proposal-changes" className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
                   <div className="flex items-center gap-2">
@@ -1347,6 +1428,9 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-border bg-muted/40">
+                        <th className="w-12 px-3 py-2 text-left align-top">
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">#</div>
+                        </th>
                         {[
                           ["proposal", "Proposal"],
                           ["currentStatus", "Current Status"],
@@ -1373,12 +1457,15 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <tbody>
                       {rangeFilteredRows.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="px-3 py-10 text-center text-sm text-muted-foreground">
+                          <td colSpan={9} className="px-3 py-10 text-center text-sm text-muted-foreground">
                             No {changeFilter === "all" ? "changed" : changeTabs.find((t) => t.key === changeFilter)?.label.toLowerCase()} proposals found for {monthLabel(month)}{rangeDays != null ? ` in the last ${rangeDays} days` : ""}.
                           </td>
                         </tr>
-                      ) : rangeFilteredRows.map((r) => (
+                      ) : rangeFilteredRows.map((r, rowIdx) => (
                         <tr key={`${r.repo}-${r.number}`} className="border-b border-border/60 hover:bg-muted/20">
+                          <td className="px-3 py-2 align-top font-mono text-xs text-muted-foreground">
+                            {(page - 1) * pageSize + rowIdx + 1}
+                          </td>
                           <td className="px-3 py-2 align-top">
                             <Link href={r.proposalUrl} className="font-mono text-xs font-semibold text-primary hover:underline">
                               {r.proposalKind}-{r.number}
@@ -1577,33 +1664,52 @@ function MonthInReview({
 
       {/* Calls & decisions detail for the month */}
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <div className="rounded-lg border border-border/70 bg-background/40 p-3">
-          <div className="mb-2 flex items-center justify-between">
+        <details className="group rounded-lg border border-border/70 bg-background/40 p-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <CalendarClock className="h-3.5 w-3.5 text-violet-500" /> Protocol calls
+              <CalendarClock className="h-3.5 w-3.5 text-violet-500" />
+              Protocol calls
+              <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                {calls.length}
+              </span>
             </span>
-            <Link href="/calls" className="inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline">
-              All calls <ArrowUpRight className="h-3 w-3" />
-            </Link>
-          </div>
+            <div className="flex items-center gap-2">
+              <Link href="/calls" className="inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline">
+                All calls <ArrowUpRight className="h-3 w-3" />
+              </Link>
+              <span className="text-[11px] text-muted-foreground group-open:hidden">Show ▾</span>
+              <span className="hidden text-[11px] text-muted-foreground group-open:inline">Hide ▴</span>
+            </div>
+          </summary>
           {calls.length === 0 ? (
             <p className="py-3 text-center text-xs text-muted-foreground">No calls recorded this month.</p>
           ) : (
-            <ul className="space-y-1">
-              {calls.slice(0, 8).map((c) => (
-                <li key={`${c.series}-${c.call_id}`}>
-                  <Link
-                    href={callHref(c)}
-                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs text-foreground/90 transition-colors hover:bg-muted/60"
-                  >
-                    <span className="min-w-0 truncate">{callTitle(c)}</span>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">{c.occurred_on.slice(5)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border/70 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <th className="w-8 py-1.5 text-left">#</th>
+                    <th className="w-24 py-1.5 text-left">Date</th>
+                    <th className="py-1.5 text-left">Call</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/50">
+                  {calls.slice(0, 10).map((c, idx) => (
+                    <tr key={`${c.series}-${c.call_id}`} className="hover:bg-muted/40">
+                      <td className="py-1.5 font-mono text-muted-foreground">{idx + 1}</td>
+                      <td className="py-1.5 font-mono text-muted-foreground">{c.occurred_on}</td>
+                      <td className="py-1.5">
+                        <Link href={callHref(c)} className="text-foreground/90 hover:text-primary hover:underline">
+                          {callTitle(c)}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </div>
+        </details>
 
         <div className="rounded-lg border border-border/70 bg-background/40 p-3">
           <div className="mb-2 flex items-center justify-between">
@@ -1617,19 +1723,33 @@ function MonthInReview({
           {decisions.length === 0 ? (
             <p className="py-3 text-center text-xs text-muted-foreground">No decisions recorded this month.</p>
           ) : (
-            <ul className="space-y-1.5">
-              {decisions.slice(0, 5).flatMap((d) => {
-                const texts = decisionTexts(d.key_decisions).slice(0, 2);
-                return texts.map((t, i) => (
-                  <li key={`${d.series}-${d.call_id}-${i}`} className="flex gap-2 text-xs text-muted-foreground">
-                    <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-cyan-500" />
-                    <Link href={callHref(d)} className="min-w-0 hover:text-foreground">
-                      <span className="line-clamp-2">{t}</span>
-                    </Link>
-                  </li>
-                ));
-              })}
-            </ul>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border/70 text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <th className="w-8 py-1.5 text-left">#</th>
+                    <th className="w-24 py-1.5 text-left">Date</th>
+                    <th className="py-1.5 text-left">Decision</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/50">
+                  {decisions.slice(0, 5).flatMap((d) => {
+                    const texts = decisionTexts(d.key_decisions).slice(0, 2);
+                    return texts.map((t, i) => ({ d, t, key: `${d.series}-${d.call_id}-${i}` }));
+                  }).map((row, idx) => (
+                    <tr key={row.key} className="hover:bg-muted/40">
+                      <td className="py-1.5 align-top font-mono text-muted-foreground">{idx + 1}</td>
+                      <td className="py-1.5 align-top font-mono text-muted-foreground">{row.d.occurred_on}</td>
+                      <td className="py-1.5 align-top">
+                        <Link href={callHref(row.d)} className="line-clamp-2 text-muted-foreground hover:text-foreground">
+                          {row.t}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>
