@@ -1744,22 +1744,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <select
-                      value={historyFrom}
-                      onChange={(e) => setParams({ from: e.target.value, page: "1" })}
-                      className="h-8 text-xs"
-                    >
-                      {availableMonths.map((m) => <option key={`from-${m}`} value={m}>From {monthLabel(m)}</option>)}
-                      {!availableMonths.includes(historyFrom) && <option value={historyFrom}>From {monthLabel(historyFrom)}</option>}
-                    </select>
-                    <select
-                      value={historyTo}
-                      onChange={(e) => setParams({ to: e.target.value, page: "1" })}
-                      className="h-8 text-xs"
-                    >
-                      {availableMonths.map((m) => <option key={`to-${m}`} value={m}>To {monthLabel(m)}</option>)}
-                      {!availableMonths.includes(historyTo) && <option value={historyTo}>To {monthLabel(historyTo)}</option>}
-                    </select>
                     <button
                       type="button"
                       onClick={exportDraftFinalCsv}
@@ -1795,22 +1779,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      value={historyFrom}
-                      onChange={(e) => setParams({ from: e.target.value, page: "1" })}
-                      className="h-8 text-xs"
-                    >
-                      {availableMonths.map((m) => <option key={`trend-from-${m}`} value={m}>From {monthLabel(m)}</option>)}
-                      {!availableMonths.includes(historyFrom) && <option value={historyFrom}>From {monthLabel(historyFrom)}</option>}
-                    </select>
-                    <select
-                      value={historyTo}
-                      onChange={(e) => setParams({ to: e.target.value, page: "1" })}
-                      className="h-8 text-xs"
-                    >
-                      {availableMonths.map((m) => <option key={`trend-to-${m}`} value={m}>To {monthLabel(m)}</option>)}
-                      {!availableMonths.includes(historyTo) && <option value={historyTo}>To {monthLabel(historyTo)}</option>}
-                    </select>
                     <select
                       value={statusTrendStatus}
                       onChange={(e) => setStatusTrendStatus(e.target.value)}
