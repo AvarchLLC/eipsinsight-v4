@@ -24,6 +24,7 @@ import {
 import { LastUpdated } from "@/components/analytics/LastUpdated";
 import { InlineBrandLoader } from "@/components/inline-brand-loader";
 import { LedgerBadge } from "@/components/ledger/badge";
+import { ChartWatermark } from "@/components/chart-watermark";
 import { chartTooltip, CHART_TOOLTIP_FG, CHART_TOOLTIP_BORDER } from '@/lib/chart-theme';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -525,16 +526,16 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       grid: { left: 150, right: 22, top: 10, bottom: 24 },
       xAxis: {
         type: "value",
-        axisLabel: { color: "#94a3b8", fontSize: 11 },
-        splitLine: { lineStyle: { color: "#1e293b", type: "dashed" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11 },
+        splitLine: { lineStyle: { color: "var(--border)", type: "dashed" } },
       },
       yAxis: {
         type: "category",
         data: top.map((e) => e.editor),
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: "#334155" } },
+        axisLine: { lineStyle: { color: "var(--border)" } },
         axisLabel: {
-          color: "#cbd5e1",
+          color: "var(--ink)",
           fontSize: 11,
           margin: 10,
           // Avatar (rich image) + username. Needs the canvas renderer.
@@ -615,16 +616,16 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       grid: { left: 150, right: 22, top: 10, bottom: 24 },
       xAxis: {
         type: "value",
-        axisLabel: { color: "#94a3b8", fontSize: 11 },
-        splitLine: { lineStyle: { color: "#1e293b", type: "dashed" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11 },
+        splitLine: { lineStyle: { color: "var(--border)", type: "dashed" } },
       },
       yAxis: {
         type: "category",
         data: top.map((r) => r.actor),
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: "#334155" } },
+        axisLine: { lineStyle: { color: "var(--border)" } },
         axisLabel: {
-          color: "#cbd5e1",
+          color: "var(--ink)",
           fontSize: 11,
           margin: 10,
           formatter: (value: string) => {
@@ -696,16 +697,16 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       grid: { left: 150, right: 22, top: 10, bottom: 24 },
       xAxis: {
         type: "value",
-        axisLabel: { color: "#94a3b8", fontSize: 11 },
-        splitLine: { lineStyle: { color: "#1e293b", type: "dashed" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11 },
+        splitLine: { lineStyle: { color: "var(--border)", type: "dashed" } },
       },
       yAxis: {
         type: "category",
         data: top.map((c) => c.actor),
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: "#334155" } },
+        axisLine: { lineStyle: { color: "var(--border)" } },
         axisLabel: {
-          color: "#cbd5e1",
+          color: "var(--ink)",
           fontSize: 11,
           margin: 10,
           formatter: (value: string) => {
@@ -767,47 +768,50 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   const draftVsFinalOption = useMemo(() => {
     const months = draftFinalHistory.map((row) => formatBucketLabel(row.month));
     return {
+      backgroundColor: "transparent",
       tooltip: chartTooltip({ trigger: "axis" }),
       legend: {
         top: 0,
         right: 0,
-        textStyle: { color: "#94a3b8", fontSize: 11 },
+        icon: "roundRect",
+        itemWidth: 10,
+        itemHeight: 10,
+        textStyle: { color: "var(--ink-muted)", fontSize: 11 },
       },
-      grid: { left: 36, right: 18, top: 40, bottom: 28 },
+      grid: { left: 40, right: 18, top: 40, bottom: 28 },
       xAxis: {
         type: "category",
         data: months,
         boundaryGap: false,
-        axisLabel: { color: "#94a3b8", fontSize: 11, rotate: months.length > 8 ? 35 : 0 },
-        axisLine: { lineStyle: { color: "#334155" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11, rotate: months.length > 10 ? 35 : 0 },
+        axisLine: { lineStyle: { color: "var(--border)" } },
+        axisTick: { show: false },
       },
       yAxis: {
         type: "value",
-        axisLabel: { color: "#94a3b8", fontSize: 11 },
-        splitLine: { lineStyle: { color: "#1e293b", type: "dashed" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11 },
+        splitLine: { lineStyle: { color: "var(--border)", type: "dashed" } },
       },
       series: [
         {
           name: "Draft",
           type: "line",
           smooth: true,
-          symbol: "circle",
-          symbolSize: 7,
+          showSymbol: false,
+          symbolSize: 6,
           data: draftFinalHistory.map((row) => row.draft),
-          lineStyle: { width: 3, color: "#60a5fa" },
-          itemStyle: { color: "#60a5fa" },
-          areaStyle: { color: "rgba(96,165,250,0.14)" },
+          lineStyle: { width: 2, color: "#475569" },
+          itemStyle: { color: "#475569" },
         },
         {
           name: "Final",
           type: "line",
           smooth: true,
-          symbol: "circle",
-          symbolSize: 7,
+          showSymbol: false,
+          symbolSize: 6,
           data: draftFinalHistory.map((row) => row.final),
-          lineStyle: { width: 3, color: "#10b981" },
-          itemStyle: { color: "#10b981" },
-          areaStyle: { color: "rgba(16,185,129,0.12)" },
+          lineStyle: { width: 2.25, color: "#15803d" },
+          itemStyle: { color: "#15803d" },
         },
       ],
     };
@@ -815,37 +819,45 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
 
   const changeMixOption = useMemo(() => {
     const months = changeMixTrend.map((row) => formatBucketLabel(row.month));
-    const mk = (name: string, key: "status" | "content" | "metadata", color: string) => ({
+    const mk = (name: string, key: "status" | "content" | "metadata", color: string, isTop?: boolean) => ({
       name,
-      type: "line" as const,
-      smooth: true,
-      symbol: "circle",
-      symbolSize: 6,
+      type: "bar" as const,
+      stack: "changes",
+      barMaxWidth: 16,
       data: changeMixTrend.map((row) => row[key]),
-      lineStyle: { width: 2.5, color },
-      itemStyle: { color },
-      areaStyle: { color: `${color}22` },
+      itemStyle: {
+        color,
+        borderRadius: isTop ? [3, 3, 0, 0] : [0, 0, 0, 0],
+      },
     });
     return {
-      tooltip: chartTooltip({ trigger: "axis" }),
-      legend: { top: 0, left: 0, textStyle: { color: "#94a3b8", fontSize: 11 } },
-      grid: { left: 36, right: 18, top: 40, bottom: 28 },
+      backgroundColor: "transparent",
+      tooltip: chartTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
+      legend: {
+        top: 0,
+        left: 0,
+        icon: "roundRect",
+        itemWidth: 10,
+        itemHeight: 10,
+        textStyle: { color: "var(--ink-muted)", fontSize: 11 },
+      },
+      grid: { left: 40, right: 18, top: 40, bottom: 28 },
       xAxis: {
         type: "category",
         data: months,
-        boundaryGap: false,
-        axisLabel: { color: "#94a3b8", fontSize: 11, rotate: months.length > 8 ? 35 : 0 },
-        axisLine: { lineStyle: { color: "#334155" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11, rotate: months.length > 10 ? 35 : 0 },
+        axisLine: { lineStyle: { color: "var(--border)" } },
+        axisTick: { show: false },
       },
       yAxis: {
         type: "value",
-        axisLabel: { color: "#94a3b8", fontSize: 11 },
-        splitLine: { lineStyle: { color: "#1e293b", type: "dashed" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11 },
+        splitLine: { lineStyle: { color: "var(--border)", type: "dashed" } },
       },
       series: [
-        mk("Status Changes", "status", "#f59e0b"),
-        mk("Content Changes", "content", "#22d3ee"),
-        mk("Metadata Changes", "metadata", "#a78bfa"),
+        mk("Status Changes", "status", "#b45309"),
+        mk("Content Changes", "content", "#047857"),
+        mk("Metadata Changes", "metadata", "#0369a1", true),
       ],
     };
   }, [changeMixTrend]);
@@ -858,34 +870,39 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       name: category,
       type: "line",
       smooth: true,
-      symbol: "circle",
+      showSymbol: false,
       symbolSize: 6,
       data: months.map((monthKey) => (
         statusCategoryTrend.find((row) => row.month === monthKey && row.category === category)?.count ?? 0
       )),
-      lineStyle: { width: 2.5, color: CATEGORY_LINE_COLORS[index % CATEGORY_LINE_COLORS.length] },
+      lineStyle: { width: 2, color: CATEGORY_LINE_COLORS[index % CATEGORY_LINE_COLORS.length] },
       itemStyle: { color: CATEGORY_LINE_COLORS[index % CATEGORY_LINE_COLORS.length] },
     }));
 
     return {
+      backgroundColor: "transparent",
       tooltip: chartTooltip({ trigger: "axis" }),
       legend: {
         top: 0,
         left: 0,
-        textStyle: { color: "#94a3b8", fontSize: 11 },
+        icon: "roundRect",
+        itemWidth: 10,
+        itemHeight: 10,
+        textStyle: { color: "var(--ink-muted)", fontSize: 11 },
       },
-      grid: { left: 36, right: 18, top: 62, bottom: 28 },
+      grid: { left: 40, right: 18, top: 58, bottom: 28 },
       xAxis: {
         type: "category",
         data: monthLabels,
         boundaryGap: false,
-        axisLabel: { color: "#94a3b8", fontSize: 11, rotate: monthLabels.length > 8 ? 35 : 0 },
-        axisLine: { lineStyle: { color: "#334155" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11, rotate: monthLabels.length > 10 ? 35 : 0 },
+        axisLine: { lineStyle: { color: "var(--border)" } },
+        axisTick: { show: false },
       },
       yAxis: {
         type: "value",
-        axisLabel: { color: "#94a3b8", fontSize: 11 },
-        splitLine: { lineStyle: { color: "#1e293b", type: "dashed" } },
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11 },
+        splitLine: { lineStyle: { color: "var(--border)", type: "dashed" } },
       },
       series,
     };
@@ -1401,9 +1418,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     ) : editorView === "chart" ? (
                       <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
                         <div className="relative h-full min-h-[280px]">
+                          <ChartWatermark position="center" />
                           <ReactECharts
                             option={editorBarOption}
-                            style={{ height: "100%", width: "100%" }}
+                            style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
                             opts={{ renderer: "canvas" }}
                             onEvents={{
                               click: (params: { name?: string }) => {
@@ -1447,9 +1465,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   ) : editorView === "chart" ? (
                     <div className="min-h-[300px] flex-1 border-t border-[var(--border)] pt-3">
                       <div className="relative h-full min-h-[280px]">
+                        <ChartWatermark position="center" />
                         <ReactECharts
                           option={reviewerBarOption}
-                          style={{ height: "100%", width: "100%" }}
+                          style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
                           opts={{ renderer: "canvas" }}
                           onEvents={{
                             click: (params: { name?: string }) => {
@@ -1528,9 +1547,10 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 ) : contributorView === "chart" ? (
                   <div className="min-h-[300px] border-t border-[var(--border)] pt-3">
                     <div className="relative h-[300px]">
+                      <ChartWatermark position="center" />
                       <ReactECharts
                         option={contributorBarOption}
-                        style={{ height: "100%", width: "100%" }}
+                        style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
                         opts={{ renderer: "canvas" }}
                         onEvents={{
                           click: (params: { name?: string }) => {
@@ -1596,7 +1616,21 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   <p className="text-sm text-[var(--ink-muted)]">No historical change data yet.</p>
                 ) : (
                   <div className="relative h-[300px] min-h-[300px] border-t border-[var(--border)] pt-3">
-                    <ReactECharts option={changeMixOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
+                    <ChartWatermark position="center" />
+                    <ReactECharts
+                      option={changeMixOption}
+                      style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
+                      opts={{ renderer: "svg" }}
+                      onEvents={{
+                        click: (params: { seriesName?: string }) => {
+                          const s = params?.seriesName;
+                          if (s === "Status Changes") setChangeFilter("status-change");
+                          else if (s === "Content Changes") setChangeFilter("content-change");
+                          else if (s === "Metadata Changes") setChangeFilter("metadata-change");
+                          tableSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        },
+                      }}
+                    />
                   </div>
                 )}
               </div>
@@ -1642,7 +1676,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   </div>
                 </div>
                 <div className="relative h-[320px] border-t border-[var(--border)] pt-3">
-                  <ReactECharts option={draftVsFinalOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
+                  <ChartWatermark position="center" />
+                  <ReactECharts option={draftVsFinalOption} style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }} opts={{ renderer: "svg" }} />
                 </div>
               </div>
 
@@ -1696,7 +1731,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   </div>
                 </div>
                 <div className="relative h-[340px] border-t border-[var(--border)] pt-3">
-                  <ReactECharts option={statusCategoryOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
+                  <ChartWatermark position="center" />
+                  <ReactECharts option={statusCategoryOption} style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }} opts={{ renderer: "svg" }} />
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
                   {statusCategoryUpdatedAt ? (
