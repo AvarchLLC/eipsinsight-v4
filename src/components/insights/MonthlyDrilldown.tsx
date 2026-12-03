@@ -788,7 +788,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
     const months = draftFinalHistory.map((row) => formatBucketLabel(row.month));
     return {
       backgroundColor: "transparent",
-      tooltip: chartTooltip({ trigger: "axis" }),
+      tooltip: chartTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
       legend: {
         top: 0,
         right: 0,
@@ -801,7 +801,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       xAxis: {
         type: "category",
         data: months,
-        boundaryGap: false,
         axisLabel: { color: chartInkFaint, fontSize: 11, rotate: months.length > 10 ? 35 : 0 },
         axisLine: { lineStyle: { color: chartBorder } },
         axisTick: { show: false },
@@ -814,23 +813,19 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
       series: [
         {
           name: "Draft",
-          type: "line",
-          smooth: true,
-          showSymbol: false,
-          symbolSize: 6,
+          type: "bar",
+          stack: "status",
+          barMaxWidth: 16,
           data: draftFinalHistory.map((row) => row.draft),
-          lineStyle: { width: 2, color: isDark ? "#94a3b8" : "#475569" },
-          itemStyle: { color: isDark ? "#94a3b8" : "#475569" },
+          itemStyle: { color: isDark ? "#64748b" : "#475569", borderRadius: [0, 0, 0, 0] },
         },
         {
           name: "Final",
-          type: "line",
-          smooth: true,
-          showSymbol: false,
-          symbolSize: 6,
+          type: "bar",
+          stack: "status",
+          barMaxWidth: 16,
           data: draftFinalHistory.map((row) => row.final),
-          lineStyle: { width: 2.25, color: isDark ? "#34d399" : "#15803d" },
-          itemStyle: { color: isDark ? "#34d399" : "#15803d" },
+          itemStyle: { color: isDark ? "#10b981" : "#15803d", borderRadius: [3, 3, 0, 0] },
         },
       ],
     };
@@ -1780,7 +1775,19 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 </div>
                 <div className="relative h-[320px] border-t border-[var(--border)] pt-3">
                   <ChartWatermark position="center" />
-                  <ReactECharts option={draftVsFinalOption} style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }} opts={{ renderer: "svg" }} />
+                  <ReactECharts
+                    option={draftVsFinalOption}
+                    style={{ height: "100%", width: "100%", position: "relative", zIndex: 1 }}
+                    opts={{ renderer: "svg" }}
+                    onEvents={{
+                      click: (params: { seriesName?: string }) => {
+                        if (params?.seriesName === "Draft" || params?.seriesName === "Final") {
+                          setTableStatusFilter(params.seriesName);
+                          tableSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }
+                      },
+                    }}
+                  />
                 </div>
                 <ChartFooter nextUpdateAt={historyUpdatedAt} />
               </div>
