@@ -119,8 +119,8 @@ export const insightsProcedures = {
       const isDay = input.granularity === 'day';
       const bucketExpr = isDay ? `TO_CHAR(date_trunc('day', se.changed_at), 'YYYY-MM-DD')` : `TO_CHAR(date_trunc('month', se.changed_at), 'YYYY-MM')`;
       const seriesSql = isDay
-        ? `SELECT TO_CHAR(day_start, 'YYYY-MM-DD') AS month FROM generate_series($4::date, ($5::date - INTERVAL '1 day')::date, '1 day'::interval) AS day_start`
-        : `SELECT TO_CHAR(month_start, 'YYYY-MM') AS month FROM generate_series(TO_DATE($2 || '-01', 'YYYY-MM-DD'), TO_DATE($3 || '-01', 'YYYY-MM-DD'), '1 month'::interval) AS month_start`;
+        ? `SELECT TO_CHAR(day_start, 'YYYY-MM-DD') AS month FROM generate_series($2::date, ($3::date - INTERVAL '1 day')::date, '1 day'::interval) AS day_start`
+        : `SELECT TO_CHAR(month_start, 'YYYY-MM') AS month FROM generate_series($2::date, ($3::date - INTERVAL '1 day')::date, '1 month'::interval) AS month_start`;
 
       const rows = await prisma.$queryRawUnsafe<Array<{
         month: string;
@@ -139,8 +139,8 @@ export const insightsProcedures = {
             COUNT(*) FILTER (WHERE se.to_status = 'Final')::bigint AS final,
             MAX(se.changed_at) AS latest_changed_at
           FROM eip_status_events se
-          WHERE se.changed_at >= $4::date
-            AND se.changed_at < $5::date
+          WHERE se.changed_at >= $2::date
+            AND se.changed_at < $3::date
             AND ($1::int[] IS NULL OR se.repository_id = ANY($1))
           GROUP BY 1
         )
@@ -154,8 +154,6 @@ export const insightsProcedures = {
         ORDER BY ms.month ASC
         `,
         repoIds,
-        fromMonth,
-        toMonth,
         fromDate,
         toExclusive
       );
@@ -202,8 +200,8 @@ export const insightsProcedures = {
       const truncUnit = isDay ? 'day' : 'month';
       const fmt = isDay ? 'YYYY-MM-DD' : 'YYYY-MM';
       const seriesSql = isDay
-        ? `SELECT TO_CHAR(day_start, 'YYYY-MM-DD') AS month FROM generate_series($4::date, ($5::date - INTERVAL '1 day')::date, '1 day'::interval) AS day_start`
-        : `SELECT TO_CHAR(month_start, 'YYYY-MM') AS month FROM generate_series(TO_DATE($2 || '-01','YYYY-MM-DD'), TO_DATE($3 || '-01','YYYY-MM-DD'), '1 month'::interval) AS month_start`;
+        ? `SELECT TO_CHAR(day_start, 'YYYY-MM-DD') AS month FROM generate_series($2::date, ($3::date - INTERVAL '1 day')::date, '1 day'::interval) AS day_start`
+        : `SELECT TO_CHAR(month_start, 'YYYY-MM') AS month FROM generate_series($2::date, ($3::date - INTERVAL '1 day')::date, '1 month'::interval) AS month_start`;
 
       const rows = await prisma.$queryRawUnsafe<Array<{
         month: string;
@@ -220,7 +218,7 @@ export const insightsProcedures = {
           SELECT TO_CHAR(date_trunc('${truncUnit}', se.changed_at), '${fmt}') AS month,
                  COUNT(DISTINCT se.eip_id)::bigint AS c, MAX(se.changed_at) AS latest
           FROM eip_status_events se
-          WHERE se.changed_at >= $4::date AND se.changed_at < $5::date
+          WHERE se.changed_at >= $2::date AND se.changed_at < $3::date
             AND ($1::int[] IS NULL OR se.repository_id = ANY($1))
           GROUP BY 1
         ),
@@ -229,7 +227,7 @@ export const insightsProcedures = {
                  COUNT(DISTINCT pre.eip_number)::bigint AS c
           FROM pull_request_eips pre
           JOIN pull_requests p ON p.pr_number = pre.pr_number AND p.repository_id = pre.repository_id
-          WHERE p.merged_at >= $4::date AND p.merged_at < $5::date
+          WHERE p.merged_at >= $2::date AND p.merged_at < $3::date
             AND ($1::int[] IS NULL OR p.repository_id = ANY($1))
           GROUP BY 1
         ),
@@ -238,10 +236,10 @@ export const insightsProcedures = {
                  COUNT(DISTINCT x.eip_id)::bigint AS c
           FROM (
             SELECT ce.eip_id, ce.changed_at, ce.repository_id FROM eip_category_events ce
-              WHERE ce.changed_at >= $4::date AND ce.changed_at < $5::date
+              WHERE ce.changed_at >= $2::date AND ce.changed_at < $3::date
             UNION ALL
             SELECT de.eip_id, de.changed_at, de.repository_id FROM eip_deadline_events de
-              WHERE de.changed_at >= $4::date AND de.changed_at < $5::date
+              WHERE de.changed_at >= $2::date AND de.changed_at < $3::date
           ) x
           WHERE ($1::int[] IS NULL OR x.repository_id = ANY($1))
           GROUP BY 1
@@ -257,7 +255,7 @@ export const insightsProcedures = {
         LEFT JOIN mt ON mt.month = ms.month
         ORDER BY ms.month ASC
         `,
-        repoIds, fromMonth, toMonth, fromDate, toExclusive
+        repoIds, fromDate, toExclusive
       );
 
       const updatedAt = rows.reduce<Date | null>((latest, row) => {

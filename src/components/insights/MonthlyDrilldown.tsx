@@ -6,7 +6,7 @@ import Link from "next/link";
 import ReactECharts from "echarts-for-react";
 import { client } from "@/lib/orpc";
 import { CHART_SERIES } from "@/lib/chart-colors";
-import { PageHeader, SectionSeparator } from "@/components/header";
+import { PageHead } from "@/components/ledger/page-head";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -962,52 +962,68 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
   ];
 
   return (
-    <div>
-      <div className="w-full pb-6">
-        <PageHeader
-          eyebrow="Insights"
-          indicator={{ icon: "chart", label: isSingleMonth ? "Monthly" : "Date Range", pulse: (summary?.totalChanged || 0) > 50 }}
-          title={isSingleMonth ? `Monthly Insight - ${displayPeriodLabel}` : `Governance Insight · ${displayPeriodLabel}`}
-          description={`Governance movement for ${displayPeriodLabel} across EIPs, ERCs, and RIPs, with clear status distribution and change signals.`}
-          sectionId="insights"
-          padding="px-0"
-          paddingY="pt-4 pb-3"
-        />
-        <SectionSeparator className="pb-2" />
+    <div data-ledger className="min-h-screen bg-[var(--paper)] pb-14 text-[var(--ink)]">
+      <PageHead
+        eyebrow={isSingleMonth ? "MONTHLY INSIGHT" : "TIMELINE INSIGHT"}
+        title={isSingleMonth ? `${displayPeriodLabel} Governance Report` : `Governance Report · ${displayPeriodLabel}`}
+        lead={`Governance movement for ${displayPeriodLabel} across EIPs, ERCs, and RIPs, with daily breakdowns, protocol calls, and contributor activity.`}
+      >
+        <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-[var(--ink-muted)]">
+          <span>
+            <strong className="text-[var(--ink)]">{(summary?.totalChanged ?? 0).toLocaleString()}</strong> proposals changed
+          </span>
+          <span className="text-[var(--border-strong)]">·</span>
+          <span>
+            <strong className="text-[var(--ink)]">{(summary?.statusChanges ?? 0).toLocaleString()}</strong> status transitions
+          </span>
+          <span className="text-[var(--border-strong)]">·</span>
+          <span>
+            <strong className="text-[var(--ink)]">{monthCalls.length}</strong> calls · <strong className="text-[var(--ink)]">{monthDecisions.length}</strong> decisions
+          </span>
+        </div>
+      </PageHead>
 
-        <div className="w-full">
-          <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-card p-3">
+      <div className="wrap space-y-6 pt-6">
+        <div className="space-y-6">
+          <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center rounded-lg border border-border bg-muted p-0.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(["all", "eips", "ercs", "rips"] as const).map((r) => (
                     <button
                       key={r}
+                      type="button"
+                      data-active={repo === r ? "true" : undefined}
                       onClick={() => setParams({ repo: r === "all" ? null : r })}
-                      className={`rounded-md px-2.5 py-1 transition-colors ${repo === r ? "bg-background text-foreground shadow-sm font-medium" : "text-muted-foreground hover:text-foreground"}`}
+                      className="chip cursor-pointer"
                     >
                       {r === "all" ? "All" : r.toUpperCase()}
                     </button>
                   ))}
                 </div>
 
-                <div className="inline-flex items-center rounded-lg border border-border bg-muted p-0.5 text-xs">
+                <div className="hidden h-5 w-px bg-[var(--border)] sm:block" />
+
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
+                    type="button"
+                    data-active={dateMode === "month" ? "true" : undefined}
                     onClick={() => {
                       setDateMode("month");
                       setParams({ range: null, from: null, to: null });
                     }}
-                    className={`rounded-md px-2.5 py-1 transition-colors ${dateMode === "month" ? "bg-background text-foreground shadow-sm font-medium" : "text-muted-foreground hover:text-foreground"}`}
+                    className="chip cursor-pointer"
                   >
                     Single Month
                   </button>
                   <button
+                    type="button"
+                    data-active={dateMode === "range" ? "true" : undefined}
                     onClick={() => {
                       setDateMode("range");
                       setParams({ month: null, range: activePreset });
                     }}
-                    className={`rounded-md px-2.5 py-1 transition-colors ${dateMode === "range" ? "bg-background text-foreground shadow-sm font-medium" : "text-muted-foreground hover:text-foreground"}`}
+                    className="chip cursor-pointer"
                   >
                     Date Range
                   </button>
@@ -1019,14 +1035,14 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   <select
                     value={month}
                     onChange={(e) => setParams({ month: e.target.value })}
-                    className="h-8 rounded-md border border-border bg-muted px-2.5 text-xs font-medium text-foreground"
+                    className="h-8 text-xs font-medium"
                   >
                     {availableMonths.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
                     {!availableMonths.includes(month) && <option value={month}>{monthLabel(month)}</option>}
                   </select>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex items-center rounded-lg border border-border bg-muted/60 p-0.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {([
                         { key: "30d", label: "30D" },
                         { key: "90d", label: "90D" },
@@ -1037,6 +1053,8 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                       ] as const).map((p) => (
                         <button
                           key={p.key}
+                          type="button"
+                          data-active={activePreset === p.key ? "true" : undefined}
                           onClick={() => {
                             setActivePreset(p.key);
                             if (p.key === "custom") {
@@ -1046,7 +1064,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                               setParams({ range: p.key, from: preset.from, to: preset.to });
                             }
                           }}
-                          className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${activePreset === p.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                          className="chip cursor-pointer"
                         >
                           {p.label}
                         </button>
@@ -1055,7 +1073,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
 
                     {activePreset === "custom" && (
                       <div className="flex items-center gap-1.5 text-xs">
-                        <span className="text-muted-foreground text-[11px]">From:</span>
+                        <span className="eyebrow">From:</span>
                         <select
                           value={effectiveFrom}
                           onChange={(e) => setParams({ range: "custom", from: e.target.value, to: effectiveTo })}
@@ -1080,10 +1098,11 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   </div>
                 )}
                 <button
+                  type="button"
                   onClick={exportCsv}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-muted px-2.5 text-xs font-medium text-foreground hover:bg-muted/70"
+                  className="btn btn-primary h-8 gap-1.5 px-3 text-xs font-medium"
                 >
-                  <Download className="h-3.5 w-3.5" /> CSV
+                  <Download className="h-3.5 w-3.5" /> Download Report
                 </button>
               </div>
             </div>
@@ -1107,68 +1126,73 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
               />
 
               <div className="grid items-stretch gap-3 xl:grid-cols-12">
-                <div id="status-transition-summary" className="scroll-mt-24 xl:col-span-5 rounded-xl border border-border bg-card p-4">
-                  <div className="mx-auto flex h-full w-full max-w-[860px] flex-col justify-center">
-                    <div className="mb-3 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-foreground">Status Transition Summary</h3>
-                        <CopyLinkButton anchor="status-transition-summary" label="Status Transition Summary" />
+                <div id="status-transition-summary" className="scroll-mt-24 xl:col-span-5 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                  <div className="flex h-full w-full flex-col justify-between">
+                    <div>
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Status Transition Summary</h3>
+                          <CopyLinkButton anchor="status-transition-summary" label="Status Transition Summary" />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={exportCsv}
+                          className="btn btn-outline h-8 gap-1.5 px-2.5 text-xs"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Report
+                        </button>
                       </div>
-                      <button
-                        onClick={exportCsv}
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-primary/35 bg-primary/15 px-2.5 text-xs font-medium text-primary hover:bg-primary/20"
-                      >
-                        <Download className="h-3.5 w-3.5" /> Download Report
-                      </button>
-                    </div>
-                    <div className="mb-2 text-xs text-muted-foreground">
-                      Status-transition entries: <span className="font-semibold text-foreground">{summary?.statusChanges || 0}</span>
-                    </div>
-                    <div className="overflow-x-auto rounded-lg border border-border/80 bg-background/30">
-                      <table className="w-full">
-                      <thead>
-                        <tr className="border-b border-border/70">
-                          <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Status</th>
-                          <th className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">EIP</th>
-                          <th className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">ERC</th>
-                          <th className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">RIP</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {visibleStatusOrder.map((status) => (
-                          <tr key={status} className="border-b border-border/50 last:border-b-0">
-                            <td className="px-3 py-2.5 text-sm text-foreground">{status}</td>
-                            <td className="px-3 py-2.5 text-center text-sm tabular-nums text-muted-foreground">
-                              <button
-                                type="button"
-                                onClick={() => applySummaryFilter(status, "eips")}
-                                className="rounded px-1 hover:bg-muted hover:text-foreground"
-                              >
-                                {statusRepoMatrix[status]?.eips || 0}
-                              </button>
-                            </td>
-                            <td className="px-3 py-2.5 text-center text-sm tabular-nums text-muted-foreground">
-                              <button
-                                type="button"
-                                onClick={() => applySummaryFilter(status, "ercs")}
-                                className="rounded px-1 hover:bg-muted hover:text-foreground"
-                              >
-                                {statusRepoMatrix[status]?.ercs || 0}
-                              </button>
-                            </td>
-                            <td className="px-3 py-2.5 text-center text-sm tabular-nums text-muted-foreground">
-                              <button
-                                type="button"
-                                onClick={() => applySummaryFilter(status, "rips")}
-                                className="rounded px-1 hover:bg-muted hover:text-foreground"
-                              >
-                                {statusRepoMatrix[status]?.rips || 0}
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      </table>
+                      <div className="mb-3 font-mono text-xs text-[var(--ink-muted)]">
+                        Status transitions: <span className="font-semibold text-[var(--ink)]">{summary?.statusChanges || 0}</span>
+                      </div>
+                      <div className="overflow-x-auto border-t border-[var(--border)]">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="border-b border-[var(--border)] bg-[var(--surface-2)] eyebrow">
+                              <th className="px-3 py-2.5 text-left">Status</th>
+                              <th className="px-3 py-2.5 text-center">EIP</th>
+                              <th className="px-3 py-2.5 text-center">ERC</th>
+                              <th className="px-3 py-2.5 text-center">RIP</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--border)]">
+                            {visibleStatusOrder.map((status) => (
+                              <tr key={status} className="transition-colors hover:bg-[var(--surface-2)]">
+                                <td className="px-3 py-2.5 text-[var(--ink)]">
+                                  <LedgerBadge token={status}>{status}</LedgerBadge>
+                                </td>
+                                <td className="px-3 py-2.5 text-center font-mono tabular-nums text-[var(--ink-muted)]">
+                                  <button
+                                    type="button"
+                                    onClick={() => applySummaryFilter(status, "eips")}
+                                    className="rounded px-1.5 py-0.5 hover:bg-[var(--surface-3)] hover:text-[var(--ink)]"
+                                  >
+                                    {statusRepoMatrix[status]?.eips || 0}
+                                  </button>
+                                </td>
+                                <td className="px-3 py-2.5 text-center font-mono tabular-nums text-[var(--ink-muted)]">
+                                  <button
+                                    type="button"
+                                    onClick={() => applySummaryFilter(status, "ercs")}
+                                    className="rounded px-1.5 py-0.5 hover:bg-[var(--surface-3)] hover:text-[var(--ink)]"
+                                  >
+                                    {statusRepoMatrix[status]?.ercs || 0}
+                                  </button>
+                                </td>
+                                <td className="px-3 py-2.5 text-center font-mono tabular-nums text-[var(--ink-muted)]">
+                                  <button
+                                    type="button"
+                                    onClick={() => applySummaryFilter(status, "rips")}
+                                    className="rounded px-1.5 py-0.5 hover:bg-[var(--surface-3)] hover:text-[var(--ink)]"
+                                  >
+                                    {statusRepoMatrix[status]?.rips || 0}
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1314,52 +1338,55 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 </div>
               </div>
 
-              <div id="change-timeline" className="scroll-mt-24 rounded-xl border border-border bg-card p-4">
+              <div id="change-timeline" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">Change Timeline</h3>
-                    <CopyLinkButton anchor="change-timeline" label="Change Timeline" />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Change Timeline</h3>
+                      <CopyLinkButton anchor="change-timeline" label="Change Timeline" />
+                    </div>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      {isSingleMonth
+                        ? `Daily status, content, and metadata changes across ${displayPeriodLabel}.`
+                        : `Monthly status, content, and metadata changes from ${monthLabel(chartFromMonth)} to ${monthLabel(chartToMonth)}.`}
+                    </p>
                   </div>
                   <button
+                    type="button"
                     onClick={exportBreakdownCsv}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-muted px-2 text-[11px] text-foreground hover:bg-muted/70"
+                    className="btn btn-outline h-8 gap-1.5 px-2.5 text-xs"
                   >
-                    <Download className="h-3 w-3" /> CSV
+                    <Download className="h-3.5 w-3.5" /> CSV
                   </button>
                 </div>
                 {changeMixTrend.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No historical change data yet.</p>
+                  <p className="text-sm text-[var(--ink-muted)]">No historical change data yet.</p>
                 ) : (
-                  <div className="relative h-[300px] min-h-[300px] rounded-lg border border-border bg-background/50 p-2">
+                  <div className="relative h-[300px] min-h-[300px] border-t border-[var(--border)] pt-3">
                     <ReactECharts option={changeMixOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
-                    <div className="pointer-events-none absolute bottom-3 right-3 rounded-md border border-border/70 bg-background/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80 backdrop-blur-sm">
-                      EIPsInsight.com
-                    </div>
                   </div>
                 )}
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-                  <LastUpdated timestamp={dataUpdatedAt} prefix="Updated" showAbsolute className="bg-muted/40 text-xs" />
-                  <span className="text-xs text-muted-foreground">Status · content · metadata changes over time</span>
-                </div>
               </div>
 
-              <div id="draft-vs-final-history" className="scroll-mt-24 rounded-xl border border-border bg-card p-4">
+              <div id="draft-vs-final-history" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
                 <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="inline-flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-primary" />
-                      <h3 className="text-sm font-semibold text-foreground">Draft vs Final History</h3>
+                      <TrendingUp className="h-4 w-4 text-[var(--brand-strong)]" />
+                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Draft vs Final History</h3>
                       <CopyLinkButton anchor="draft-vs-final-history" label="Draft vs Final History" />
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Monthly status transitions from {monthLabel(historyFrom)} to {monthLabel(historyTo)}.
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      {isSingleMonth
+                        ? `Daily Draft and Final status transitions across ${displayPeriodLabel}.`
+                        : `Monthly status transitions from ${monthLabel(historyFrom)} to ${monthLabel(historyTo)}.`}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <select
                       value={historyFrom}
                       onChange={(e) => setParams({ from: e.target.value, page: "1" })}
-                      className="h-8 rounded-md border border-border bg-muted px-2 text-xs text-foreground"
+                      className="h-8 text-xs"
                     >
                       {availableMonths.map((m) => <option key={`from-${m}`} value={m}>From {monthLabel(m)}</option>)}
                       {!availableMonths.includes(historyFrom) && <option value={historyFrom}>From {monthLabel(historyFrom)}</option>}
@@ -1367,52 +1394,44 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <select
                       value={historyTo}
                       onChange={(e) => setParams({ to: e.target.value, page: "1" })}
-                      className="h-8 rounded-md border border-border bg-muted px-2 text-xs text-foreground"
+                      className="h-8 text-xs"
                     >
                       {availableMonths.map((m) => <option key={`to-${m}`} value={m}>To {monthLabel(m)}</option>)}
                       {!availableMonths.includes(historyTo) && <option value={historyTo}>To {monthLabel(historyTo)}</option>}
                     </select>
                     <button
+                      type="button"
                       onClick={exportDraftFinalCsv}
-                      className="inline-flex h-8 items-center gap-1 rounded-md border border-primary/35 bg-primary/15 px-2.5 text-xs font-medium text-primary hover:bg-primary/20"
+                      className="btn btn-outline h-8 gap-1.5 px-2.5 text-xs"
                     >
                       <Download className="h-3.5 w-3.5" /> CSV
                     </button>
                   </div>
                 </div>
-                <div className="relative h-[320px] rounded-lg border border-border bg-background/40 p-2">
+                <div className="relative h-[320px] border-t border-[var(--border)] pt-3">
                   <ReactECharts option={draftVsFinalOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
-                  <div className="pointer-events-none absolute bottom-3 right-3 rounded-md border border-border/70 bg-background/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80 backdrop-blur-sm">
-                    EIPsInsight.com
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-                  {historyUpdatedAt ? (
-                    <LastUpdated timestamp={historyUpdatedAt} prefix="Updated" showAbsolute className="bg-muted/40 text-xs" />
-                  ) : (
-                    <span className="rounded-md bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">No historical changes in this range</span>
-                  )}
-                  <span className="text-xs text-muted-foreground">Historical monthly trend</span>
                 </div>
               </div>
 
-              <div id="category-trend-by-status" className="scroll-mt-24 rounded-xl border border-border bg-card p-4">
+              <div id="category-trend-by-status" className="scroll-mt-24 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
                 <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="inline-flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-primary" />
-                      <h3 className="text-sm font-semibold text-foreground">Category Trend by Status</h3>
+                      <TrendingUp className="h-4 w-4 text-[var(--brand-strong)]" />
+                      <h3 className="dec-title text-base font-semibold text-[var(--ink)]">Category Trend by Status</h3>
                       <CopyLinkButton anchor="category-trend-by-status" label="Category Trend by Status" />
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Monthly proposals entering <span className="text-foreground">{statusTrendStatus}</span>, split by category from {monthLabel(historyFrom)} to {monthLabel(historyTo)}.
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      {isSingleMonth
+                        ? `Daily category breakdown for ${statusTrendStatus} across ${displayPeriodLabel}.`
+                        : `Monthly category breakdown for ${statusTrendStatus} from ${monthLabel(historyFrom)} to ${monthLabel(historyTo)}.`}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <select
                       value={historyFrom}
                       onChange={(e) => setParams({ from: e.target.value, page: "1" })}
-                      className="h-8 rounded-md border border-border bg-muted px-2 text-xs text-foreground"
+                      className="h-8 text-xs"
                     >
                       {availableMonths.map((m) => <option key={`trend-from-${m}`} value={m}>From {monthLabel(m)}</option>)}
                       {!availableMonths.includes(historyFrom) && <option value={historyFrom}>From {monthLabel(historyFrom)}</option>}
@@ -1420,7 +1439,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <select
                       value={historyTo}
                       onChange={(e) => setParams({ to: e.target.value, page: "1" })}
-                      className="h-8 rounded-md border border-border bg-muted px-2 text-xs text-foreground"
+                      className="h-8 text-xs"
                     >
                       {availableMonths.map((m) => <option key={`trend-to-${m}`} value={m}>To {monthLabel(m)}</option>)}
                       {!availableMonths.includes(historyTo) && <option value={historyTo}>To {monthLabel(historyTo)}</option>}
@@ -1428,27 +1447,25 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                     <select
                       value={statusTrendStatus}
                       onChange={(e) => setStatusTrendStatus(e.target.value)}
-                      className="h-8 rounded-md border border-border bg-muted px-2 text-xs text-foreground"
+                      className="h-8 text-xs"
                     >
                       {STATUS_ORDER.map((status) => (
                         <option key={status} value={status}>{status}</option>
                       ))}
                     </select>
                     <button
+                      type="button"
                       onClick={exportStatusCategoryCsv}
-                      className="inline-flex h-8 items-center gap-1 rounded-md border border-primary/35 bg-primary/15 px-2.5 text-xs font-medium text-primary hover:bg-primary/20"
+                      className="btn btn-outline h-8 gap-1.5 px-2.5 text-xs"
                     >
-                      <Download className="h-3.5 w-3.5" /> Detailed CSV
+                      <Download className="h-3.5 w-3.5" /> CSV
                     </button>
                   </div>
                 </div>
-                <div className="relative h-[340px] rounded-lg border border-border bg-background/40 p-2">
+                <div className="relative h-[340px] border-t border-[var(--border)] pt-3">
                   <ReactECharts option={statusCategoryOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
-                  <div className="pointer-events-none absolute bottom-3 right-3 rounded-md border border-border/70 bg-background/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80 backdrop-blur-sm">
-                    EIPsInsight.com
-                  </div>
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
                   {statusCategoryUpdatedAt ? (
                     <LastUpdated timestamp={statusCategoryUpdatedAt} prefix="Updated" showAbsolute className="bg-muted/40 text-xs" />
                   ) : (
@@ -1654,7 +1671,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
               </div>
             </div>
           )}
-          </div>
         </div>
       </div>
     </div>
