@@ -76,9 +76,9 @@ export default function Eip7702DetailedPage() {
   return (
     <div data-ledger className="min-h-screen">
       <PageHead
-        eyebrow="EIPsInsight research · Plain-English guide"
-        title={<>EIP-7702, explained simply</>}
-        lead="Every concept, risk, and fix from our on-chain report and formal verification papers, explained one piece at a time without jargon."
+        eyebrow="EIPsInsight research"
+        title={<>EIP-7702, plain-English notes</>}
+        lead="How 7702 delegation works, why the 63% and 97% numbers both hold up, and what ACDE #250 is changing next."
       />
 
       <div className="wrap py-6 sm:py-8">

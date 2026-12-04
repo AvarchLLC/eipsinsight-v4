@@ -217,13 +217,14 @@ export function Eip7702Research() {
     <div data-ledger className="min-h-screen">
       <PageHead
         eyebrow="EIPsInsight research · On-chain forensics"
-        title={<>EIP-7702: Safe primitive, risky default</>}
+        title={<>EIP-7702, past the headlines</>}
         lead={
           <>
-            Early studies flagged <span className="accent">63% of authorizations as malicious</span>; our Reth node
-            finds <span className="accent">97% go to real wallets</span>. Both are true: blind-signed delegation got
-            abused, wallets locked down (pulling Nov 2026 volume down 48%), and real smart-account usage still holds at{' '}
-            <strong className="text-[var(--ink)]">1.36% of mainnet</strong>.
+            Everyone cites the <span className="accent">63% malicious delegations</span> figure. We checked 12.08M
+            type-4 transactions in ClickHouse and decoded 4,000 authorization lists from our Reth node. Both things are
+            true: early phishing and the Oct 29 Binance drain pushed wallets to lock down (dropping Nov volume 48%),
+            and <strong className="text-[var(--ink)]">97% of sampled mainnet delegations</strong> still point to real
+            smart-account contracts.
           </>
         }
       />
@@ -251,32 +252,12 @@ export function Eip7702Research() {
           ))}
         </section>
 
-        {/* 3-Pillar Thesis */}
-        <section className="mt-6 grid gap-3 md:grid-cols-3">
-          {[
-            {
-              n: '01 · What broke',
-              title: 'Unrestricted signing',
-              body: 'One phished or compromised signature installs persistent code (0xef0100), driving the 2025 CrimeEnjoyor wave (>63%) and the Oct 2026 Binance 14 drain.',
-            },
-            {
-              n: '02 · What the chain shows',
-              title: 'Cooldown, not collapse',
-              body: 'After wallet lock-downs, Nov 2026 volume fell 48% (1.67M → 870.5k), yet 1.36% of mainnet txs still use 7702 and 97% of sampled delegates are real wallets.',
-            },
-            {
-              n: '03 · What fixes it',
-              title: 'Guardrails & opt-outs',
-              body: 'Ban chain_id: 0, allowlist immutable delegates, bind initWithSig, and track EIP-8476 (opt-out) + EIP-8298 (SETCODEFROM) in ACDE #250.',
-            },
-          ].map((p) => (
-            <div key={p.n} className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-              <div className="font-mono text-[11px] font-semibold text-[var(--brand-strong)]">{p.n}</div>
-              <div className="mt-1 text-sm font-semibold text-[var(--ink)]">{p.title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">{p.body}</p>
-            </div>
-          ))}
-        </section>
+        <div className="mt-6 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed text-[var(--ink-muted)]">
+          <strong className="text-[var(--ink)]">The short version:</strong> EIP-7702 works as specified, but one
+          phished or compromised signature installs persistent code (<span className="mono">0xef0100</span>) until
+          revoked. After the Oct 29 Binance 14 drain and tighter wallet allowlists, Nov 2026 volume fell 48% from
+          October (1.67M to 870.5k), yet 1.36% of all mainnet transactions still use it.
+        </div>
 
         {/* Timeline (historical context) */}
         <section className="mt-10">
@@ -341,7 +322,7 @@ export function Eip7702Research() {
 
         {/* Adoption + fail rate */}
         <section className="mt-10">
-          <Head id="adoption" eyebrow="Usage, not opinion" title="A late-2026 pullback, not a collapse" />
+          <Head id="adoption" eyebrow="Mainnet usage" title="November dropped 48%, share stayed at 1.36%" />
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
               <span className="eyebrow">Set-code (7702) transactions / month</span>
