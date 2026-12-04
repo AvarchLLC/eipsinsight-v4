@@ -217,19 +217,20 @@ export function Eip7702Research() {
     <div data-ledger className="min-h-screen">
       <PageHead
         eyebrow="EIPsInsight research · On-chain forensics"
-        title={<>EIP-7702, past the headlines</>}
+        title={<>EIP-7702: Safe primitive, risky default</>}
         lead={
           <>
-            Everyone says 7702 got <span className="accent">weaponised, 63% of delegations malicious</span>. We did not
-            take that on faith. We went and figured out where the delegations actually point. Here is the full picture,
-            in charts.
+            Early studies flagged <span className="accent">63% of authorizations as malicious</span>; our Reth node
+            finds <span className="accent">97% go to real wallets</span>. Both are true: blind-signed delegation got
+            abused, wallets locked down (pulling Nov 2026 volume down 48%), and real smart-account usage still holds at{' '}
+            <strong className="text-[var(--ink)]">1.36% of mainnet</strong>.
           </>
         }
       />
 
       <div className="wrap py-6 sm:py-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-[var(--ink-muted)]">Visual summary (charts &amp; node forensics)</span>
+          <span className="text-xs text-[var(--ink-muted)]">Visual summary (ClickHouse + Reth forensics, as of 4 Dec 2026)</span>
           <div className="flex flex-wrap gap-2">
             <Link href="/research/eip-7702/detailed" className="btn inline-flex items-center gap-1.5 text-xs">
               Plain-English breakdown <ArrowRight className="h-3.5 w-3.5" />
@@ -246,6 +247,33 @@ export function Eip7702Research() {
               <div className="font-mono text-2xl font-bold text-[var(--ink)]">{s.k}</div>
               <div className="mt-0.5 text-sm font-semibold text-[var(--ink)]">{s.v}</div>
               <div className="mt-1 text-xs leading-snug text-[var(--ink-muted)]">{s.sub}</div>
+            </div>
+          ))}
+        </section>
+
+        {/* 3-Pillar Thesis */}
+        <section className="mt-6 grid gap-3 md:grid-cols-3">
+          {[
+            {
+              n: '01 · What broke',
+              title: 'Unrestricted signing',
+              body: 'One phished or compromised signature installs persistent code (0xef0100)—driving the 2025 CrimeEnjoyor wave (>63%) and the Oct 2026 Binance 14 drain.',
+            },
+            {
+              n: '02 · What the chain shows',
+              title: 'Cooldown, not collapse',
+              body: 'After wallet lock-downs, Nov 2026 volume fell 48% (1.67M → 870.5k), yet 1.36% of mainnet txs still use 7702 and 97% of sampled delegates are real wallets.',
+            },
+            {
+              n: '03 · What fixes it',
+              title: 'Guardrails & opt-outs',
+              body: 'Ban chain_id: 0, allowlist immutable delegates, bind initWithSig, and track EIP-8476 (opt-out) + EIP-8298 (SETCODEFROM) in ACDE #250.',
+            },
+          ].map((p) => (
+            <div key={p.n} className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+              <div className="font-mono text-[11px] font-semibold text-[var(--brand-strong)]">{p.n}</div>
+              <div className="mt-1 text-sm font-semibold text-[var(--ink)]">{p.title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">{p.body}</p>
             </div>
           ))}
         </section>
@@ -543,20 +571,6 @@ export function Eip7702Research() {
               </div>
             ))}
           </div>
-          <div className="mt-8 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-            <p className="eyebrow mb-1.5">Bottom line: Is EIP-7702 actually problematic?</p>
-            <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
-              The protocol mechanism works as designed—the danger is{' '}
-              <strong className="text-[var(--ink)]">one-signature persistent code authority without guardrails</strong>.
-              Phishing waves (USENIX &apos;26) and the Oct 2026 Binance MPC compromise proved that a single valid
-              authorization grants ongoing execution power until explicitly revoked. With{' '}
-              <span className="mono">chain_id: 0</span> blocked, audited immutable allowlists, account-bound{' '}
-              <span className="mono">initWithSig</span>, and <span className="mono">ERC-7201</span> storage, the
-              verified attack paths close—which is why real smart-account usage remains at 1.36% of mainnet even after
-              late-2026 wallet restrictions.
-            </p>
-          </div>
-
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/research/eip-7702/detailed" className="btn btn-primary inline-flex items-center gap-1.5">
               Plain-English breakdown <ArrowRight className="h-3.5 w-3.5" />
