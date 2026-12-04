@@ -10,13 +10,15 @@ import { chartTooltip } from '@/lib/chart-theme';
 // (mainnet, 2025-05-07 through 2026-11-30; Dec 1-4 partial: 92,605 txns, 12,083,230 total).
 // Fail % and decoded authorization-list samples are from our Reth node (3 Dec 2026).
 
-const MONTHLY: [string, number, number][] = [
-  // [month, set-code txns (ClickHouse), fail % (Reth)]
-  ['May 25', 72904, 1.3], ['Jun 25', 123982, 3.5], ['Jul 25', 176822, 5.5], ['Aug 25', 251150, 4.2],
-  ['Sep 25', 248724, 3.4], ['Oct 25', 302122, 3.4], ['Nov 25', 254198, 2.9], ['Dec 25', 615376, 4.3],
-  ['Jan 26', 327990, 11.3], ['Feb 26', 308875, 14.5], ['Mar 26', 668158, 6.4], ['Apr 26', 721682, 3.2],
-  ['May 26', 770550, 3.3], ['Jun 26', 633397, 3.9], ['Jul 26', 1332545, 4.1], ['Aug 26', 1706747, 3.4],
-  ['Sep 26', 934208, 3.5], ['Oct 26', 1670722, 2.1], ['Nov 26', 870502, 2.5],
+const MONTHLY: [string, number, number, number, number][] = [
+  // [month, set-code txns (ClickHouse), fail % (Reth), unique senders (ClickHouse), mainnet share % (ClickHouse)]
+  ['May 25', 72904, 1.3, 20836, 0.21], ['Jun 25', 123982, 3.5, 36412, 0.3], ['Jul 25', 176822, 5.5, 48118, 0.38],
+  ['Aug 25', 251150, 4.2, 55092, 0.47], ['Sep 25', 248724, 3.4, 51414, 0.51], ['Oct 25', 302122, 3.4, 40762, 0.63],
+  ['Nov 25', 254198, 2.9, 27214, 0.56], ['Dec 25', 615376, 4.3, 30145, 0.6], ['Jan 26', 327990, 11.3, 35328, 0.47],
+  ['Feb 26', 308875, 14.5, 29105, 0.5], ['Mar 26', 668158, 6.4, 35057, 0.97], ['Apr 26', 721682, 3.2, 52190, 0.99],
+  ['May 26', 770550, 3.3, 64100, 1.14], ['Jun 26', 633397, 3.9, 42435, 0.93], ['Jul 26', 1332545, 4.1, 57342, 0.96],
+  ['Aug 26', 1706747, 3.4, 52199, 1.22], ['Sep 26', 934208, 3.5, 67655, 1.44], ['Oct 26', 1670722, 2.1, 51253, 1.51],
+  ['Nov 26', 870502, 2.5, 39736, 1.36],
 ];
 
 const TOP_DELEGATES: { addr: string; share: number; bytes: number; label: string }[] = [
@@ -114,6 +116,22 @@ export function Eip7702Research() {
     series: [{ type: 'bar', data: MONTHLY.map((m) => m[2]), itemStyle: { color: GOLD, borderRadius: [2, 2, 0, 0] } }],
   };
 
+  const sendersShareOption = {
+    backgroundColor: 'transparent',
+    tooltip: chartTooltip({ trigger: 'axis' }),
+    legend: { top: 0, right: 8, textStyle: { color: 'var(--ink-muted)', fontSize: 10 } },
+    grid: { top: 26, left: 42, right: 40, bottom: 24 },
+    xAxis: { type: 'category', data: MONTHLY.map((m) => m[0]), ...axisBase, axisLabel: { ...axisBase.axisLabel, interval: 3 } },
+    yAxis: [
+      { type: 'value', axisLabel: { color: 'var(--ink-faint)', fontSize: 10, formatter: (v: number) => `${Math.round(v / 1000)}k` }, splitLine: { lineStyle: { color: 'var(--border)', type: 'dashed' } } },
+      { type: 'value', axisLabel: { color: 'var(--ink-faint)', fontSize: 10, formatter: (v: number) => `${v}%` }, splitLine: { show: false } },
+    ],
+    series: [
+      { name: 'Unique senders', type: 'bar', yAxisIndex: 0, data: MONTHLY.map((m) => m[3]), itemStyle: { color: 'rgba(15,94,77,0.35)', borderRadius: [2, 2, 0, 0] } },
+      { name: 'Mainnet share %', type: 'line', yAxisIndex: 1, smooth: true, showSymbol: false, data: MONTHLY.map((m) => m[4]), lineStyle: { width: 2, color: GREEN }, itemStyle: { color: GREEN } },
+    ],
+  };
+
   const scatterOption = {
     backgroundColor: 'transparent',
     tooltip: chartTooltip({ trigger: 'item', formatter: (p: { value: number[] }) => `${p.value[0].toLocaleString()} bytes` }),
@@ -142,6 +160,18 @@ export function Eip7702Research() {
       />
 
       <div className="wrap py-6 sm:py-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-[var(--ink-muted)]">Visual summary (charts &amp; node forensics)</span>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/research/eip-7702/detailed" className="btn inline-flex items-center gap-1.5 text-xs">
+              Plain-English breakdown <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link href="/blogs/why-eip-7702-delegations-pulled-back-in-late-2026" className="btn inline-flex items-center gap-1.5 text-xs">
+              Nov pullback post <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
         <section className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {STATS.map((s) => (
             <div key={s.k} className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
@@ -213,14 +243,17 @@ export function Eip7702Research() {
               </div>
             </div>
           </div>
+          <div className="mt-4 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+            <span className="eyebrow">Unique 7702 senders &amp; share of all mainnet transactions / month</span>
+            <div className="mt-2 h-[210px] w-full">
+              <ReactECharts option={sendersShareOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+            </div>
+          </div>
           <p className="mt-3 text-sm text-[var(--ink-muted)]">
-            <strong className="text-[var(--ink)]">12.08M</strong> set-code transactions all-time through 4 Dec 2026.
-            Volume surged to <strong className="text-[var(--ink)]">1.71M</strong> in Aug 2026 and{' '}
-            <strong className="text-[var(--ink)]">1.67M</strong> in Oct 2026 (1.51% of all mainnet transactions; Sep hit
-            a record 67.7k unique senders), then pulled back ~48% in Nov 2026 to{' '}
+            Peak volume hit <strong className="text-[var(--ink)]">1.71M</strong> (Aug) and{' '}
+            <strong className="text-[var(--ink)]">1.67M</strong> (Oct, 1.51% mainnet share), then cooled ~48% in Nov to{' '}
             <strong className="text-[var(--ink)]">870.5k</strong> (39.7k senders, 1.36% share) after the Binance breach
-            and wallet lock-downs. Even after the pullback, 7702 remains above every month prior to Jul 2026, with
-            failures sitting at 2–5% after an early-2026 spike to ~14%.
+            and wallet lock-downs—still well above early 2026, with failures at 2–5%.
           </p>
         </section>
 
@@ -440,8 +473,14 @@ export function Eip7702Research() {
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/aa/eip-7702" className="btn btn-primary inline-flex items-center gap-1.5">
-              The EIP-7702 dashboard <ArrowRight className="h-3.5 w-3.5" />
+            <Link href="/research/eip-7702/detailed" className="btn btn-primary inline-flex items-center gap-1.5">
+              Plain-English breakdown <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link href="/aa/eip-7702" className="btn inline-flex items-center gap-1.5">
+              Live 7702 dashboard <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link href="/blogs/why-eip-7702-delegations-pulled-back-in-late-2026" className="btn inline-flex items-center gap-1.5">
+              Nov pullback post <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link href="/research" className="btn inline-flex items-center gap-1.5">More research</Link>
           </div>

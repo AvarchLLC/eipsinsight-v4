@@ -2,7 +2,7 @@
 title: "Why EIP-7702 Delegations Pulled Back in Late 2026—and What ACD Is Debating Next"
 slug: "why-eip-7702-delegations-pulled-back-in-late-2026"
 date: 2026-12-04
-author: "Pooja Ranjan"
+author: "Dhanush Naik"
 category: "Research"
 tags: ["EIP-7702", "Account Abstraction", "Security", "ACDE", "Pectra", "Hegota", "Research"]
 readTime: 6
