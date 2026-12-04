@@ -19,12 +19,26 @@ function getRedis(): Redis {
       redis?: Redis;
     };
 
-    redisClient = globalForRedis.redis ?? new RedisClass(env.REDIS_URL, {
-      maxRetriesPerRequest: 2,
-      lazyConnect: false,
-    });
+    if (!globalForRedis.redis) {
+      const client = new RedisClass(env.REDIS_URL, {
+        maxRetriesPerRequest: 2,
+        lazyConnect: true,
+        retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
+      });
 
-    globalForRedis.redis = redisClient;
+      let lastErrorLogAt = 0;
+      client.on("error", (err: Error) => {
+        const now = Date.now();
+        if (now - lastErrorLogAt > 60_000) {
+          lastErrorLogAt = now;
+          console.warn("[redis] connection unavailable:", err.message);
+        }
+      });
+
+      globalForRedis.redis = client;
+    }
+
+    redisClient = globalForRedis.redis;
   }
   
   return redisClient;
