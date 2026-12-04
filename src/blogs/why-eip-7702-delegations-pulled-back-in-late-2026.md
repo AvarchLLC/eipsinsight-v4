@@ -7,11 +7,11 @@ category: "Research"
 tags: ["EIP-7702", "Account Abstraction", "Security", "ACDE", "Pectra", "Hegota", "Research"]
 readTime: 5
 featured: true
-excerpt: "Ethereum mainnet type-4 transactions dropped ~48% from 1.67M in October 2026 to 870.5k in November, yet 7702 still accounts for 1.36% of all mainnet transactions. Here is what our ClickHouse data, Reth node samples, and ACDE #250 show."
+excerpt: "Ethereum mainnet type-4 transactions dropped ~48% from 1.67M in October 2026 to 870.5k in November, yet 7702 still accounts for 1.36% of all mainnet transactions. Here is what our mainnet data and ACDE #250 show."
 summaryPoints:
   - "Type-4 volume fell from 1.67M in October 2026 (1.51% of mainnet) to 870.5k in November (1.36% share)."
   - "The drop followed the Oct 29 Binance 14 delegation exploit, stricter wallet allowlists, and chain_id: 0 blocks."
-  - "In our 4,000-tx Reth sample, 97% of mainnet authorizations still point to real smart-account contracts."
+  - "In our 4,000-tx mainnet sample, 97% of authorizations still point to real smart-account contracts."
   - "At ACDE #250 (Dec 3, 2026), core devs kept SETCODEFROM (EIP-8298) in bogota-devnet-3 while debating EIP-7851 and deferring EIP-8151."
 ---
 
@@ -19,7 +19,7 @@ summaryPoints:
 
 Mainnet [EIP-7702](/eip/7702) transactions hit 1.71 million in August 2026 and 1.67 million in October. In November, volume dropped ~48% to 870,502 transactions, and unique sending accounts fell from 51,253 (after peaking at 67,655 in September) to 39,736.
 
-If you only look at that drop, it looks like users walked away from 7702. Check the rest of our [ClickHouse mainnet dataset](/aa/eip-7702) (`12,083,230` type-4 transactions since Pectra through December 4, 2026) and our [Reth node samples](/research/eip-7702), though, and the picture is quieter: 1.36% of all Ethereum mainnet transactions in November still used EIP-7702 (up from 0.21% at launch and 0.56% a year ago), and 97% of sampled mainnet authorizations point to real smart-account contracts.
+If you only look at that drop, it looks like users walked away from 7702. Check the rest of our [mainnet dataset](/aa/eip-7702) (`12,083,230` type-4 transactions since Pectra through December 4, 2026) and our [decoded authorization samples](/research/eip-7702), though, and the picture is quieter: 1.36% of all Ethereum mainnet transactions in November still used EIP-7702 (up from 0.21% at launch and 0.56% a year ago), and 97% of sampled mainnet authorizations point to real smart-account contracts.
 
 What changed between October and November was mostly wallet policy and custody paranoia.
 
@@ -45,4 +45,4 @@ At [ACDE #250](/calls/acde/250) on December 3, 2026 (following ACDT #105 on Nove
 
 Right now, EIP-7702 sits at a stable 1.36% share of Ethereum mainnet traffic with 2% to 5% transaction failure rates. Unrestricted blind-signing got priced out by wallet defaults, while real smart-account usage kept running underneath.
 
-You can inspect the monthly charts and Reth sample on our [EIP-7702 research page](/research/eip-7702) or check the [live AA dashboard](/aa/eip-7702).
+You can inspect the monthly charts and authorization sample on our [EIP-7702 research page](/research/eip-7702) or check the [live AA dashboard](/aa/eip-7702).

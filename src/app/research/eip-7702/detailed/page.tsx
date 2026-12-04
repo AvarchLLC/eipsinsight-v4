@@ -28,7 +28,7 @@ const CONCEPTS = [
   {
     term: 'Why does our mainnet data show 97% real wallets instead?',
     simple:
-      'Two reasons: different window and different metric. By late 2026 on Ethereum mainnet, major wallets blocked chain_id: 0 and restricted users to audited allowlists. Measuring current mainnet volume (4,000-tx Reth sample, Dec 2026), 97% of authorizations go to real smart-account contracts (0.77–24.5 KB) and 3% are revocations.',
+      'Two reasons: different window and different metric. By late 2026 on Ethereum mainnet, major wallets blocked chain_id: 0 and restricted users to audited allowlists. Measuring current mainnet volume (our 4,000-tx sample, Dec 2026), 97% of authorizations go to real smart-account contracts (0.77–24.5 KB) and 3% are revocations.',
   },
   {
     term: 'Why did volume drop ~48% in November 2026?',

@@ -35,7 +35,7 @@ const CODE_SIZES = [772, 6905, 7314, 11185, 3266, 8974, 23741, 3639, 9768, 24504
 const STATS: { k: string; v: string; sub: string }[] = [
   { k: '12.1M', v: 'set-code txns', sub: 'all-time since Pectra (to 4 Dec)' },
   { k: '870.5k', v: 'Nov 2026 txns', sub: '1.36% of mainnet (down from 1.71M Aug)' },
-  { k: '89', v: 'distinct delegates', sub: 'in a 4,000-tx Reth sample' },
+  { k: '89', v: 'distinct delegates', sub: 'in a 4,000-tx sample' },
   { k: '0', v: 'sweeper-sized', sub: 'in the top of that sample' },
 ];
 
@@ -221,7 +221,7 @@ export function Eip7702Research() {
         lead={
           <>
             Everyone cites the <span className="accent">63% malicious delegations</span> figure. We checked 12.08M
-            type-4 transactions in ClickHouse and decoded 4,000 authorization lists from our Reth node. Both things are
+            type-4 transactions and decoded 4,000 authorization lists from our own mainnet data. Both things are
             true: early phishing and the Oct 29 Binance drain pushed wallets to lock down (dropping Nov volume 48%),
             and <strong className="text-[var(--ink)]">97% of sampled mainnet delegations</strong> still point to real
             smart-account contracts.
@@ -231,7 +231,7 @@ export function Eip7702Research() {
 
       <div className="wrap py-6 sm:py-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-[var(--ink-muted)]">Visual summary (ClickHouse + Reth forensics, as of 4 Dec 2026)</span>
+          <span className="text-xs text-[var(--ink-muted)]">Visual summary (our mainnet data, as of 4 Dec 2026)</span>
           <div className="flex flex-wrap gap-2">
             <Link href="/research/eip-7702/detailed" className="btn inline-flex items-center gap-1.5 text-xs">
               Plain-English breakdown <ArrowRight className="h-3.5 w-3.5" />
@@ -306,7 +306,7 @@ export function Eip7702Research() {
           <div className="space-y-6 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
             <SplitBar title="USENIX Security ’26 study (3.66M txns across 7 chains, pre-15 Jul 2025)"
               segs={[{ label: 'linked to EOA attacks', pct: 63, color: RED }, { label: 'rest', pct: 37, color: 'var(--surface-3)' }]} />
-            <SplitBar title="Our Reth node (Ethereum mainnet, 4,000-tx sample, Dec 2026)"
+            <SplitBar title="Our mainnet sample (Ethereum mainnet, 4,000 txns, Dec 2026)"
               segs={[{ label: 'real wallet contracts', pct: 97, color: GREEN }, { label: 'revocations (→0x0)', pct: 3, color: GOLD }, { label: 'sweeper-sized', pct: 0, color: RED }]} />
           </div>
           <p className="mt-3 max-w-[50rem] text-sm leading-relaxed text-[var(--ink-muted)]">
