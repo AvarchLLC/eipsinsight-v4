@@ -39,15 +39,83 @@ const STATS: { k: string; v: string; sub: string }[] = [
   { k: '0', v: 'sweeper-sized', sub: 'in the top of that sample' },
 ];
 
-const TIMELINE: { date: string; title: string; note: string; tone: 'ok' | 'warn' | 'bad' }[] = [
-  { date: 'May 2024', title: 'EIP-7702 written', note: 'Let an EOA run a contract’s code from one signature. Keeps the same address.', tone: 'ok' },
-  { date: '7 May 2025', title: 'Live with Pectra', note: 'Set-code transactions go live on mainnet. Adoption is immediate.', tone: 'ok' },
-  { date: 'Mid 2025', title: 'The CrimeEnjoyor wave', note: 'Phishing sites harvest authorizations; USENIX Security ’26 (pre-15 Jul 2025, 7 chains) links >63% of 3.66M studied authorizations to attacks ($2.36M confirmed losses).', tone: 'bad' },
-  { date: 'Late 2025', title: 'Wallets lock down', note: 'Major wallets & hardware signers enforce audited-delegate allowlists, block chain_id 0 cross-chain replay, and warn on unknown delegations.', tone: 'warn' },
-  { date: '29 Oct 2026', title: 'Binance breach', note: '~$6.3B stolen across chains via compromised MPC signing service; ~$2.5B on Ethereum (Binance 14) using 50 consecutive-nonce 7702 authorizations in one tx.', tone: 'bad' },
-  { date: '30 Oct 2026', title: 'Opt-out EIP drafted', note: 'A proposal to let an address permanently disable 7702 delegation on itself.', tone: 'warn' },
-  { date: '3 Dec 2026', title: 'setCodeFrom scoped', note: 'Core devs put the next 7702-shaped risk into DevNet 3 (ACDE #250).', tone: 'warn' },
-  { date: '4 Dec 2026', title: 'ethereum.org removal guide', note: 'Official guide published on checking delegations across every chain (even 0-balance) and revoking inside your wallet.', tone: 'ok' },
+const TIMELINE: {
+  date: string;
+  title: string;
+  note: string;
+  tone: 'ok' | 'warn' | 'bad';
+  href: string;
+  linkLabel: string;
+  external?: boolean;
+}[] = [
+  {
+    date: 'May 2024',
+    title: 'EIP-7702 written',
+    note: 'Let an EOA run a contract’s code from one signature. Keeps the same address.',
+    tone: 'ok',
+    href: '/eip/7702',
+    linkLabel: 'EIP-7702',
+  },
+  {
+    date: '7 May 2025',
+    title: 'Live with Pectra',
+    note: 'Set-code transactions go live on mainnet. Adoption is immediate.',
+    tone: 'ok',
+    href: '/upgrade/pectra',
+    linkLabel: 'Pectra upgrade',
+  },
+  {
+    date: 'Mid 2025',
+    title: 'The CrimeEnjoyor wave',
+    note: 'Phishing sites harvest authorizations; USENIX Security ’26 (pre-15 Jul 2025, 7 chains) links >63% of 3.66M studied authorizations to attacks ($2.36M confirmed losses).',
+    tone: 'bad',
+    href: 'https://www.usenix.org/conference/usenixsecurity26/presentation/huang-mingyuan',
+    linkLabel: 'USENIX Security ’26',
+    external: true,
+  },
+  {
+    date: 'Late 2025',
+    title: 'Wallets lock down',
+    note: 'Major wallets & hardware signers enforce audited-delegate allowlists, block chain_id 0 cross-chain replay, and warn on unknown delegations.',
+    tone: 'warn',
+    href: 'https://ethereum.org/roadmap/pectra/7702/',
+    linkLabel: 'Pectra 7702 guidelines',
+    external: true,
+  },
+  {
+    date: '29 Oct 2026',
+    title: 'Binance breach',
+    note: '~$6.3B stolen across chains via compromised MPC signing service; ~$2.5B on Ethereum (Binance 14) using 50 consecutive-nonce 7702 authorizations in one tx.',
+    tone: 'bad',
+    href: 'https://www.dgi.io/2026-11-04-binance-eip-7702-delegation-security/',
+    linkLabel: 'DGI report',
+    external: true,
+  },
+  {
+    date: '30 Oct 2026',
+    title: 'Opt-out EIP drafted (EIP-8476)',
+    note: 'Permanent EOA Delegation Opt-Out proposed so an address can permanently disable 7702 delegation on itself.',
+    tone: 'warn',
+    href: '/eip/8476',
+    linkLabel: 'EIP-8476',
+  },
+  {
+    date: '3 Dec 2026',
+    title: 'setCodeFrom scoped (EIP-8298)',
+    note: 'Core devs kept SETCODEFROM (EIP-8298) in bogota-devnet-3 on ACDE #250 while debating EIP-7851.',
+    tone: 'warn',
+    href: '/calls/acde/250',
+    linkLabel: 'ACDE #250',
+  },
+  {
+    date: '4 Dec 2026',
+    title: 'ethereum.org removal guide',
+    note: 'Official guide published on checking delegations across every chain (even 0-balance) and revoking inside your wallet.',
+    tone: 'ok',
+    href: 'https://ethereum.org/guides/how-to-check-and-remove-eip-7702-delegation/',
+    linkLabel: 'ethereum.org guide',
+    external: true,
+  },
 ];
 
 const GREEN = '#0F5E4D';
@@ -195,9 +263,26 @@ export function Eip7702Research() {
                 <li key={t.date} className="relative">
                   <span className="absolute -left-[1.72rem] top-1 h-3 w-3 rounded-full border-2 border-[var(--surface)]"
                     style={{ backgroundColor: toneColor[t.tone] }} />
-                  <div className="flex flex-wrap items-baseline gap-x-3">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="mono text-xs font-semibold" style={{ color: toneColor[t.tone] }}>{t.date}</span>
                     <span className="text-sm font-semibold text-[var(--ink)]">{t.title}</span>
+                    {t.external ? (
+                      <a
+                        href={t.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brand-strong)] hover:underline"
+                      >
+                        {t.linkLabel} <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : (
+                      <Link
+                        href={t.href}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--brand-strong)] hover:underline"
+                      >
+                        {t.linkLabel} <ArrowRight className="h-2.5 w-2.5" />
+                      </Link>
+                    )}
                   </div>
                   <p className="mt-0.5 max-w-[46rem] text-sm leading-relaxed text-[var(--ink-muted)]">{t.note}</p>
                 </li>
@@ -494,6 +579,8 @@ export function Eip7702Research() {
             <ul className="grid gap-1.5 text-xs text-[var(--ink-muted)] sm:grid-cols-2">
               <li>
                 <Link href="/eip/7702" className="text-[var(--brand-strong)] hover:underline">EIP-7702</Link>{' '}
+                · <Link href="/eip/8476" className="text-[var(--brand-strong)] hover:underline">EIP-8476</Link>{' '}
+                · <Link href="/eip/8298" className="text-[var(--brand-strong)] hover:underline">EIP-8298</Link>{' '}
                 · <Link href="/erc/4337" className="text-[var(--brand-strong)] hover:underline">ERC-4337</Link>{' '}
                 · <Link href="/erc/7201" className="text-[var(--brand-strong)] hover:underline">ERC-7201</Link>{' '}
                 · <Link href="/erc/7739" className="text-[var(--brand-strong)] hover:underline">ERC-7739</Link>{' '}
