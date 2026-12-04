@@ -1,21 +1,20 @@
 ---
-title: "Why EIP-7702 delegations dropped in November (and what ACD is debating next)"
+title: "Why EIP-7702 delegations dropped 48% in November 2026"
 slug: "why-eip-7702-delegations-pulled-back-in-late-2026"
 date: 2026-12-04
 author: "Dhanush Naik"
 category: "Research"
-tags: ["EIP-7702", "Account Abstraction", "Security", "ACDE", "Pectra", "Hegota", "Research"]
-readTime: 5
+tags: ["EIP-7702", "Account Abstraction", "Security", "Pectra", "Research"]
+readTime: 4
 featured: true
-excerpt: "Ethereum mainnet type-4 transactions dropped ~48% from 1.67M in October 2026 to 870.5k in November, yet 7702 still accounts for 1.36% of all mainnet transactions. Here is what our mainnet data and ACDE #250 show."
+excerpt: "Ethereum mainnet type-4 transactions dropped ~48% from 1.67M in October 2026 to 870.5k in November, yet 7702 still accounts for 1.36% of all mainnet transactions. Here is what our mainnet data shows."
 summaryPoints:
   - "Type-4 volume fell from 1.67M in October 2026 (1.51% of mainnet) to 870.5k in November (1.36% share)."
   - "The drop followed the Oct 29 Binance 14 delegation exploit, stricter wallet allowlists, and chain_id: 0 blocks."
   - "In our 4,000-tx mainnet sample, 97% of authorizations still point to real smart-account contracts."
-  - "At ACDE #250 (Dec 3, 2026), core devs kept SETCODEFROM (EIP-8298) in bogota-devnet-3 while debating EIP-7851 and deferring EIP-8151."
 ---
 
-# Why EIP-7702 delegations dropped in November (and what ACD is debating next)
+# Why EIP-7702 delegations dropped 48% in November 2026
 
 Mainnet [EIP-7702](/eip/7702) transactions hit 1.71 million in August 2026 and 1.67 million in October. In November, volume dropped ~48% to 870,502 transactions, and unique sending accounts fell from 51,253 (after peaking at 67,655 in September) to 39,736.
 
@@ -41,16 +40,6 @@ Academic and formal work made the edge cases harder to ignore too. Huang et al. 
 
 Part of the October-to-November drop is also just relayer intensity normalizing. Both August (`1.71M` txns, `52.2k` senders) and October (`1.67M` txns, `51.3k` senders) averaged ~32.6 type-4 transactions per sender; November normalized to ~21.9 transactions per sender.
 
-## What ACD just discussed on December 3
-
-Even with 7702 settling into stricter wallet rules, All Core Devs is already dealing with the next delegation-shaped primitive on the Hegota / Frame Transactions ([EIP-8141](/eip/8141)) roadmap.
-
-At [ACDE #250](/calls/acde/250) on December 3, 2026 (following ACDT #105 on November 30):
-
-- **`SETCODEFROM` ([EIP-8298](/eip/8298))** stayed in `bogota-devnet-3` scope so client teams can gather implementation feedback.
-- **`EIP-7851` (`SETSELFDELEGATE`)** was proposed as a simpler alternative to `SETCODEFROM`, to be debated on Tuesday's EL-PQ breakout call.
-- **`EIP-8151` (`ecRecover` restriction)** ran into pushback because disabling `ecrecover` on migrated accounts would lock funds in contracts that rely solely on `ecrecover`; most participants favored deferring `EIP-8151` until an actual attack is confirmed.
-
 Right now, EIP-7702 sits at a stable 1.36% share of Ethereum mainnet traffic with 2% to 5% transaction failure rates. Unrestricted blind-signing got priced out by wallet defaults, while real smart-account usage kept running underneath.
 
-You can inspect the monthly charts and authorization sample on our [EIP-7702 research page](/research/eip-7702) or check the [live AA dashboard](/aa/eip-7702).
+You can inspect the full monthly charts, authorization sample, and how core devs are applying these lessons to upcoming proposals like `SETCODEFROM` (`EIP-8298`) on our [EIP-7702 research page](/research/eip-7702) or check the [live AA dashboard](/aa/eip-7702).
