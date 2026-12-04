@@ -45,6 +45,7 @@ const TIMELINE: { date: string; title: string; note: string; tone: 'ok' | 'warn'
   { date: '29 Oct 2026', title: 'Binance breach', note: '~$6.3B stolen across chains via compromised MPC signing service; ~$2.5B on Ethereum (Binance 14) using 50 consecutive-nonce 7702 authorizations in one tx.', tone: 'bad' },
   { date: '30 Oct 2026', title: 'Opt-out EIP drafted', note: 'A proposal to let an address permanently disable 7702 delegation on itself.', tone: 'warn' },
   { date: '3 Dec 2026', title: 'setCodeFrom scoped', note: 'Core devs put the next 7702-shaped risk into DevNet 3 (ACDE #250).', tone: 'warn' },
+  { date: '4 Dec 2026', title: 'ethereum.org removal guide', note: 'Official guide published on checking delegations across every chain (even 0-balance) and revoking inside your wallet.', tone: 'ok' },
 ];
 
 const GREEN = '#0F5E4D';
@@ -358,7 +359,15 @@ export function Eip7702Research() {
                 <li>
                   <strong className="text-[var(--ink)]">Five pre-sign wallet checks:</strong>{' '}
                   Refuse <span className="mono">chain_id = 0</span>, verify expected nonce, require an audited
-                  allowlist, verify codehash match, and surface per-tuple status (<Link href="/erc/7779" className="text-[var(--brand-strong)] hover:underline">ERC-7779</Link>).
+                  immutable allowlist (no proxies/metamorphic targets), verify codehash match, and surface per-tuple
+                  status (<Link href="/erc/7779" className="text-[var(--brand-strong)] hover:underline">ERC-7779</Link>).
+                </li>
+                <li>
+                  <strong className="text-[var(--ink)]">dApp &amp; user hygiene (ethereum.org):</strong>{' '}
+                  dApps should integrate via <Link href="/erc/5792" className="text-[var(--brand-strong)] hover:underline">ERC-5792</Link>{' '}
+                  / <Link href="/erc/6900" className="text-[var(--brand-strong)] hover:underline">ERC-6900</Link> rather
+                  than requesting raw 7702 signatures; users should revoke inside their wallet across all chains and
+                  never top up ETH into a compromised EOA.
                 </li>
               </ul>
             </div>
@@ -431,7 +440,18 @@ export function Eip7702Research() {
                 · <Link href="/erc/4337" className="text-[var(--brand-strong)] hover:underline">ERC-4337</Link>{' '}
                 · <Link href="/erc/7201" className="text-[var(--brand-strong)] hover:underline">ERC-7201</Link>{' '}
                 · <Link href="/erc/7739" className="text-[var(--brand-strong)] hover:underline">ERC-7739</Link>{' '}
-                · <Link href="/erc/7779" className="text-[var(--brand-strong)] hover:underline">ERC-7779</Link>
+                · <Link href="/erc/7779" className="text-[var(--brand-strong)] hover:underline">ERC-7779</Link>{' '}
+                · <Link href="/erc/5792" className="text-[var(--brand-strong)] hover:underline">ERC-5792</Link>
+              </li>
+              <li>
+                <a href="https://ethereum.org/guides/how-to-check-and-remove-eip-7702-delegation/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[var(--brand-strong)] hover:underline">
+                  ethereum.org: How to check &amp; remove 7702 delegation <ExternalLink className="h-3 w-3" />
+                </a>
+              </li>
+              <li>
+                <a href="https://ethereum.org/roadmap/pectra/7702/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[var(--brand-strong)] hover:underline">
+                  ethereum.org: Pectra EIP-7702 guidelines <ExternalLink className="h-3 w-3" />
+                </a>
               </li>
               <li>
                 <a href="https://www.usenix.org/conference/usenixsecurity26/presentation/huang-mingyuan" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[var(--brand-strong)] hover:underline">
