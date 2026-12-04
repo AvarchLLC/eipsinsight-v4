@@ -8,6 +8,7 @@ tags: ["EIP-7702", "Account Abstraction", "Security", "Pectra", "Research"]
 readTime: 4
 featured: true
 excerpt: "Ethereum mainnet type-4 transactions dropped ~48% from 1.67M in October 2026 to 870.5k in November, yet 7702 still accounts for 1.36% of all mainnet transactions. Here is what our mainnet data shows."
+image: "/blogs/eip-7702-november-2026-hero.jpg"
 summaryPoints:
   - "Type-4 volume fell from 1.67M in October 2026 (1.51% of mainnet) to 870.5k in November (1.36% share)."
   - "The drop followed the Oct 29 Binance 14 delegation exploit, stricter wallet allowlists, and chain_id: 0 blocks."
