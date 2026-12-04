@@ -3,6 +3,7 @@
 export interface RouteSource { pattern: string; source: string; }
 export const ROUTE_SOURCES: RouteSource[] = [
   { pattern: "/research/glamsterdam/report", source: "src/app/research/glamsterdam/report/page.tsx" },
+  { pattern: "/research/eip-7702/detailed", source: "src/app/research/eip-7702/detailed/page.tsx" },
   { pattern: "/officehours/board/agenda", source: "src/app/officehours/board/agenda/page.tsx" },
   { pattern: "/admin/videos/:id/edit", source: "src/app/admin/videos/[id]/edit/page.tsx" },
   { pattern: "/admin/blogs/:id/edit", source: "src/app/admin/blogs/[id]/edit/page.tsx" },
@@ -33,6 +34,7 @@ export const ROUTE_SOURCES: RouteSource[] = [
   { pattern: "/officehours/board", source: "src/app/officehours/board/page.tsx" },
   { pattern: "/officehours/calls", source: "src/app/officehours/calls/page.tsx" },
   { pattern: "/pq/implementation", source: "src/app/pq/implementation/page.tsx" },
+  { pattern: "/research/eip-7702", source: "src/app/research/eip-7702/page.tsx" },
   { pattern: "/analytics/issues", source: "src/app/analytics/issues/page.tsx" },
   { pattern: "/explore/trending", source: "src/app/explore/trending/page.tsx" },
   { pattern: "/resources/videos", source: "src/app/resources/videos/page.tsx" },
