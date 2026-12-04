@@ -108,7 +108,7 @@ const TIMELINE: {
     linkLabel: 'ACDE #250',
   },
   {
-    date: '4 Dec 2026',
+    date: '3 Dec 2026',
     title: 'ethereum.org removal guide',
     note: 'Official guide published on checking delegations across every chain (even 0-balance) and revoking inside your wallet.',
     tone: 'ok',
