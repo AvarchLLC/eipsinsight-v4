@@ -82,15 +82,17 @@ EIPsInsight
 
 | Sitemap Section | Actual Route(s) |
 |-----------------|-----------------|
-| Home | `/`, `/dashboard`, `/landing` |
+| Home | `/`, `/dashboard`, `/dashboard/watchlist`, `/landing` |
 | Explore | `/explore`, `/explore/years`, `/explore/status`, `/explore/roles`, `/explore/trending` |
 | Search | `/search` |
-| Analytics | `/analytics`, `/analytics/eips`, `/analytics/prs`, `/analytics/editors`, etc. |
-| Standards | `/standards` (sidebar), `/standards?repo=eips|ercs|rips` |
+| Analytics | `/analytics`, `/analytics/eips`, `/analytics/prs`, `/analytics/issues`, `/analytics/editors`, `/analytics/reviewers`, `/analytics/authors`, `/analytics/contributors` |
+| Contributors | `/contributors`, `/contributors/[name]`, `/leaderboard` |
+| Standards | `/standards`, `/standards?repo=eips|ercs|rips` |
 | Tools | `/tools`, `/board`, `/eip-builder`, `/dependencies`, `/timeline` |
-| Resources | `/resources`, `/resources/faq`, `/resources/blogs`, `/resources/videos`, `/resources/news`, `/resources/docs` |
-| Insights | `/insights`, `/insights/hub`, `/insights/governance`, `/insights/commentary` |
-| Network Upgrades | `/upgrade`, `/upgrade/pectra`, `/upgrade/fusaka`, `/upgrade/glamsterdam`, `/upgrade/hegota` |
+| Resources | `/resources`, `/resources/faq`, `/resources/videos`, `/resources/news`, `/resources/docs`, `/resources/milestones`, `/blogs`, `/blogs/[slug]` |
+| Insights | `/insights`, `/insights/weekly`, `/insights/custom`, `/insights/commentary` |
+| Network Upgrades | `/upgrade`, `/upgrade/[slug]`, `/upgrade/schedule`, `/upgrade/devnets`, `/upgrade/eips`, `/upgrade/archive` |
+| Calls & Research | `/calls`, `/calls/[series]`, `/decisions`, `/recap`, `/adoption`, `/research`, `/aa`, `/pq`, `/blobs`, `/mempool`, `/lucid` |
 | Individual EIP/ERC/RIP | `/eip/:n`, `/erc/:n`, `/rip/:n` |
 | PR / Issue Details | `/pr/:repo/:n`, `/issue/:repo/:n` |
 
