@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { client } from "@/lib/orpc";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
+import { Eip7702UsageCharts } from "@/app/research/eip-7702/_client";
 import { PageComments } from "@/components/page-comments";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -478,6 +479,11 @@ export default function BlogPostPage() {
       {/* ── Full-page centered article body (no sidebar) ── */}
       <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
         <article className="min-w-0">
+          {post.slug === "why-eip-7702-delegations-pulled-back-in-late-2026" && (
+            <div className="mb-8">
+              <Eip7702UsageCharts />
+            </div>
+          )}
           <div className="prose prose-sm sm:prose-base dark:prose-invert max-w-none
             prose-headings:font-serif prose-headings:font-bold prose-headings:tracking-tight
             prose-p:text-[var(--ink)]/90 prose-p:leading-relaxed

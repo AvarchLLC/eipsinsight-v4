@@ -1,4 +1,7 @@
-import { optionalAuthProcedure, publicProcedure, checkAPIToken, ORPCError } from './types'
+import { optionalAuthWithScope, publicProcedure, checkAPIToken, ORPCError } from './types'
+import { API_SCOPES } from '@/lib/apiScopes'
+
+const scopedProcedure = optionalAuthWithScope(API_SCOPES.PROPOSALS_READ)
 import { prisma } from '@/lib/prisma'
 import { getUpgradeTimelineData } from '@/data/upgrade-timelines'
 import { rawData, pairedUpgradeNames } from '@/data/network-upgrades'
@@ -209,7 +212,7 @@ async function fetchProposalContent(
 
 export const proposalsProcedures = {
   // A. Proposal Overview
-  getProposal: optionalAuthProcedure
+  getProposal: scopedProcedure
     .input(z.object({
       repo: z.enum(['eip', 'erc', 'rip', 'eips', 'ercs', 'rips']),
       number: z.number(),
@@ -319,7 +322,7 @@ export const proposalsProcedures = {
     }),
 
   // B. Status Timeline
-  getStatusEvents: optionalAuthProcedure
+  getStatusEvents: scopedProcedure
     .input(z.object({
       repo: z.enum(['eip', 'erc', 'rip', 'eips', 'ercs', 'rips']),
       number: z.number(),
@@ -358,7 +361,7 @@ export const proposalsProcedures = {
   // B2. Upgrade stage history — the EIP's journey through fork buckets
   // (proposed → considered → scheduled → included, plus declines/re-proposals).
   // Each "added" event is one entry into a bucket; ordered oldest → newest.
-  getStageEvents: optionalAuthProcedure
+  getStageEvents: scopedProcedure
     .input(z.object({
       repo: z.enum(['eip', 'erc', 'rip', 'eips', 'ercs', 'rips']),
       number: z.number(),
@@ -398,7 +401,7 @@ export const proposalsProcedures = {
     }),
 
   // C. Type Timeline
-  getTypeEvents: optionalAuthProcedure
+  getTypeEvents: scopedProcedure
     .input(z.object({
       repo: z.enum(['eip', 'erc', 'rip', 'eips', 'ercs', 'rips']),
       number: z.number(),
@@ -432,7 +435,7 @@ export const proposalsProcedures = {
     }),
 
   // D. Upgrade Inclusion
-  getUpgrades: optionalAuthProcedure
+  getUpgrades: scopedProcedure
     .input(z.object({
       repo: z.enum(['eip', 'erc', 'rip', 'eips', 'ercs', 'rips']),
       number: z.number(),
@@ -614,7 +617,7 @@ export const proposalsProcedures = {
     }),
 
   // Governance Signals
-  getGovernanceState: optionalAuthProcedure
+  getGovernanceState: scopedProcedure
     .input(z.object({
       repo: z.enum(['eip', 'erc', 'rip', 'eips', 'ercs', 'rips']),
       number: z.number(),
@@ -726,7 +729,7 @@ export const proposalsProcedures = {
       };
     }),
 
-  getProposalExtras: optionalAuthProcedure
+  getProposalExtras: scopedProcedure
     .input(z.object({
       number: z.number(),
     }))

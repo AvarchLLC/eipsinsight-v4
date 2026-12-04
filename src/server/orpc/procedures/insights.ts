@@ -1,4 +1,7 @@
-import { optionalAuthProcedure, type Ctx } from './types'
+import { optionalAuthWithScope, type Ctx } from './types'
+import { API_SCOPES } from '@/lib/apiScopes'
+
+const scopedProcedure = optionalAuthWithScope(API_SCOPES.ANALYTICS_READ)
 import { prisma } from '@/lib/prisma'
 import * as z from 'zod'
 
@@ -24,7 +27,7 @@ async function getRepoIds(repo?: string): Promise<number[] | null> {
 }
 
 export const insightsProcedures = {
-  getYearInReview: optionalAuthProcedure
+  getYearInReview: scopedProcedure
     .input(z.object({ year: z.number().int().min(2015).max(new Date().getFullYear()) }))
     .handler(async ({ input }) => {
       const startDate = new Date(Date.UTC(input.year, 0, 1));
@@ -98,7 +101,7 @@ export const insightsProcedures = {
       };
     }),
 
-  getDraftVsFinalHistory: optionalAuthProcedure
+  getDraftVsFinalHistory: scopedProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
       category: z.string().optional(),
@@ -183,7 +186,7 @@ export const insightsProcedures = {
   //   status   = distinct EIPs with a status transition   (eip_status_events)
   //   content  = distinct EIPs with a merged PR            (pull_request_eips)
   //   metadata = distinct EIPs with a category/deadline change
-  getMonthlyChangeMixTrend: optionalAuthProcedure
+  getMonthlyChangeMixTrend: scopedProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
       fromMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
@@ -280,7 +283,7 @@ export const insightsProcedures = {
       };
     }),
 
-  getStatusCategoryTrend: optionalAuthProcedure
+  getStatusCategoryTrend: scopedProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
       status: z.string().optional(),
@@ -367,7 +370,7 @@ export const insightsProcedures = {
 
   // ──── 1) Monthly Status Snapshot ────
   // Uses eip_snapshots (current state — fast) + monthly transition counts for delta
-  getMonthlyStatusSnapshot: optionalAuthProcedure
+  getMonthlyStatusSnapshot: scopedProcedure
     .input(z.object({
       month: z.string().regex(/^\d{4}-\d{2}$/),
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
@@ -491,7 +494,7 @@ export const insightsProcedures = {
 
   // ──── 2) Status Flow Over Time (stacked area) ────
   // Counts transition events per month (last 24 months for speed)
-  getStatusFlowOverTime: optionalAuthProcedure
+  getStatusFlowOverTime: scopedProcedure
     .input(repoFilterSchema)
     .handler(async ({ context, input }) => {const repoIds = await getRepoIds(input.repo);
 
@@ -520,7 +523,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 3) Deadline Volatility ────
-  getDeadlineVolatility: optionalAuthProcedure
+  getDeadlineVolatility: scopedProcedure
     .input(repoFilterSchema)
     .handler(async ({ context, input }) => {const repoIds = await getRepoIds(input.repo);
 
@@ -545,7 +548,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 4) Editors Leaderboard ────
-  getEditorsLeaderboard: optionalAuthProcedure
+  getEditorsLeaderboard: scopedProcedure
     .input(z.object({
       month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
@@ -591,7 +594,7 @@ export const insightsProcedures = {
       }));
     }),
 
-  getEditorsLeaderboardDetailedExport: optionalAuthProcedure
+  getEditorsLeaderboardDetailedExport: scopedProcedure
     .input(z.object({
       month: z.string().regex(/^\d{4}-\d{2}$/),
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
@@ -647,7 +650,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 5) Open PRs ────
-  getOpenPRs: optionalAuthProcedure
+  getOpenPRs: scopedProcedure
     .input(z.object({
       month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
@@ -701,7 +704,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 6) PR Lifecycle Funnel ────
-  getPRLifecycleFunnel: optionalAuthProcedure
+  getPRLifecycleFunnel: scopedProcedure
     .input(repoTimeFilterSchema)
     .handler(async ({ context, input }) => {const repoIds = await getRepoIds(input.repo);
 
@@ -735,7 +738,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 7) Governance State Distribution ────
-  getGovernanceStatesOverTime: optionalAuthProcedure
+  getGovernanceStatesOverTime: scopedProcedure
     .input(repoTimeFilterSchema)
     .handler(async ({ context, input }) => {const repoIds = await getRepoIds(input.repo);
 
@@ -764,7 +767,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 8) Time-to-Decision ────
-  getTimeToDecision: optionalAuthProcedure
+  getTimeToDecision: scopedProcedure
     .input(repoTimeFilterSchema)
     .handler(async ({ context, input }) => {const repoIds = await getRepoIds(input.repo);
 
@@ -807,7 +810,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 9) Bottleneck Heatmap ────
-  getBottleneckHeatmap: optionalAuthProcedure
+  getBottleneckHeatmap: scopedProcedure
     .input(repoTimeFilterSchema)
     .handler(async ({ context, input }) => {const repoIds = await getRepoIds(input.repo);
 
@@ -841,7 +844,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 10) Upgrade Timeline ────
-  getUpgradeTimeline: optionalAuthProcedure
+  getUpgradeTimeline: scopedProcedure
     .handler(async ({ context }) => {const results = await prisma.$queryRawUnsafe<Array<{
         id: number;
         slug: string;
@@ -872,7 +875,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 11) Upgrade Composition Changes ────
-  getUpgradeCompositionChanges: optionalAuthProcedure
+  getUpgradeCompositionChanges: scopedProcedure
     .input(z.object({
       upgradeId: z.number().optional(),
     }))
@@ -905,7 +908,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 12) EIP Progress Timeline (editorial) ────
-  getEIPTimeline: optionalAuthProcedure
+  getEIPTimeline: scopedProcedure
     .input(z.object({
       eipNumber: z.number(),
     }))
@@ -1087,7 +1090,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 13) Monthly Drilldown (forensic table) ────
-  getMonthlyDrilldown: optionalAuthProcedure
+  getMonthlyDrilldown: scopedProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips', 'all']).optional().default('all'),
       month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
@@ -1499,7 +1502,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 14) Available months ────
-  getSyncMeta: optionalAuthProcedure
+  getSyncMeta: scopedProcedure
     .handler(async () => {
       const completedRuns = await prisma.$queryRawUnsafe<Array<{
         started_at: Date;
@@ -1573,7 +1576,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 15) Status transition by month ────
-  getStatusTransitionData: optionalAuthProcedure
+  getStatusTransitionData: scopedProcedure
     .input(z.object({
       repo: z.enum(['eips', 'ercs', 'rips']).optional(),
       month: z.string().regex(/^\d{4}-\d{2}$/),
@@ -1639,7 +1642,7 @@ export const insightsProcedures = {
     }),
 
   // ──── 16) Available months ────
-  getAvailableMonths: optionalAuthProcedure
+  getAvailableMonths: scopedProcedure
     .handler(async ({ context }) => {
       // Use eip_snapshots updated_at for speed instead of scanning eip_status_events
       const results = await prisma.$queryRawUnsafe<Array<{ month: string }>>(

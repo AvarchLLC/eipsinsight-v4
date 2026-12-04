@@ -1,9 +1,12 @@
-import { optionalAuthProcedure, type Ctx } from './types'
+import { optionalAuthWithScope, type Ctx } from './types'
+import { API_SCOPES } from '@/lib/apiScopes'
+
+const scopedProcedure = optionalAuthWithScope(API_SCOPES.ANALYTICS_READ)
 import { prisma } from '@/lib/prisma'
 import * as z from 'zod'
 
 export const governanceProcedures = {
-  getWaitingStates: optionalAuthProcedure
+  getWaitingStates: scopedProcedure
     .input(z.object({}))
     .handler(async ({ context }) => {
 
@@ -29,7 +32,7 @@ export const governanceProcedures = {
       }));
     }),
 
-  getResponsibilityMetrics: optionalAuthProcedure
+  getResponsibilityMetrics: scopedProcedure
     .input(z.object({}))
     .handler(async ({ context }) => {
 
@@ -80,7 +83,7 @@ export const governanceProcedures = {
       };
     }),
 
-  getWaitingTimeline: optionalAuthProcedure
+  getWaitingTimeline: scopedProcedure
     .input(z.object({}))
     .handler(async ({ context }) => {
 
@@ -124,7 +127,7 @@ export const governanceProcedures = {
       });
     }),
 
-  getNeedsAttention: optionalAuthProcedure
+  getNeedsAttention: scopedProcedure
     .input(z.object({
       minDays: z.number().optional(),
       state: z.enum(['WAITING_AUTHOR', 'WAITING_EDITOR', 'WAITING_COMMUNITY', 'IDLE']).optional()
@@ -182,7 +185,7 @@ export const governanceProcedures = {
       }));
     }),
 
-  getLongestWaitingPR: optionalAuthProcedure
+  getLongestWaitingPR: scopedProcedure
     .input(z.object({
       state: z.enum(['WAITING_AUTHOR', 'WAITING_EDITOR']).optional()
     }))

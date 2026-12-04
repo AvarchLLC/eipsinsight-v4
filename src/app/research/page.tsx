@@ -31,6 +31,23 @@ type Article = {
 
 const ARTICLES: Article[] = [
   {
+    slug: "eip-7702",
+    title: "EIP-7702, past the headlines",
+    dek: "The reports say 63% of 7702 delegations are malicious. We decoded the authorization lists from our own Reth node: by volume they point to real wallets, not sweepers. The malice is a hidden behavioral slice, and the next real risk is setCodeFrom in the post-quantum migration.",
+    tags: ["EIP-7702", "Account abstraction", "On-chain forensics"],
+    date: "December 2026",
+    metric: {
+      eyebrow: "Top delegates, by share",
+      unit: "%",
+      max: 26,
+      bars: [
+        { label: "smart-account #1", value: 26 },
+        { label: "MetaMask delegator", value: 5 },
+        { label: "sweeper-sized", value: 0 },
+      ],
+    },
+  },
+  {
     slug: "glamsterdam",
     title: "What Glamsterdam Repricer changes",
     dek: "EIP-8037/8038 reprice on-chain storage gas. On our own archive node, ~99,000 plain ETH transfers a day go to new accounts that would fail under the new rules. A scan of the 300 busiest contracts flags 115 more candidates to re-check.",
