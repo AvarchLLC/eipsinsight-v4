@@ -3,6 +3,7 @@ import { ORPCError } from '@orpc/server';
 
 const mockFindUnique = vi.fn();
 const mockUpdate = vi.fn();
+const mockEnforceRateLimit = vi.fn();
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
@@ -24,12 +25,32 @@ vi.mock('next/headers', () => ({
   headers: vi.fn(),
 }));
 
-import { checkAPIToken, requireAuth, requireScope, type Ctx } from '@/server/orpc/procedures/types';
+vi.mock('@/lib/rate-limit', () => ({
+  enforceRateLimit: (...args: unknown[]) => mockEnforceRateLimit(...args),
+  buildRateLimitHeaders: (result: { limit: number | null; remaining: number | null; resetAt: number | null }) =>
+    result.limit === null || result.remaining === null || result.resetAt === null
+      ? {}
+      : {
+          'X-RateLimit-Limit': String(result.limit),
+          'X-RateLimit-Remaining': String(result.remaining),
+          'X-RateLimit-Reset': String(Math.ceil(result.resetAt / 1000)),
+        },
+}));
+
+import {
+  checkAPIToken,
+  requireAuth,
+  requireScope,
+  requireScopeIfToken,
+  type Ctx,
+} from '@/server/orpc/procedures/types';
+import { applyRateLimit } from '@/server/orpc/middleware/rate-limit';
 
 describe('oRPC auth & scope helpers', () => {
   beforeEach(() => {
     mockFindUnique.mockReset();
     mockUpdate.mockReset();
+    mockEnforceRateLimit.mockReset();
   });
 
   describe('requireAuth', () => {
@@ -118,6 +139,68 @@ describe('oRPC auth & scope helpers', () => {
         apiToken: { id: 't1', scopes: ['account:read', 'account:write'] },
       });
       expect(mockUpdate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('requireScopeIfToken', () => {
+    it('no-ops for anonymous or cookie-session callers without apiToken', () => {
+      expect(() => requireScopeIfToken({ headers: {} }, 'proposals:read')).not.toThrow();
+      expect(() =>
+        requireScopeIfToken({ headers: {}, user: { id: 'u1', role: 'user' } }, 'proposals:read')
+      ).not.toThrow();
+    });
+
+    it('throws FORBIDDEN when apiToken lacks required scope', () => {
+      expect(() =>
+        requireScopeIfToken(
+          { headers: {}, apiToken: { id: 't1', scopes: ['blog:read'] } },
+          'proposals:read'
+        )
+      ).toThrow(ORPCError);
+    });
+  });
+
+  describe('applyRateLimit', () => {
+    it('skips rate limiting for anonymous callers', async () => {
+      await expect(applyRateLimit({ headers: {} })).resolves.toEqual({});
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+    });
+
+    it('returns rate limit headers when allowed', async () => {
+      mockEnforceRateLimit.mockResolvedValueOnce({
+        allowed: true,
+        limit: 100,
+        remaining: 99,
+        resetAt: 1_700_000_000_000,
+      });
+
+      await expect(
+        applyRateLimit({ headers: {}, user: { id: 'u1', role: 'user' } })
+      ).resolves.toEqual({
+        'X-RateLimit-Limit': '100',
+        'X-RateLimit-Remaining': '99',
+        'X-RateLimit-Reset': '1700000000',
+      });
+    });
+
+    it('throws TOO_MANY_REQUESTS when limit is exceeded', async () => {
+      mockEnforceRateLimit.mockResolvedValueOnce({
+        allowed: false,
+        limit: 100,
+        remaining: 0,
+        resetAt: 1_700_000_000_000,
+      });
+
+      await expect(
+        applyRateLimit({ headers: {}, user: { id: 'u1', role: 'user' }, apiToken: { id: 't1', scopes: [] } })
+      ).rejects.toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    });
+
+    it('fails open when Redis/rate-limit check throws', async () => {
+      mockEnforceRateLimit.mockRejectedValueOnce(new Error('Redis connection refused'));
+      await expect(
+        applyRateLimit({ headers: {}, user: { id: 'u1', role: 'user' } })
+      ).resolves.toEqual({});
     });
   });
 });

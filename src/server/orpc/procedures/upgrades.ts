@@ -1,4 +1,7 @@
-import { optionalAuthProcedure, type Ctx, ORPCError } from './types'
+import { optionalAuthWithScope, type Ctx, ORPCError } from './types'
+import { API_SCOPES } from '@/lib/apiScopes'
+
+const scopedProcedure = optionalAuthWithScope(API_SCOPES.UPGRADES_READ)
 import { prisma } from '@/lib/prisma'
 import * as z from 'zod'
 import { rawData, pairedUpgradeNames, eipTitles, upgradeMetaEIPs } from '@/data/network-upgrades'
@@ -278,7 +281,7 @@ async function computeIndependentIncludedAuthorRows() {
 
 export const upgradesProcedures = {
   // List all upgrades with statistics
-  listUpgrades: optionalAuthProcedure
+  listUpgrades: scopedProcedure
     .input(z.object({}))
     .handler(async ({ context }) => {
 
@@ -357,7 +360,7 @@ export const upgradesProcedures = {
     }),
 
   // Get aggregate statistics across all upgrades
-  getUpgradeStats: optionalAuthProcedure
+  getUpgradeStats: scopedProcedure
     .input(z.object({}))
     .handler(async ({ context }) => {
       const [totalUpgrades, totalEIPs, executionUpgrades, consensusUpgrades, totalCoreEIPs, independentAuthorRows] = await Promise.all([
@@ -392,14 +395,14 @@ export const upgradesProcedures = {
       };
     }),
 
-  getIndependentIncludedAuthors: optionalAuthProcedure
+  getIndependentIncludedAuthors: scopedProcedure
     .input(z.object({}))
     .handler(async () => {
       return computeIndependentIncludedAuthorRows();
     }),
 
   // Get upgrade by slug
-  getUpgrade: optionalAuthProcedure
+  getUpgrade: scopedProcedure
     .input(z.object({
       slug: z.string(),
     }))
@@ -447,7 +450,7 @@ export const upgradesProcedures = {
     }),
 
   // Get current EIP composition for an upgrade
-  getUpgradeCompositionCurrent: optionalAuthProcedure
+  getUpgradeCompositionCurrent: scopedProcedure
     .input(z.object({
       slug: z.string(),
     }))
@@ -531,7 +534,7 @@ export const upgradesProcedures = {
     }),
 
   // Latest composition events across ALL upgrades (overview feed + freshness)
-  getRecentCompositionActivity: optionalAuthProcedure
+  getRecentCompositionActivity: scopedProcedure
     .input(z.object({
       limit: z.number().int().min(1).max(100).optional().default(15),
     }))
@@ -577,7 +580,7 @@ export const upgradesProcedures = {
     }),
 
   // Get upgrade composition events (activity feed)
-  getUpgradeCompositionEvents: optionalAuthProcedure
+  getUpgradeCompositionEvents: scopedProcedure
     .input(z.object({
       slug: z.string(),
       limit: z.number().optional().default(50),
@@ -616,7 +619,7 @@ export const upgradesProcedures = {
     }),
 
   // Get timeline data for upgrade (grouped by date with bucket statuses)
-  getUpgradeTimeline: optionalAuthProcedure
+  getUpgradeTimeline: scopedProcedure
     .input(z.object({
       slug: z.string(),
     }))
@@ -757,7 +760,7 @@ export const upgradesProcedures = {
       return result;
     }),
 
-  listUpgradeEips: optionalAuthProcedure
+  listUpgradeEips: scopedProcedure
     .input(z.object({
       slug: z.string().nullish(),
     }))

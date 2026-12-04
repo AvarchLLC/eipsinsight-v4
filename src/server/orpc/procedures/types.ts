@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'  // 👈 import your better-auth instance
 import { headers as nextHeaders } from 'next/headers'
 import { hashToken } from '@/lib/token-utils'
+import { applyRateLimit } from '../middleware/rate-limit'
 
 export type Ctx = {
   headers: Record<string, string>
@@ -82,6 +83,13 @@ export function requireScope(ctx: Ctx, requiredScope: string) {
   }
 }
 
+/** Enforce `requiredScope` only when the caller authenticated via an API token. */
+export function requireScopeIfToken(ctx: Ctx, requiredScope: string) {
+  if (ctx.apiToken) {
+    requireScope(ctx, requiredScope)
+  }
+}
+
 export function requireAuth(ctx: Ctx) {
   if (!ctx.user && !ctx.apiToken) {
     throw new ORPCError('UNAUTHORIZED', { message: 'Authentication required' })
@@ -142,8 +150,17 @@ export const optionalAuthProcedure = os
       }
     }
 
+    const rateLimitHeaders = await applyRateLimit(context)
+    return next({ context: { ...context, rateLimitHeaders } })
+  })
+
+/** Optional-auth procedure that enforces `requiredScope` when called with an API token. */
+export function optionalAuthWithScope(requiredScope: string) {
+  return optionalAuthProcedure.use(({ context, next }) => {
+    requireScopeIfToken(context, requiredScope)
     return next({ context })
   })
+}
 
 export const protectedProcedure = os
   .$context<Ctx>()
@@ -164,7 +181,8 @@ export const protectedProcedure = os
     }
 
     requireAuth(context)
-    return next({ context })
+    const rateLimitHeaders = await applyRateLimit(context)
+    return next({ context: { ...context, rateLimitHeaders } })
   })
 
 export { os, ORPCError }
