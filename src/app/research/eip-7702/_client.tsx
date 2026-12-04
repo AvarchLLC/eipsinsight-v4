@@ -6,17 +6,17 @@ import { ArrowRight, Wand2, Landmark, ShieldAlert, ShieldCheck, ExternalLink } f
 import { PageHead } from '@/components/ledger/page-head';
 import { chartTooltip } from '@/lib/chart-theme';
 
-// ── Figures are from the full set of on-chain 7702 (set-code / type-4)
-// transactions and the delegates read out of their authorization lists.
-// Point-in-time: 3 Dec 2026.
+// ── Monthly type-4 transaction counts from ClickHouse `ethereum.transactions`
+// (mainnet, 2025-05-07 through 2026-11-30; Dec 1-4 partial: 92,605 txns, 12,083,230 total).
+// Fail % and decoded authorization-list samples are from our Reth node (3 Dec 2026).
 
 const MONTHLY: [string, number, number][] = [
-  // [month, set-code txns, fail %]
-  ['May 25', 76421, 1.3], ['Jun 25', 124172, 3.5], ['Jul 25', 197679, 5.5], ['Aug 25', 286451, 4.2],
-  ['Sep 25', 248724, 3.4], ['Oct 25', 328239, 3.4], ['Nov 25', 254506, 2.9], ['Dec 25', 634100, 4.3],
-  ['Jan 26', 348839, 11.3], ['Feb 26', 316092, 14.5], ['Mar 26', 708667, 6.4], ['Apr 26', 721682, 3.2],
-  ['May 26', 805412, 3.3], ['Jun 26', 645877, 3.9], ['Jul 26', 726456, 4.1], ['Aug 26', 881626, 3.4],
-  ['Sep 26', 901543, 3.5], ['Oct 26', 837112, 2.1], ['Nov 26', 870612, 2.5],
+  // [month, set-code txns (ClickHouse), fail % (Reth)]
+  ['May 25', 72904, 1.3], ['Jun 25', 123982, 3.5], ['Jul 25', 176822, 5.5], ['Aug 25', 251150, 4.2],
+  ['Sep 25', 248724, 3.4], ['Oct 25', 302122, 3.4], ['Nov 25', 254198, 2.9], ['Dec 25', 615376, 4.3],
+  ['Jan 26', 327990, 11.3], ['Feb 26', 308875, 14.5], ['Mar 26', 668158, 6.4], ['Apr 26', 721682, 3.2],
+  ['May 26', 770550, 3.3], ['Jun 26', 633397, 3.9], ['Jul 26', 1332545, 4.1], ['Aug 26', 1706747, 3.4],
+  ['Sep 26', 934208, 3.5], ['Oct 26', 1670722, 2.1], ['Nov 26', 870502, 2.5],
 ];
 
 const TOP_DELEGATES: { addr: string; share: number; bytes: number; label: string }[] = [
@@ -31,9 +31,9 @@ const TOP_DELEGATES: { addr: string; share: number; bytes: number; label: string
 const CODE_SIZES = [772, 6905, 7314, 11185, 3266, 8974, 23741, 3639, 9768, 24504, 3318, 1467, 2725];
 
 const STATS: { k: string; v: string; sub: string }[] = [
-  { k: '~10.0M', v: 'set-code txns', sub: 'all-time since Pectra' },
-  { k: '~870k', v: 'per month', sub: 'Nov 2026, near the peak' },
-  { k: '89', v: 'distinct delegates', sub: 'in a 4,000-tx sample' },
+  { k: '12.1M', v: 'set-code txns', sub: 'all-time since Pectra (to 4 Dec)' },
+  { k: '870.5k', v: 'Nov 2026 txns', sub: '1.36% of mainnet (down from 1.71M Aug)' },
+  { k: '89', v: 'distinct delegates', sub: 'in a 4,000-tx Reth sample' },
   { k: '0', v: 'sweeper-sized', sub: 'in the top of that sample' },
 ];
 
@@ -198,7 +198,7 @@ export function Eip7702Research() {
 
         {/* Adoption + fail rate */}
         <section className="mt-10">
-          <Head id="adoption" eyebrow="Usage, not opinion" title="It did not collapse" />
+          <Head id="adoption" eyebrow="Usage, not opinion" title="A late-2026 pullback, not a collapse" />
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
               <span className="eyebrow">Set-code (7702) transactions / month</span>
@@ -214,9 +214,13 @@ export function Eip7702Research() {
             </div>
           </div>
           <p className="mt-3 text-sm text-[var(--ink-muted)]">
-            ~10 million delegations all-time, ~870k in November 2026, a hair under the peak. Failures sit at 2 to 5%,
-            apart from an early-2026 spike to ~14% when wallets were still shaking out the flow. The pushback is in
-            wallet settings and blog posts, not in whether people use it.
+            <strong className="text-[var(--ink)]">12.08M</strong> set-code transactions all-time through 4 Dec 2026.
+            Volume surged to <strong className="text-[var(--ink)]">1.71M</strong> in Aug 2026 and{' '}
+            <strong className="text-[var(--ink)]">1.67M</strong> in Oct 2026 (1.51% of all mainnet transactions; Sep hit
+            a record 67.7k unique senders), then pulled back ~48% in Nov 2026 to{' '}
+            <strong className="text-[var(--ink)]">870.5k</strong> (39.7k senders, 1.36% share) after the Binance breach
+            and wallet lock-downs. Even after the pullback, 7702 remains above every month prior to Jul 2026, with
+            failures sitting at 2–5% after an early-2026 spike to ~14%.
           </p>
         </section>
 
@@ -421,6 +425,20 @@ export function Eip7702Research() {
               </div>
             ))}
           </div>
+          <div className="mt-8 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+            <p className="eyebrow mb-1.5">Bottom line: Is EIP-7702 actually problematic?</p>
+            <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+              The protocol mechanism works as designed—the danger is{' '}
+              <strong className="text-[var(--ink)]">one-signature persistent code authority without guardrails</strong>.
+              Phishing waves (USENIX &apos;26) and the Oct 2026 Binance MPC compromise proved that a single valid
+              authorization grants ongoing execution power until explicitly revoked. With{' '}
+              <span className="mono">chain_id: 0</span> blocked, audited immutable allowlists, account-bound{' '}
+              <span className="mono">initWithSig</span>, and <span className="mono">ERC-7201</span> storage, the
+              verified attack paths close—which is why real smart-account usage remains at 1.36% of mainnet even after
+              late-2026 wallet restrictions.
+            </p>
+          </div>
+
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/aa/eip-7702" className="btn btn-primary inline-flex items-center gap-1.5">
               The EIP-7702 dashboard <ArrowRight className="h-3.5 w-3.5" />
