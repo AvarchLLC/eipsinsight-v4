@@ -162,7 +162,7 @@ function SplitBar({ title, segs }: { title: string; segs: { label: string; pct: 
   );
 }
 
-export function Eip7702Research() {
+export function Eip7702UsageCharts() {
   const axisBase = {
     axisLabel: { color: 'var(--ink-faint)', fontSize: 10 },
     axisLine: { lineStyle: { color: 'var(--border)' } }, axisTick: { show: false },
@@ -200,6 +200,33 @@ export function Eip7702Research() {
     ],
   };
 
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <span className="eyebrow">Set-code (7702) transactions / month</span>
+          <div className="mt-2 h-[210px] w-full">
+            <ReactECharts option={volumeOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+          </div>
+        </div>
+        <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <span className="eyebrow">Failed 7702 transactions / month</span>
+          <div className="mt-2 h-[210px] w-full">
+            <ReactECharts option={failOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+          </div>
+        </div>
+      </div>
+      <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <span className="eyebrow">Unique 7702 senders &amp; share of all mainnet transactions / month</span>
+        <div className="mt-2 h-[210px] w-full">
+          <ReactECharts option={sendersShareOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Eip7702Research() {
   const scatterOption = {
     backgroundColor: 'transparent',
     tooltip: chartTooltip({ trigger: 'item', formatter: (p: { value: number[] }) => `${p.value[0].toLocaleString()} bytes` }),
@@ -323,26 +350,7 @@ export function Eip7702Research() {
         {/* Adoption + fail rate */}
         <section className="mt-10">
           <Head id="adoption" eyebrow="Mainnet usage" title="November dropped 48%, share stayed at 1.36%" />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-              <span className="eyebrow">Set-code (7702) transactions / month</span>
-              <div className="mt-2 h-[210px] w-full">
-                <ReactECharts option={volumeOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
-              </div>
-            </div>
-            <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-              <span className="eyebrow">Failed 7702 transactions / month</span>
-              <div className="mt-2 h-[210px] w-full">
-                <ReactECharts option={failOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
-              </div>
-            </div>
-          </div>
-          <div className="mt-4 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-            <span className="eyebrow">Unique 7702 senders &amp; share of all mainnet transactions / month</span>
-            <div className="mt-2 h-[210px] w-full">
-              <ReactECharts option={sendersShareOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
-            </div>
-          </div>
+          <Eip7702UsageCharts />
           <p className="mt-3 text-sm text-[var(--ink-muted)]">
             Peak volume hit <strong className="text-[var(--ink)]">1.71M</strong> (Aug) and{' '}
             <strong className="text-[var(--ink)]">1.67M</strong> (Oct, 1.51% mainnet share), then cooled ~48% in Nov to{' '}

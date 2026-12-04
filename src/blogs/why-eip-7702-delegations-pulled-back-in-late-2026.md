@@ -23,6 +23,14 @@ If you only look at that drop, it looks like users walked away from 7702. Check 
 
 What changed between October and November was mostly wallet policy and custody paranoia.
 
+| Month | Type-4 txns | Unique senders | Share of mainnet |
+| --- | ---: | ---: | ---: |
+| Jul 2026 | 1,332,545 | 57,342 | 0.96% |
+| Aug 2026 | 1,706,747 | 52,199 | 1.22% |
+| Sep 2026 | 934,208 | 67,655 | 1.44% |
+| Oct 2026 | 1,670,722 | 51,253 | 1.51% |
+| Nov 2026 | 870,502 | 39,736 | 1.36% |
+
 ## What drove the November drop
 
 On October 29, 2026, attackers compromised an internal MPC signing service at Binance and drained roughly $6.3B across multiple chains. On Ethereum (Binance 14, estimated by Blockaid at ~$2.5B in the first major operation), TRM Labs traced a single transaction packing **50 consecutive-nonce EIP-7702 authorizations**. Ethereum's protocol rules worked as written; the signatures were valid. The problem was persistence: once one authorization landed on-chain, the `0xef0100` designator stayed active and kept draining incoming deposits even after withdrawals were paused.
