@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { PageHead } from '@/components/ledger/page-head';
 
 export const metadata: Metadata = {
-  title: 'EIP-7702 Explained Simply — Risks, Data & Fixes | EIPsInsight Research',
+  title: 'EIP-7702 Explained Simply: Risks, Data & Fixes | EIPsInsight Research',
   description:
     'A plain-English breakdown of every EIP-7702 concept: how delegation works, why attacks happened, what formal proofs found, and what ACDE #250 is debating next.',
 };
@@ -18,12 +18,12 @@ const CONCEPTS = [
   {
     term: 'What does 0xef0100 || address mean?',
     simple:
-      'When your authorization is processed, Ethereum writes a 23-byte pointer (0xef0100 followed by the contract address) into your account’s code slot. It stays there—even if the transaction fails—until you replace it or revoke it by delegating to 0x0.',
+      'When your authorization is processed, Ethereum writes a 23-byte pointer (0xef0100 followed by the contract address) into your account’s code slot. It stays there, even if the transaction fails, until you replace it or revoke it by delegating to 0x0.',
   },
   {
     term: 'Why did 63% of early authorizations look malicious?',
     simple:
-      'A USENIX Security ’26 study looked at 3.66M authorizations across 7 chains before July 15, 2025—right during the CrimeEnjoyor phishing wave. Attackers tricked users into signing delegations to tiny "sweeper" contracts that drain any ETH or tokens as soon as they arrive, then sometimes re-delegated to harmless contracts to hide tracks.',
+      'A USENIX Security ’26 study looked at 3.66M authorizations across 7 chains before July 15, 2025, right during the CrimeEnjoyor phishing wave. Attackers tricked users into signing delegations to tiny "sweeper" contracts that drain any ETH or tokens as soon as they arrive, then sometimes re-delegated to harmless contracts to hide tracks.',
   },
   {
     term: 'Why does our mainnet data show 97% real wallets instead?',
@@ -48,7 +48,7 @@ const CONCEPTS = [
   {
     term: 'How can a temporary [delegate, revoke] bundle silently fail?',
     simple:
-      'Authorization lists skip invalid tuples instead of reverting the transaction. If an attacker consumes nonces n and n+1 first (e.g. from earlier phished signatures), your [delegate @ n, revoke @ n+1] transaction still succeeds—while skipping the revoke and leaving the malicious delegate installed.',
+      'Authorization lists skip invalid tuples instead of reverting the transaction. If an attacker consumes nonces n and n+1 first (e.g. from earlier phished signatures), your [delegate @ n, revoke @ n+1] transaction still succeeds while skipping the revoke and leaving the malicious delegate installed.',
   },
   {
     term: 'Why do ERC-1271 and tx.origin checks break?',
@@ -78,7 +78,7 @@ export default function Eip7702DetailedPage() {
       <PageHead
         eyebrow="EIPsInsight research · Plain-English guide"
         title={<>EIP-7702, explained simply</>}
-        lead="Every concept, risk, and fix from our on-chain report and formal verification papers—explained one piece at a time without jargon."
+        lead="Every concept, risk, and fix from our on-chain report and formal verification papers, explained one piece at a time without jargon."
       />
 
       <div className="wrap py-6 sm:py-8">

@@ -1,5 +1,5 @@
 ---
-title: "Why EIP-7702 Delegations Pulled Back in Late 2026—and What ACD Is Debating Next"
+title: "Why EIP-7702 Delegations Pulled Back in Late 2026, and What ACD Is Debating Next"
 slug: "why-eip-7702-delegations-pulled-back-in-late-2026"
 date: 2026-12-04
 author: "Dhanush Naik"
@@ -7,7 +7,7 @@ category: "Research"
 tags: ["EIP-7702", "Account Abstraction", "Security", "ACDE", "Pectra", "Hegota", "Research"]
 readTime: 6
 featured: true
-excerpt: "Ethereum mainnet type-4 transactions dropped ~48% from 1.67M in October 2026 to 870.5k in November. Here is what our ClickHouse and Reth data—plus ACDE #250—reveal about why delegations cooled off without collapsing."
+excerpt: "Ethereum mainnet type-4 transactions dropped ~48% from 1.67M in October 2026 to 870.5k in November. Here is what our ClickHouse and Reth data, plus ACDE #250, reveal about why delegations cooled off without collapsing."
 summaryPoints:
   - "Type-4 transactions fell ~48% from 1.67M in Oct 2026 (1.51% of mainnet) to 870.5k in Nov 2026 (1.36% share)."
   - "The pullback followed the Oct 29 Binance 14 delegation exploit, strict wallet allowlists, and chain_id 0 blocks."
@@ -15,13 +15,13 @@ summaryPoints:
   - "At ACDE #250 (Dec 3, 2026), core devs kept SETCODEFROM (EIP-8298) in bogota-devnet-3 while debating EIP-7851 and deferring EIP-8151."
 ---
 
-# Why EIP-7702 Delegations Pulled Back in Late 2026—and What ACD Is Debating Next
+# Why EIP-7702 Delegations Pulled Back in Late 2026, and What ACD Is Debating Next
 
-After surging to **1.71 million** transactions in August 2026 and **1.67 million** in October 2026, Ethereum’s [EIP-7702](/eip/7702) set-code (`type-4`) volume dropped **~48%** in November 2026 to **870,502** transactions—with unique sending accounts falling from **51,253** in October (and a peak of **67,655** in September) to **39,736** in November.
+After surging to **1.71 million** transactions in August 2026 and **1.67 million** in October 2026, Ethereum’s [EIP-7702](/eip/7702) set-code (`type-4`) volume dropped **~48%** in November 2026 to **870,502** transactions, with unique sending accounts falling from **51,253** in October (and a peak of **67,655** in September) to **39,736** in November.
 
 At first glance, that looks like a crisis of confidence. Yet look one column deeper in our [ClickHouse mainnet dataset](/aa/eip-7702) (`12,083,230` type-4 transactions since Pectra through December 4, 2026) and our [Reth node forensics report](/research/eip-7702): **1.36% of all Ethereum mainnet transactions in November** still used EIP-7702 (up from `0.21%` at Pectra launch and `0.56%` in November 2025), and **97%** of sampled mainnet authorizations point to real smart-account contracts.
 
-So why did volume pull back so sharply right after October—and what does it mean for the next delegation-shaped designs currently moving through All Core Devs?
+So why did volume pull back so sharply right after October, and what does it mean for the next delegation-shaped designs currently moving through All Core Devs?
 
 ---
 
@@ -30,14 +30,14 @@ So why did volume pull back so sharply right after October—and what does it me
 ### 1. The October 29 Binance Breach Changed Custody Threat Models
 On October 29, 2026, attackers compromised an internal MPC signing service at Binance, stealing roughly **$6.3 billion** across multiple chains. On Ethereum (**Binance 14**, estimated by Blockaid at **~$2.5 billion** in the first major operation), TRM Labs traced a single transaction packing **50 consecutive-nonce EIP-7702 authorizations**.
 
-Ethereum’s protocol rules were not broken—the signatures were valid—but EIP-7702 amplified the blast radius. Instead of a single transfer, one applied authorization installed persistent attacker code (`0xef0100 || address`) that kept draining even *incoming* deposits after withdrawals were paused.
+Ethereum’s protocol rules were not broken (the signatures were valid), but EIP-7702 amplified the blast radius. Instead of a single transfer, one applied authorization installed persistent attacker code (`0xef0100 || address`) that kept draining even *incoming* deposits after withdrawals were paused.
 
 ### 2. Wallets Locked Down Open Delegation & Blocked `chain_id: 0`
 Across late 2025 and late 2026, major wallets and hardware signers moved away from permissive delegation UX:
 - Enforcing **audited, immutable contract allowlists** (avoiding upgradeable proxies and metamorphic targets).
 - Blocking **`chain_id: 0`** universal authorizations that replay across every chain with a matching nonce.
 - Shifting dApps onto wallet interfaces like **[ERC-5792](/erc/5792)** and **[ERC-6900](/erc/6900)** rather than raw site-initiated 7702 signing prompts.
-- Adding in-wallet opt-out and revocation controls—culminating in `ethereum.org`’s December 4, 2026 guide on checking and clearing delegations across every chain (including zero-balance networks).
+- Adding in-wallet opt-out and revocation controls, culminating in `ethereum.org`’s December 4, 2026 guide on checking and clearing delegations across every chain (including zero-balance networks).
 
 ### 3. Academic & Formal Verification Scrutiny Exposed Subtle Edges
 Empirical and formal research made the hidden risks explicit:
@@ -62,6 +62,6 @@ Even as EIP-7702 settles into stricter wallet guardrails, All Core Devs is alrea
 
 ## Bottom Line
 
-EIP-7702 did not fail—**unrestricted, blind-signed delegation failed**. November’s ~48% volume pullback reflects wallets closing `chain_id: 0` replay, restricting delegates to audited immutable contracts, and reacting to the October 29 Binance exploit. Meanwhile, real smart-account usage remains durable at **1.36% of all Ethereum mainnet transactions**, and the lessons from 7702 are actively shaping how core devs evaluate `SETCODEFROM`, `EIP-7851`, and `EIP-8151` for Hegota.
+EIP-7702 did not fail; **unrestricted, blind-signed delegation failed**. November’s ~48% volume pullback reflects wallets closing `chain_id: 0` replay, restricting delegates to audited immutable contracts, and reacting to the October 29 Binance exploit. Meanwhile, real smart-account usage remains durable at **1.36% of all Ethereum mainnet transactions**, and the lessons from 7702 are actively shaping how core devs evaluate `SETCODEFROM`, `EIP-7851`, and `EIP-8151` for Hegota.
 
 Explore the full dataset and Tamarin proof breakdown on our **[EIP-7702 Research Page](/research/eip-7702)** and **[live AA Dashboard](/aa/eip-7702)**.

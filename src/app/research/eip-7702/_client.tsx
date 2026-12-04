@@ -257,7 +257,7 @@ export function Eip7702Research() {
             {
               n: '01 · What broke',
               title: 'Unrestricted signing',
-              body: 'One phished or compromised signature installs persistent code (0xef0100)—driving the 2025 CrimeEnjoyor wave (>63%) and the Oct 2026 Binance 14 drain.',
+              body: 'One phished or compromised signature installs persistent code (0xef0100), driving the 2025 CrimeEnjoyor wave (>63%) and the Oct 2026 Binance 14 drain.',
             },
             {
               n: '02 · What the chain shows',
@@ -331,7 +331,7 @@ export function Eip7702Research() {
           <p className="mt-3 max-w-[50rem] text-sm leading-relaxed text-[var(--ink-muted)]">
             Both are true, and the difference explains the whole story. Huang et al. (USENIX Security &apos;26) studied{' '}
             <strong className="text-[var(--ink)]">3,664,166</strong> authorizations across seven chains before 15 July
-            2025—during the CrimeEnjoyor peak—finding <strong className="text-[var(--ink)]">924</strong> malicious
+            2025 (during the CrimeEnjoyor peak), finding <strong className="text-[var(--ink)]">924</strong> malicious
             contracts and <strong className="text-[var(--ink)]">$2.36M</strong> in confirmed losses ($10.14M exposed),
             with attackers often re-delegating to harmless code afterward so only full history reveals the attack.
             Measure Ethereum mainnet today by volume after wallet allowlists and <span className="mono">chain_id 0</span>{' '}
@@ -366,7 +366,7 @@ export function Eip7702Research() {
             Peak volume hit <strong className="text-[var(--ink)]">1.71M</strong> (Aug) and{' '}
             <strong className="text-[var(--ink)]">1.67M</strong> (Oct, 1.51% mainnet share), then cooled ~48% in Nov to{' '}
             <strong className="text-[var(--ink)]">870.5k</strong> (39.7k senders, 1.36% share) after the Binance breach
-            and wallet lock-downs—still well above early 2026, with failures at 2–5%.
+            and wallet lock-downs, yet it remains well above early 2026, with failures at 2–5%.
           </p>
         </section>
 
@@ -397,7 +397,7 @@ export function Eip7702Research() {
           </div>
           <p className="mt-3 text-sm text-[var(--ink-muted)]">
             Each dot is a top delegate. A minimal sweeper is tens of bytes (&lt;120 B; red zone shaded to 1.2 KB for
-            axis visibility). None land there—every top delegate is a 0.77 to 24.5 KB wallet contract, MetaMask&apos;s
+            axis visibility). None land there: every top delegate is a 0.77 to 24.5 KB wallet contract, MetaMask&apos;s
             included. Same shape back in June 2025.
           </p>
         </section>
@@ -454,7 +454,7 @@ export function Eip7702Research() {
 
         {/* Formal Verification & Protocol Mitigations */}
         <section className="mt-10">
-          <Head id="proofs" eyebrow="Machine-checked security (DelegProof & specs)" title="What actually breaks—and what fixes it" />
+          <Head id="proofs" eyebrow="Machine-checked security (DelegProof & specs)" title="What actually breaks, and what fixes it" />
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
               <div className="mb-3 flex items-center gap-2">
@@ -473,7 +473,7 @@ export function Eip7702Research() {
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Silent bundle &amp; revoke races:</strong>{' '}
-                  Permissive authorization lists skip invalid tuples without reverting—an attacker consuming nonces{' '}
+                  Permissive authorization lists skip invalid tuples without reverting. An attacker consuming nonces{' '}
                   <span className="mono">n</span>, <span className="mono">n+1</span> makes a{' '}
                   <span className="mono">[delegate, revoke]</span> bundle silently no-op.
                 </li>
