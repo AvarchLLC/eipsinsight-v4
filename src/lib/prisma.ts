@@ -25,5 +25,10 @@ function createPrisma() {
 
 const cached = globalForPrisma.prisma;
 export const prisma =
-  cached && "featuredEntry" in cached ? cached : createPrisma();
+  cached &&
+  "featuredEntry" in cached &&
+  "newsletterSubscriber" in cached &&
+  "newsletterCampaign" in cached
+    ? cached
+    : createPrisma();
 globalForPrisma.prisma = prisma;

@@ -275,10 +275,7 @@ export default function AdminNewsletterPage() {
       />
 
       <div className="wrap py-6 sm:py-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/admin" className="btn inline-flex items-center gap-1.5 text-xs">
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Admin
-          </Link>
+        <div className="mb-6 flex flex-wrap items-center justify-end gap-3">
           <button
             type="button"
             onClick={loadAll}
