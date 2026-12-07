@@ -25,11 +25,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { callSeriesShort } from "@/data/call-series";
+import { PageHead } from "@/components/ledger/page-head";
 
 type WeeklyData = Awaited<ReturnType<typeof client.dashboard.getWeeklyRecap>>;
 
-const labelClass = "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground";
-const inputClass = "w-full rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-foreground focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all outline-none";
+const labelClass = "mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-faint)]";
+const inputClass = "w-full rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none";
 
 function extractTldrSummary(tldr: unknown): string {
   if (!tldr) return '';
@@ -374,45 +375,36 @@ export default function WeeklyRecapPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      
-      {/* ── Subheader ── */}
-      <section className="border-b border-border bg-card/60">
-        <div className="page-shell py-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs uppercase tracking-wide text-primary">
-                <Shield className="h-3.5 w-3.5" />
-                Admin Console
-              </div>
-              <h1 className="dec-title persona-title mt-3 text-balance text-3xl font-semibold tracking-tight leading-[1.1] sm:text-4xl">
-                Weekly Recap Generator
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Evaluate standards, ACD calls, and devnets, then compile and copy the recap markdown.
-              </p>
-            </div>
-            
-            <div className="flex items-center gap-3 self-start sm:self-auto">
-              <Link href="/admin">
-                <Button variant="outline" className="border-border hover:bg-muted">
-                  <ChevronLeft className="mr-1.5 h-4 w-4" /> Back to Dashboard
-                </Button>
-              </Link>
-              <Button onClick={handleCopyMarkdown} className="bg-primary hover:bg-primary/95 text-black font-semibold shadow-md">
-                <Copy className="mr-1.5 h-4 w-4" /> Copy Recap Markdown
-              </Button>
-            </div>
-          </div>
+    <div className="pb-16">
+      <PageHead
+        eyebrow="Admin · Recap"
+        title="Weekly Recap Generator"
+        lead="Evaluate standards, ACD calls, and devnets, then compile and copy the recap markdown."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={loadData}
+            className="btn inline-flex items-center gap-1.5 text-xs"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh Database Signals
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            className="btn-primary inline-flex items-center gap-1.5 text-xs"
+          >
+            <Copy className="h-3.5 w-3.5" /> Copy Recap Markdown
+          </button>
         </div>
-      </section>
+      </PageHead>
 
       {/* ── Main Content ── */}
-      <div className="page-shell py-10">
-        <div className="max-w-4xl mx-auto space-y-8">
+      <div className="wrap py-6 sm:py-8">
+        <div className="mx-auto max-w-4xl space-y-6">
           
           {/* Metadata */}
-          <div className="rounded-xl border border-border bg-card/40 p-6">
+          <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>Recap Date</label>
@@ -424,17 +416,21 @@ export default function WeeklyRecapPage() {
                 />
               </div>
               <div className="flex items-end">
-                <Button onClick={loadData} variant="outline" className="w-full border-border hover:bg-muted">
-                  <RefreshCw className="mr-2 h-4 w-4" /> Refresh Database Signals
-                </Button>
+                <button
+                  type="button"
+                  onClick={loadData}
+                  className="btn inline-flex h-9 w-full items-center justify-center gap-1.5 text-xs"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Refresh Database Signals
+                </button>
               </div>
             </div>
           </div>
 
           {/* 3.1 Standards in Motion */}
-          <div className="rounded-xl border border-border bg-card/40 p-6 space-y-6">
-            <h2 className="text-lg font-bold text-foreground flex items-center gap-2 border-b border-border pb-3">
-              <Flame className="h-5 w-5 text-orange-500" /> 3.1 Standards in Motion
+          <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5 space-y-6">
+            <h2 className="t-h3 flex items-center gap-2 border-b border-[var(--border)] pb-3">
+              <Flame className="h-4 w-4 text-[var(--brand-strong)]" /> 3.1 Standards in Motion
             </h2>
             
             {/* New proposals */}
@@ -487,7 +483,7 @@ export default function WeeklyRecapPage() {
                         </button>
                         <div className="text-sm flex-1 flex items-center justify-between">
                           <div>
-                            <span className="font-semibold text-foreground">EIP-{sc.number}</span> transitioned from <Badge variant="outline" className="bg-background">{sc.from}</Badge> ➔ <Badge className="bg-primary/25 text-primary">{sc.to}</Badge> ({sc.title})
+                            <span className="font-semibold text-[var(--ink)]">EIP-{sc.number}</span> transitioned from <span className="l-badge" data-token="draft">{sc.from}</span> ➔ <span className="l-badge" data-token="final">{sc.to}</span> ({sc.title})
                             <span className="text-xs text-muted-foreground ml-2">({formatDate(sc.changedAt)})</span>
                           </div>
                           <a href={getProposalLink(sc)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline font-semibold">[Check]</a>
@@ -530,7 +526,7 @@ export default function WeeklyRecapPage() {
           </div>
 
           {/* 3.2 Governance & Upgrade Watch */}
-          <div className="rounded-xl border border-border bg-card/40 p-6 space-y-6">
+          <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5 space-y-6">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2 border-b border-border pb-3">
               <Layers className="h-5 w-5 text-indigo-500" /> 3.2 Governance & Upgrade Watch
             </h2>
@@ -610,7 +606,7 @@ export default function WeeklyRecapPage() {
           </div>
 
           {/* 3.3 Featured Proposal */}
-          <div className="rounded-xl border border-border bg-card/40 p-6 space-y-6">
+          <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5 space-y-6">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2 border-b border-border pb-3">
               <BookOpen className="h-5 w-5 text-emerald-500" /> 3.3 Featured Proposal
             </h2>
@@ -647,7 +643,7 @@ export default function WeeklyRecapPage() {
           </div>
 
           {/* 3.4 Contributor Corner & 3.5 Watch Next Week */}
-          <div className="rounded-xl border border-border bg-card/40 p-6 space-y-6">
+          <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5 space-y-6">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2 border-b border-border pb-3">
               <Calendar className="h-5 w-5 text-yellow-500" /> 3.4 Contributor Corner & 3.5 What to Watch
             </h2>
@@ -726,7 +722,7 @@ export default function WeeklyRecapPage() {
           </div>
 
           {/* Optional Rotating Sections */}
-          <div className="rounded-xl border border-border bg-card/40 p-6 space-y-6">
+          <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5 space-y-6">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2 border-b border-border pb-3">
               <FileText className="h-5 w-5 text-sky-500" /> 4. Optional Rotating Sections
             </h2>
@@ -763,9 +759,13 @@ export default function WeeklyRecapPage() {
           {/* Action Row */}
           <div className="flex items-center justify-between border-t border-border pt-6">
             <p className="text-xs text-muted-foreground">Select and input items, then click compile to copy.</p>
-            <Button onClick={handleCopyMarkdown} className="bg-primary hover:bg-primary/95 text-black font-semibold px-6 shadow-md">
-              <Copy className="mr-1.5 h-4 w-4" /> Copy Recap Markdown
-            </Button>
+            <button
+              type="button"
+              onClick={handleCopyMarkdown}
+              className="btn-primary inline-flex items-center gap-1.5 text-xs"
+            >
+              <Copy className="h-3.5 w-3.5" /> Copy Recap Markdown
+            </button>
           </div>
 
         </div>

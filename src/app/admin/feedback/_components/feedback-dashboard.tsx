@@ -1,18 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Download, Loader2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { client } from "@/lib/orpc";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { PageHead } from "@/components/ledger/page-head";
 import {
   Table,
   TableBody,
@@ -49,16 +41,16 @@ const SEVERITY_WEIGHT: Record<string, number> = {
 
 const STATUS_OPTIONS: FeedbackStatus[] = ["new", "in-review", "resolved"];
 
-function statusBadgeVariant(status: string): "default" | "secondary" | "outline" {
-  if (status === "resolved") return "secondary";
-  if (status === "in-review") return "outline";
-  return "default";
+function statusToken(status: string): "final" | "review" | "draft" {
+  if (status === "resolved") return "final";
+  if (status === "in-review") return "review";
+  return "draft";
 }
 
-function severityBadgeVariant(severity: string): "default" | "secondary" | "destructive" {
-  if (severity === "high") return "destructive";
-  if (severity === "medium") return "secondary";
-  return "default";
+function severityToken(severity: string): "withdrawn" | "review" | "draft" {
+  if (severity === "high") return "withdrawn";
+  if (severity === "medium") return "review";
+  return "draft";
 }
 
 export function FeedbackDashboard() {
@@ -176,34 +168,44 @@ export function FeedbackDashboard() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8">
-      <Card>
-        <CardHeader className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <CardTitle>Feedback Dashboard</CardTitle>
-            <CardDescription>
-              Review, update, delete, and export user feedback.
-            </CardDescription>
-          </div>
-          <Button type="button" variant="outline" onClick={exportCsv}>
-            <Download className="mr-2 h-4 w-4" />
+    <div className="pb-16">
+      <PageHead
+        eyebrow="Admin · Feedback"
+        title="Feedback Dashboard"
+        lead="Review, triage, delete, and export user feedback submissions."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={exportCsv} className="btn inline-flex items-center gap-1.5 text-xs">
+            <Download className="h-3.5 w-3.5" />
             Export CSV
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          </button>
+          <button
+            type="button"
+            onClick={fetchFeedback}
+            disabled={loading}
+            className="btn inline-flex items-center gap-1.5 text-xs disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
+      </PageHead>
+
+      <div className="wrap py-6 sm:py-8">
+        <div className="rounded-md border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex flex-col gap-3 border-b border-[var(--border)] px-5 py-4 md:flex-row md:items-center">
             <input
               value={pagePathFilter}
               onChange={(event) => setPagePathFilter(event.target.value)}
-              placeholder="Filter by page path"
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              placeholder="Filter by page path..."
+              className="h-9 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none md:w-64"
             />
             <select
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value as FeedbackStatus | "all")
               }
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-9 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
             >
               <option value="all">All statuses</option>
               {STATUS_OPTIONS.map((status) => (
@@ -212,25 +214,20 @@ export function FeedbackDashboard() {
                 </option>
               ))}
             </select>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={fetchFeedback}
-              disabled={loading}
-            >
-              Refresh
-            </Button>
+            <span className="font-mono text-[11px] text-[var(--ink-faint)] md:ml-auto">
+              {sortedItems.length} item{sortedItems.length === 1 ? "" : "s"}
+            </span>
           </div>
 
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Page Path</TableHead>
-                <TableHead>Feedback</TableHead>
-                <TableHead>
+              <TableRow className="border-b border-[var(--border)] bg-[var(--surface-2)]">
+                <TableHead className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">Page Path</TableHead>
+                <TableHead className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">Feedback</TableHead>
+                <TableHead className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1"
+                    className="inline-flex items-center gap-1 cursor-pointer"
                     onClick={() => setSort("category")}
                   >
                     Category
@@ -242,10 +239,10 @@ export function FeedbackDashboard() {
                       ))}
                   </button>
                 </TableHead>
-                <TableHead>
+                <TableHead className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1"
+                    className="inline-flex items-center gap-1 cursor-pointer"
                     onClick={() => setSort("severity")}
                   >
                     Severity
@@ -257,13 +254,13 @@ export function FeedbackDashboard() {
                       ))}
                   </button>
                 </TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Author</TableHead>
-                <TableHead>GitHub Name</TableHead>
-                <TableHead>
+                <TableHead className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">Status</TableHead>
+                <TableHead className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">Author</TableHead>
+                <TableHead className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">GitHub</TableHead>
+                <TableHead className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1"
+                    className="inline-flex items-center gap-1 cursor-pointer"
                     onClick={() => setSort("created_at")}
                   >
                     Created At
@@ -275,52 +272,52 @@ export function FeedbackDashboard() {
                       ))}
                   </button>
                 </TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-right font-mono text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-10">
-                    <div className="inline-flex items-center gap-2 text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                  <TableCell colSpan={9} className="py-10 text-center">
+                    <div className="inline-flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+                      <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-strong)]" />
                       Loading feedback...
                     </div>
                   </TableCell>
                 </TableRow>
               ) : sortedItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
+                  <TableCell colSpan={9} className="py-10 text-center text-xs text-[var(--ink-muted)]">
                     No feedback found.
                   </TableCell>
                 </TableRow>
               ) : (
                 sortedItems.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="max-w-52 truncate">{item.page_path}</TableCell>
+                  <TableRow key={item.id} className="border-b border-[var(--border)] hover:bg-[var(--surface-2)]">
+                    <TableCell className="max-w-52 truncate font-mono text-xs text-[var(--ink)]">{item.page_path}</TableCell>
                     <TableCell className="max-w-96">
-                      <p className="line-clamp-3 whitespace-pre-wrap wrap-break-word text-sm">
+                      <p className="line-clamp-3 whitespace-pre-wrap wrap-break-word text-xs text-[var(--ink)]">
                         {item.content}
                       </p>
                     </TableCell>
-                    <TableCell>{item.category}</TableCell>
+                    <TableCell className="text-xs text-[var(--ink-muted)]">{item.category}</TableCell>
                     <TableCell>
-                      <Badge variant={severityBadgeVariant(item.severity)}>
+                      <span className="l-badge" data-token={severityToken(item.severity)}>
                         {item.severity}
-                      </Badge>
+                      </span>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <Badge variant={statusBadgeVariant(item.status)}>
+                        <span className="l-badge" data-token={statusToken(item.status)}>
                           {item.status}
-                        </Badge>
+                        </span>
                         <select
                           value={item.status}
                           onChange={(event) =>
                             handleUpdateStatus(item.id, event.target.value as FeedbackStatus)
                           }
                           disabled={updatingId === item.id}
-                          className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                          className="h-7 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                         >
                           {STATUS_OPTIONS.map((status) => (
                             <option key={status} value={status}>
@@ -330,48 +327,48 @@ export function FeedbackDashboard() {
                         </select>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-xs text-[var(--ink-muted)]">
                       {item.is_anonymous ? "Anonymous" : item.user_name || "Anonymous"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-xs">
                       {item.github_name ? (
                         <a
                           href={`https://github.com/${item.github_name}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-cyan-600 hover:underline dark:text-cyan-400"
+                          className="font-mono text-[var(--brand-strong)] hover:underline"
                         >
                           {item.github_name}
                         </a>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-[var(--ink-faint)]">-</span>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="font-mono text-[11px] text-[var(--ink-faint)]">
                       {new Date(item.created_at).toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="sm"
                         onClick={() => handleDelete(item.id)}
                         disabled={deletingId === item.id}
+                        className="btn inline-flex h-8 w-8 items-center justify-center p-0 text-[#b91c1c] hover:border-[#b91c1c] disabled:opacity-50"
+                        title="Delete feedback"
                       >
                         {deletingId === item.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         )}
-                      </Button>
+                      </button>
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
-    </main>
+        </div>
+      </div>
+    </div>
   );
 }

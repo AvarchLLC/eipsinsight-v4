@@ -216,6 +216,57 @@ export const newsletterProcedures = {
       });
     }),
 
+  /** Admin: list signed-in users with OAuth providers, last session, and newsletter status. */
+  listSignedInUsers: os
+    .$context<Ctx>()
+    .handler(async ({ context }) => {
+      await requireEditor(context);
+      const [users, subscribers] = await Promise.all([
+        prisma.user.findMany({
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+            role: true,
+            membershipTier: true,
+            emailVerified: true,
+            createdAt: true,
+            accounts: {
+              select: { providerId: true },
+            },
+            sessions: {
+              orderBy: { createdAt: 'desc' },
+              take: 1,
+              select: { createdAt: true },
+            },
+          },
+        }),
+        prisma.newsletterSubscriber.findMany({
+          select: { email: true, status: true },
+        }),
+      ]);
+
+      const subByEmail = new Map(
+        subscribers.map((s) => [s.email.trim().toLowerCase(), s.status])
+      );
+
+      return users.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        image: u.image,
+        role: u.role,
+        membershipTier: u.membershipTier,
+        emailVerified: u.emailVerified,
+        createdAt: u.createdAt,
+        providers: Array.from(new Set(u.accounts.map((a) => a.providerId))),
+        lastSignInAt: u.sessions[0]?.createdAt ?? null,
+        newsletterStatus: subByEmail.get(u.email.trim().toLowerCase()) ?? 'none',
+      }));
+    }),
+
   /** Admin: manually add a subscriber. */
   addSubscriber: os
     .$context<Ctx>()

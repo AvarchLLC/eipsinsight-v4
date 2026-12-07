@@ -56,6 +56,12 @@ const ADMIN_NAV: NavItem[] = [
     match: (p) => p.startsWith("/admin/newsletter"),
   },
   {
+    label: "Users",
+    href: "/admin/users",
+    icon: Users,
+    match: (p) => p.startsWith("/admin/users"),
+  },
+  {
     label: "Featured",
     href: "/admin/featured",
     icon: Star,

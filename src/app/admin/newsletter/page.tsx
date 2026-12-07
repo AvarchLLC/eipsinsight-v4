@@ -290,19 +290,29 @@ export default function AdminNewsletterPage() {
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
             { k: stats?.activeSubscribers ?? 0, label: 'Active subscribers', sub: 'opted in via /newsletter' },
-            { k: stats?.signedInUsers ?? 0, label: 'Signed-in users', sub: 'registered accounts' },
+            { k: stats?.signedInUsers ?? 0, label: 'Signed-in users', sub: 'view dashboard ->', href: '/admin/users' },
             { k: stats?.allUniqueCount ?? 0, label: 'Everyone (deduped)', sub: 'excluding unsubscribed' },
             { k: stats?.unsubscribedCount ?? 0, label: 'Unsubscribed', sub: 'honored across all sends' },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4"
-            >
-              <div className="font-mono text-2xl font-bold text-[var(--ink)]">{item.k}</div>
-              <div className="mt-0.5 text-sm font-semibold text-[var(--ink)]">{item.label}</div>
-              <div className="mt-0.5 text-xs text-[var(--ink-muted)]">{item.sub}</div>
-            </div>
-          ))}
+          ].map((item) => {
+            const card = (
+              <div
+                className={`rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4 ${
+                  item.href ? 'transition-colors hover:border-[var(--ink)]' : ''
+                }`}
+              >
+                <div className="font-mono text-2xl font-bold text-[var(--ink)]">{item.k}</div>
+                <div className="mt-0.5 text-sm font-semibold text-[var(--ink)]">{item.label}</div>
+                <div className="mt-0.5 text-xs text-[var(--ink-muted)]">{item.sub}</div>
+              </div>
+            );
+            return item.href ? (
+              <Link key={item.label} href={item.href}>
+                {card}
+              </Link>
+            ) : (
+              <div key={item.label}>{card}</div>
+            );
+          })}
         </section>
 
         {/* Tabs */}
