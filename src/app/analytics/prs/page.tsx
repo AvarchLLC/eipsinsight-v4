@@ -323,7 +323,7 @@ function CSVIconBtn({
 export default function PRsAnalyticsPage() {
   const searchParams = useSearchParams();
   const highlightedPr = Number(searchParams.get("pr") ?? NaN);
-  const { timeRange, setTimeRange, customFromMonth, customToMonth, setCustomFromMonth, setCustomToMonth } = useAnalytics();
+  const { timeRange, setTimeRange, customFromMonth, customToMonth, customFromDate, customToDate, setCustomFromMonth, setCustomToMonth } = useAnalytics();
   const pathname = usePathname();
   // In the Office Hours embedded tab the page owns a single filter bar
   // (time frame + repos); standalone /analytics/prs keeps the time frame in the header.
@@ -459,6 +459,7 @@ export default function PRsAnalyticsPage() {
   const primaryRepoParam = selectedRepos.size === 1 ? [...selectedRepos][0] : undefined;
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       setLoading(true);
       setError(null);
@@ -512,6 +513,7 @@ export default function PRsAnalyticsPage() {
         const coreMonthly = cores.length === 1 ? cores[0].monthly
           : sumByKey(cores.map((c) => c.monthly), (r) => r.month, ["created", "merged", "closed", "openAtMonthEnd"]).sort((a, b) => a.month.localeCompare(b.month));
 
+        if (cancelled) return;
         setOpenSummary(coreOpen);
         setHeroMonth(coreHero);
         setMonthlySeries(coreMonthly);
@@ -550,6 +552,7 @@ export default function PRsAnalyticsPage() {
         };
 
         const bundles = await Promise.all(repos.map((rp, i) => fetchHeavy(rp, cores[i].monthly, cores[i].openState, cores[i].hero)));
+        if (cancelled) return;
         const b = mergePrBundles(bundles);
 
         setGovernanceStates(b.govStates);
@@ -568,18 +571,24 @@ export default function PRsAnalyticsPage() {
         setOpenIssues(b.issueExport);
         setDataUpdatedAt(new Date());
       } catch (err) {
+        if (cancelled) return;
         console.error("Failed to fetch PR analytics:", err);
         setError("Failed to load PR analytics. Please try again.");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchData();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeRange, reposKey, selectedMonth, customFromMonth, customToMonth]);
+  }, [timeRange, reposKey, selectedMonth, customFromMonth, customToMonth, customFromDate, customToDate]);
 
   useEffect(() => {
-    if (!selectedMonth && monthlySeries.length > 0) {
+    if (monthlySeries.length === 0) return;
+    const monthsInRange = new Set(monthlySeries.map((m) => m.month));
+    if (!selectedMonth || !monthsInRange.has(selectedMonth)) {
       setSelectedMonth(monthlySeries[monthlySeries.length - 1].month);
     }
   }, [monthlySeries, selectedMonth]);
