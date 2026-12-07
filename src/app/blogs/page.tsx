@@ -5,8 +5,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { cloudinaryLoader } from "@/lib/cloudinary-loader";
-import { ArrowRight, ArrowUpRight, Clock, FileText, Loader2, Plus, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock, FileText, Linkedin, Loader2, Mail, Plus, Search } from "lucide-react";
 import { client } from "@/lib/orpc";
+import { LINKEDIN_NEWSLETTER_URL } from "@/lib/featured";
 import { cn } from "@/lib/utils";
 import { PageHead } from "@/components/ledger/page-head";
 import { SectionHead } from "@/components/ledger/section-head";
@@ -242,6 +243,19 @@ function BlogsContent() {
         <Link href="/insights" className="mono text-xs text-[var(--brand-strong)] hover:underline">
           Monthly Insights →
         </Link>
+        <span className="text-[var(--border-strong)]">·</span>
+        <Link href="/newsletter" className="inline-flex items-center gap-1 mono text-xs text-[var(--ink)] hover:text-[var(--brand-strong)] hover:underline">
+          <Mail className="h-3 w-3" /> Subscribe
+        </Link>
+        <span className="text-[var(--border-strong)]">·</span>
+        <a
+          href={LINKEDIN_NEWSLETTER_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 mono text-xs text-[var(--ink)] hover:text-[var(--brand-strong)] hover:underline"
+        >
+          <Linkedin className="h-3 w-3 text-[#0A66C2]" /> Subscribe on LinkedIn
+        </a>
         {isAdmin && (
           <>
             <span className="text-[var(--border-strong)]">·</span>

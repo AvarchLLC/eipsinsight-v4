@@ -6,6 +6,7 @@ import { FileText, Loader2, Pencil, Plus, Sparkles, Star, Trash2, X } from 'luci
 import { toast } from 'sonner';
 import { client } from '@/lib/orpc';
 import { STAKEHOLDER_GROUPS } from '@/lib/stakeholders';
+import { PageHead } from '@/components/ledger/page-head';
 
 const STAKEHOLDERS = STAKEHOLDER_GROUPS;
 
@@ -201,9 +202,9 @@ export default function AdminCurationsPage() {
 
   if (forbidden) {
     return (
-      <div className="page-shell py-16 text-center">
-        <h1 className="text-xl font-semibold text-foreground">Admin access required</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <div className="wrap py-16 text-center">
+        <h1 className="t-h2">Admin access required</h1>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           You need an admin account to manage EIP curations.
         </p>
       </div>
@@ -211,149 +212,140 @@ export default function AdminCurationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <section className="border-b border-border bg-card/60">
-        <div className="page-shell py-8">
-          <Link
-            href="/admin"
-            className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
-          >
-            ← Admin console
-          </Link>
-          <h1 className="dec-title persona-title mt-2 text-balance text-3xl font-semibold tracking-tight leading-[1.1] sm:text-4xl">
-            EIP Curations
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-            Plain-language summaries, benefits, and tradeoffs shown on the /upgrade pages.
-            Seeded from public curation datasets; rows edited here are never overwritten
-            by re-imports.
-          </p>
-        </div>
-      </section>
+    <div className="pb-16">
+      <PageHead
+        eyebrow="Admin · Curations"
+        title="EIP Curations"
+        lead="Plain-language summaries, benefits, and tradeoffs shown on the /upgrade pages. Seeded from public curation datasets; rows edited here are never overwritten by re-imports."
+      />
 
-      <div className="page-shell space-y-6 py-10">
+      <div className="wrap space-y-6 py-6 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by EIP number, title, or upgrade slug…"
-            className="h-9 w-full max-w-sm rounded-md border border-border bg-muted/60 px-3 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+            placeholder="Search by EIP number, title, or upgrade slug..."
+            className="h-9 w-full max-w-sm rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none"
           />
           <button
+            type="button"
             onClick={() => {
               setEditor(EMPTY_EDITOR);
               setIsNew(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
+            className="btn-primary inline-flex items-center gap-1.5 text-xs"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             New curation
           </button>
         </div>
 
         {editor && (
-          <div className="rounded-xl border border-primary/30 bg-card/60 p-4 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="rounded-md border border-[var(--border-strong)] bg-[var(--surface)] p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+              <h2 className="eyebrow text-[var(--ink)]">
                 {isNew ? 'New curation' : `Editing EIP-${editor.eip_number}`}
               </h2>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={generateWithAi}
                   disabled={generating}
                   title="Draft summary, benefits, tradeoffs & stakeholder impacts from the EIP spec"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15 disabled:opacity-50"
+                  className="btn inline-flex items-center gap-1.5 text-xs disabled:opacity-50"
                 >
-                  {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                  {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-[var(--brand-strong)]" />}
                   Generate with AI
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setEditor(null);
                     setIsNew(false);
                   }}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="btn inline-flex h-8 w-8 items-center justify-center p-0"
+                  aria-label="Close editor"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)]">
                 EIP number
                 <input
                   value={editor.eip_number}
                   disabled={!isNew}
                   onChange={(event) => setEditor({ ...editor, eip_number: event.target.value })}
                   placeholder="7594"
-                  className="h-9 rounded-md border border-border bg-muted/60 px-3 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 disabled:opacity-60"
+                  className="h-9 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none disabled:opacity-60"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)]">
                 Layman title (optional)
                 <input
                   value={editor.layman_title}
                   onChange={(event) => setEditor({ ...editor, layman_title: event.target.value })}
                   placeholder="Short human-friendly title"
-                  className="h-9 rounded-md border border-border bg-muted/60 px-3 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                  className="h-9 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground sm:col-span-2">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)] sm:col-span-2">
                 Layman summary
                 <textarea
                   value={editor.layman_summary}
                   onChange={(event) => setEditor({ ...editor, layman_summary: event.target.value })}
                   rows={3}
                   placeholder="What this EIP does, in plain language."
-                  className="rounded-md border border-border bg-muted/60 px-3 py-2 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)]">
                 Benefits (one per line)
                 <textarea
                   value={editor.benefits}
                   onChange={(event) => setEditor({ ...editor, benefits: event.target.value })}
                   rows={4}
-                  className="rounded-md border border-border bg-muted/60 px-3 py-2 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)]">
                 Trade-offs (one per line)
                 <textarea
                   value={editor.tradeoffs}
                   onChange={(event) => setEditor({ ...editor, tradeoffs: event.target.value })}
                   rows={4}
-                  className="rounded-md border border-border bg-muted/60 px-3 py-2 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)]">
                 Headliner of (upgrade slug, optional)
                 <input
                   value={editor.headliner_of}
                   onChange={(event) => setEditor({ ...editor, headliner_of: event.target.value })}
                   placeholder="glamsterdam"
-                  className="h-9 rounded-md border border-border bg-muted/60 px-3 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                  className="h-9 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)]">
                 Headliner note (optional)
                 <input
                   value={editor.headliner_note}
                   onChange={(event) => setEditor({ ...editor, headliner_note: event.target.value })}
                   placeholder="Why this is the headliner"
-                  className="h-9 rounded-md border border-border bg-muted/60 px-3 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                  className="h-9 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)]">
                 Layer
                 <select
                   value={editor.layer}
                   onChange={(event) =>
                     setEditor({ ...editor, layer: event.target.value as EditorState['layer'] })
                   }
-                  className="h-9 rounded-md border border-border bg-muted/60 px-3 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                  className="h-9 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                 >
-                  <option value="">— unset —</option>
+                  <option value="">Unset</option>
                   <option value="EL">Execution Layer (EL)</option>
                   <option value="CL">Consensus Layer (CL)</option>
                 </select>
@@ -361,11 +353,9 @@ export default function AdminCurationsPage() {
             </div>
 
             {/* Stakeholder impacts */}
-            <div className="mt-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Stakeholder impacts
-              </h3>
-              <p className="mt-0.5 text-xs text-muted-foreground/70">
+            <div className="mt-5 border-t border-[var(--border)] pt-4">
+              <h3 className="eyebrow text-[var(--ink)]">Stakeholder impacts</h3>
+              <p className="mt-1 text-xs text-[var(--ink-muted)]">
                 Who this EIP affects and how. Shown on the upgrade&apos;s Stakeholders tab. Leave a
                 group blank to omit it.
               </p>
@@ -373,7 +363,7 @@ export default function AdminCurationsPage() {
                 {STAKEHOLDERS.map((stakeholder) => (
                   <label
                     key={stakeholder.key}
-                    className="flex flex-col gap-1 text-xs font-medium text-muted-foreground"
+                    className="flex flex-col gap-1 text-xs font-medium text-[var(--ink-muted)]"
                   >
                     {stakeholder.label}
                     <textarea
@@ -388,28 +378,30 @@ export default function AdminCurationsPage() {
                         })
                       }
                       rows={2}
-                      placeholder={`How ${stakeholder.label.toLowerCase()} are affected…`}
-                      className="rounded-md border border-border bg-muted/60 px-3 py-2 text-sm text-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                      placeholder={`How ${stakeholder.label.toLowerCase()} are affected...`}
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
                     />
                   </label>
                 ))}
               </div>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex justify-end gap-2 border-t border-[var(--border)] pt-4">
               <button
+                type="button"
                 onClick={() => {
                   setEditor(null);
                   setIsNew(false);
                 }}
-                className="rounded-md border border-border bg-muted/60 px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="btn text-xs"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={save}
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15 disabled:opacity-50"
+                className="btn-primary inline-flex items-center gap-1.5 text-xs disabled:opacity-50"
               >
                 {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Save
@@ -418,16 +410,16 @@ export default function AdminCurationsPage() {
           </div>
         )}
 
-        <div className="overflow-hidden rounded-xl border border-border bg-card/60 backdrop-blur-sm">
+        <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
           {loading ? (
             <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              <Loader2 className="h-6 w-6 animate-spin text-[var(--brand-strong)]" />
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border/70 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-[var(--border)] bg-[var(--surface-2)] text-left font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-faint)]">
                     <th className="px-4 py-3">EIP</th>
                     <th className="px-4 py-3">Summary</th>
                     <th className="hidden px-4 py-3 md:table-cell">Headliner</th>
@@ -435,55 +427,57 @@ export default function AdminCurationsPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-[var(--border)]">
                   {filtered.map((curation) => (
                     <tr
                       key={curation.eip_number}
-                      className="border-b border-border/60 last:border-0 hover:bg-muted/40"
+                      className="transition-colors hover:bg-[var(--surface-2)]"
                     >
-                      <td className="px-4 py-3 font-mono font-medium text-primary">
+                      <td className="px-4 py-3 font-mono text-xs font-semibold text-[var(--brand-strong)]">
                         <Link href={`/eip/${curation.eip_number}`} className="hover:underline">
                           EIP-{curation.eip_number}
                         </Link>
                       </td>
-                      <td className="max-w-md px-4 py-3 text-muted-foreground">
+                      <td className="max-w-md px-4 py-3 text-xs text-[var(--ink-muted)]">
                         <span className="line-clamp-2">
                           {curation.layman_summary || curation.layman_title || (
-                            <span className="italic opacity-60">No summary</span>
+                            <span className="italic text-[var(--ink-faint)]">No summary</span>
                           )}
                         </span>
                       </td>
                       <td className="hidden px-4 py-3 md:table-cell">
                         {curation.headliner_of ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                          <span className="l-badge" data-token="final">
                             <Star className="h-3 w-3 fill-current" />
                             {curation.headliner_of}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground/50">—</span>
+                          <span className="text-[var(--ink-faint)]">-</span>
                         )}
                       </td>
-                      <td className="hidden px-4 py-3 text-xs text-muted-foreground lg:table-cell">
-                        {curation.updated_by ?? '—'}
-                        <span className="ml-1 opacity-60">{curation.updated_at.slice(0, 10)}</span>
+                      <td className="hidden px-4 py-3 font-mono text-[11px] text-[var(--ink-faint)] lg:table-cell">
+                        {curation.updated_by ?? '-'}{' '}
+                        <span>{curation.updated_at.slice(0, 10)}</span>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1.5">
                           <button
+                            type="button"
                             onClick={() => {
                               setEditor(toEditorState(curation));
                               setIsNew(false);
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             }}
-                            className="rounded-md border border-border bg-muted/60 p-1.5 text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                            className="btn inline-flex h-8 w-8 items-center justify-center p-0"
                             title="Edit"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => remove(curation.eip_number)}
                             disabled={deletingEip === curation.eip_number}
-                            className="rounded-md border border-border bg-muted/60 p-1.5 text-muted-foreground transition-colors hover:border-red-500/40 hover:text-red-400 disabled:opacity-50"
+                            className="btn inline-flex h-8 w-8 items-center justify-center p-0 text-[#b91c1c] hover:border-[#b91c1c] disabled:opacity-50"
                             title="Delete"
                           >
                             {deletingEip === curation.eip_number ? (
@@ -498,8 +492,8 @@ export default function AdminCurationsPage() {
                   ))}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-sm text-muted-foreground">
-                        <FileText className="mx-auto mb-2 h-6 w-6 opacity-40" />
+                      <td colSpan={5} className="px-4 py-10 text-center text-xs text-[var(--ink-muted)]">
+                        <FileText className="mx-auto mb-2 h-6 w-6 text-[var(--ink-faint)]" />
                         No curations match your search.
                       </td>
                     </tr>

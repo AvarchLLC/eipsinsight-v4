@@ -60,8 +60,12 @@ export function DecisionsBrowser({ calls }: { calls: DecisionCall[] }) {
   // initialiser would only ever read the first URL and later links would silently no-op.
   const series = useMemo<SeriesFilterValue>(() => {
     const g = searchParams.get('series');
-    if (g === 'acd') return { group: 'acd', acd: searchParams.get('acd') ?? 'all' };
-    if (g === 'breakouts') return { group: 'breakouts', acd: 'all' };
+    if (g === 'acd') return { group: 'acd', acd: searchParams.get('acd') ?? 'all', pq: 'all' };
+    if (g === 'pq') return { group: 'pq', acd: 'all', pq: searchParams.get('pq') ?? 'all' };
+    if (g === 'breakouts') return { group: 'breakouts', acd: 'all', pq: 'all' };
+    if (g === 'ethproofs') return { group: 'ethproofs', acd: 'all', pq: 'all' };
+    if (g === 'eipip') return { group: 'eipip', acd: 'all', pq: 'all' };
+    if (g === 'eipoh') return { group: 'eipoh', acd: 'all', pq: 'all' };
     return DEFAULT_SERIES_FILTER;
   }, [searchParams]);
   const type = useMemo<DecisionType | 'all'>(() => {
@@ -90,6 +94,7 @@ export function DecisionsBrowser({ calls }: { calls: DecisionCall[] }) {
     const params = new URLSearchParams();
     if (s.group !== 'all') params.set('series', s.group);
     if (s.group === 'acd' && s.acd !== 'all') params.set('acd', s.acd);
+    if (s.group === 'pq' && s.pq && s.pq !== 'all') params.set('pq', s.pq);
     if (t && t !== 'all') params.set('type', t);
     if (q) params.set('q', q);
     const qs = params.toString();

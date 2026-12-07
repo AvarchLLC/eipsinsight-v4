@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Github, Twitter, Linkedin, Youtube, ArrowUp } from "lucide-react";
+import { Github, Twitter, Linkedin, Youtube, ArrowUp, Mail, ArrowUpRight } from "lucide-react";
 import { ThemedLogoGif } from "@/components/themed-logo-gif";
+import { LINKEDIN_NEWSLETTER_URL } from "@/lib/featured";
 
 const exploreLinks = [
   { name: "Standards", href: "/standards" },
@@ -100,6 +101,26 @@ export default function Footer() {
                   </a>
                 );
               })}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <a
+                href={LINKEDIN_NEWSLETTER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--paper)] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+              >
+                <Linkedin className="h-3.5 w-3.5 text-[#0A66C2]" />
+                <span>Subscribe on LinkedIn</span>
+                <ArrowUpRight className="h-3 w-3 text-[var(--ink-faint)]" />
+              </a>
+              <Link
+                href="/newsletter"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--paper)] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>Email Newsletter</span>
+              </Link>
             </div>
           </div>
 

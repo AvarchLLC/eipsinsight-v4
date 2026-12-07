@@ -4,9 +4,10 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, BookOpen, CheckCircle2, Clock, Mail, Zap } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2, Clock, ExternalLink, Linkedin, Mail, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { client } from '@/lib/orpc';
+import { LINKEDIN_NEWSLETTER_URL } from '@/lib/featured';
 
 const PERKS = [
   {
@@ -186,6 +187,19 @@ export default function NewsletterPage() {
                 <Link href="/privacy-policy" className="underline hover:text-foreground transition-colors">Privacy Policy</Link>.
                 {' '}No spam, ever.
               </p>
+
+              <div className="mt-5 border-t border-border/60 pt-5">
+                <a
+                  href={LINKEDIN_NEWSLETTER_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-border bg-background/60 px-4 text-xs font-medium text-foreground transition-colors hover:border-foreground"
+                >
+                  <Linkedin className="h-3.5 w-3.5 text-[#0A66C2]" />
+                  <span>Subscribe on LinkedIn</span>
+                  <ExternalLink className="h-3 w-3 opacity-70" />
+                </a>
+              </div>
 
               {/* Social proof */}
               {avatars.length > 0 && (
