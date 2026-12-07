@@ -20,6 +20,7 @@ import {
   GitMerge,
   GitPullRequest,
   Layers,
+  Linkedin,
   Loader2,
   RefreshCw,
   Search,
@@ -35,6 +36,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { callSeriesShort } from '@/data/call-series';
 import { isExcludedEditor } from '@/data/eip-contributor-roles';
+import { LINKEDIN_NEWSLETTER_URL } from '@/lib/featured';
 
 type WeeklyData = Awaited<ReturnType<typeof client.dashboard.getWeeklyRecap>>;
 type PulseData = Awaited<ReturnType<typeof client.dashboard.getEditorialPulse>>;
@@ -587,6 +589,15 @@ export default function DedicatedRecapPage() {
 
           {/* Action buttons */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <a
+              href={LINKEDIN_NEWSLETTER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card/60 px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <Linkedin className="h-3.5 w-3.5 text-[#0A66C2]" />
+              <span>Subscribe on LinkedIn</span>
+            </a>
             <Button
               onClick={handleCopyMarkdown}
               variant="outline"

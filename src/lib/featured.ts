@@ -16,7 +16,7 @@ export type FeaturedCategory = (typeof FEATURED_CATEGORIES)[number];
 export const FEATURED_STATUSES = ["draft", "published"] as const;
 export type FeaturedStatus = (typeof FEATURED_STATUSES)[number];
 
-export const LINKEDIN_NEWSLETTER_URL = "https://www.linkedin.com/company/eipsinsight/";
+export const LINKEDIN_NEWSLETTER_URL = "https://www.linkedin.com/build-relation/newsletter-follow?entityUrn=7534606048914137088";
 
 export interface FeaturedEntryDTO {
   id: string;

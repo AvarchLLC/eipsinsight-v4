@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { client } from "@/lib/orpc";
+import { LINKEDIN_NEWSLETTER_URL } from "@/lib/featured";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { Eip7702UsageCharts } from "@/app/research/eip-7702/_client";
 import { PageComments } from "@/components/page-comments";
@@ -543,6 +544,40 @@ export default function BlogPostPage() {
               )}
             </div>
           </div>
+
+          {/* Subscribe CTA strip */}
+          <section className="mt-10 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--brand-strong)]">
+                  Weekly Dispatch
+                </p>
+                <h2 className="mt-1 font-serif text-lg font-bold text-[var(--ink)]">
+                  Get Ethereum Standards Weekly
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  Subscribe by email or follow the newsletter on LinkedIn.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Link
+                  href="/newsletter"
+                  className="btn-primary inline-flex items-center gap-1.5 text-xs"
+                >
+                  Subscribe by Email
+                </Link>
+                <a
+                  href={LINKEDIN_NEWSLETTER_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn inline-flex items-center gap-1.5 text-xs"
+                >
+                  <Linkedin className="h-3.5 w-3.5 text-[#0A66C2]" />
+                  <span>Subscribe on LinkedIn</span>
+                </a>
+              </div>
+            </div>
+          </section>
 
           {/* Continue reading (moved from sidebar to bottom grid) */}
           {relatedPosts.length > 0 && (

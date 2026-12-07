@@ -105,11 +105,12 @@ export function CallsBrowser({
   // read the URL present on first mount and every later link would silently no-op.
   const series = useMemo<SeriesFilterValue>(() => {
     const g = searchParams.get('series');
-    if (g === 'acd') return { group: 'acd', acd: searchParams.get('acd') ?? 'all' };
-    if (g === 'breakouts') return { group: 'breakouts', acd: 'all' };
-    if (g === 'ethproofs') return { group: 'ethproofs', acd: 'all' };
-    if (g === 'eipip') return { group: 'eipip', acd: 'all' };
-    if (g === 'eipoh') return { group: 'eipoh', acd: 'all' };
+    if (g === 'acd') return { group: 'acd', acd: searchParams.get('acd') ?? 'all', pq: 'all' };
+    if (g === 'pq') return { group: 'pq', acd: 'all', pq: searchParams.get('pq') ?? 'all' };
+    if (g === 'breakouts') return { group: 'breakouts', acd: 'all', pq: 'all' };
+    if (g === 'ethproofs') return { group: 'ethproofs', acd: 'all', pq: 'all' };
+    if (g === 'eipip') return { group: 'eipip', acd: 'all', pq: 'all' };
+    if (g === 'eipoh') return { group: 'eipoh', acd: 'all', pq: 'all' };
     return DEFAULT_SERIES_FILTER;
   }, [searchParams]);
 
@@ -131,6 +132,7 @@ export function CallsBrowser({
     const params = new URLSearchParams();
     if (s.group !== 'all') params.set('series', s.group);
     if (s.group === 'acd' && s.acd !== 'all') params.set('acd', s.acd);
+    if (s.group === 'pq' && s.pq && s.pq !== 'all') params.set('pq', s.pq);
     if (q) params.set('q', q);
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });

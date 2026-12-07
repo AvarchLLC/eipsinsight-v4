@@ -124,6 +124,13 @@ export const CALL_SERIES: Record<string, CallSeriesMeta> = {
     token: 'erc',
     badgeClass: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
   },
+  'one-off-pqcl': {
+    label: 'PQ-CL Breakout',
+    short: 'PQ-CL',
+    group: 'breakout',
+    token: 'review',
+    badgeClass: 'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300',
+  },
   fcr: {
     label: 'Fast Confirmation Rule',
     short: 'FCR',
@@ -176,17 +183,19 @@ export const CALL_SERIES: Record<string, CallSeriesMeta> = {
 };
 
 export function isOneOffSeries(series: string): boolean {
-  return series.startsWith('one-off-');
+  return series.startsWith('one-off-') && !(series in CALL_SERIES);
 }
 
 export function callSeriesLabel(series: string): string {
+  if (CALL_SERIES[series]) return CALL_SERIES[series].label;
   if (isOneOffSeries(series)) return 'One-off call';
-  return CALL_SERIES[series]?.label ?? series.toUpperCase();
+  return series.toUpperCase();
 }
 
 export function callSeriesShort(series: string): string {
+  if (CALL_SERIES[series]) return CALL_SERIES[series].short;
   if (isOneOffSeries(series)) return '1-OFF';
-  return CALL_SERIES[series]?.short ?? series.toUpperCase();
+  return series.toUpperCase();
 }
 
 export function callSeriesToken(series: string | null | undefined): LedgerToken {
