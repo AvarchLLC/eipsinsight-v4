@@ -53,12 +53,11 @@ export default function NewsletterPage() {
     }
     setSubmitting(true);
     try {
-      // TODO: wire to real newsletter API
-      await new Promise((r) => setTimeout(r, 900));
+      await client.newsletter.subscribe({ email: email.trim(), source: 'newsletter_page' });
       setDone(true);
       toast.success("You're on the list! Check your inbox for a confirmation.");
-    } catch {
-      toast.error('Something went wrong. Please try again.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
       setSubmitting(false);
     }

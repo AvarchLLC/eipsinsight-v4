@@ -25,6 +25,7 @@ import {
   ArrowUp,
   ArrowDown,
   Film,
+  Mail,
 } from "lucide-react";
 import { client } from "@/lib/orpc";
 import { cn } from "@/lib/utils";
@@ -396,6 +397,13 @@ export default function AdminPage() {
             >
               <Send className="h-4 w-4" />
               Weekly Recap
+            </Link>
+            <Link
+              href="/admin/newsletter"
+              className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+            >
+              <Mail className="h-4 w-4" />
+              Newsletter
             </Link>
           </div>
         </div>

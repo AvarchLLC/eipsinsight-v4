@@ -31,6 +31,7 @@ import { pqProcedures } from './procedures/pq'
 import { networkProcedures } from './procedures/network'
 import { blobProcedures } from './procedures/blob'
 import { adoptionProcedures } from './procedures/adoption'
+import { newsletterProcedures } from './procedures/newsletter'
 
 export const router = {
   auth: authProcedures,
@@ -66,4 +67,5 @@ export const router = {
   network: networkProcedures,
   blob: blobProcedures,
   adoption: adoptionProcedures,
+  newsletter: newsletterProcedures,
 }
