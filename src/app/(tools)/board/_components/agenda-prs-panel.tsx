@@ -439,6 +439,17 @@ export function AgendaPrsPanel() {
                         )}
                       </span>
 
+                      <a
+                        href={`https://eipreview.com/review/${row.prNumber}?repo=${row.repo === 'ercs' ? 'erc' : row.repo === 'rips' ? 'rip' : 'eip'}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Open PR #${row.prNumber} in eipreview.com`}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-500/20 dark:text-violet-300"
+                      >
+                        <span>EIPReview</span>
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+
                       <button
                         type="button"
                         onClick={() => setExpanded(isOpen ? null : row.prNumber)}

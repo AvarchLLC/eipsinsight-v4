@@ -888,6 +888,8 @@ export function BoardBrowser() {
                     const showLabels = labels.slice(0, 2);
                     const extra = labels.length - showLabels.length;
                     const prUrl = `https://github.com/${row.repo}/pull/${row.prNumber}`;
+                    const eipreviewRepo = row.repoShort === "ERCs" ? "erc" : row.repoShort === "RIPs" ? "rip" : "eip";
+                    const eipreviewUrl = `https://eipreview.com/review/${row.prNumber}?repo=${eipreviewRepo}`;
                     return (
                       <tr
                         key={`${row.repo}-${row.prNumber}`}
@@ -903,7 +905,19 @@ export function BoardBrowser() {
                           >
                             #{row.prNumber}
                           </a>
-                          <p className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">{row.repoShort}</p>
+                          <div className="mt-0.5 flex items-center gap-1.5">
+                            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{row.repoShort}</span>
+                            <a
+                              href={eipreviewUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`Open PR #${row.prNumber} in eipreview.com`}
+                              className="inline-flex items-center gap-0.5 rounded border border-violet-500/30 bg-violet-500/10 px-1 py-0 text-[9px] font-semibold text-violet-700 hover:bg-violet-500/20 dark:text-violet-300"
+                            >
+                              <span>EIPReview</span>
+                              <ExternalLink className="h-2 w-2" />
+                            </a>
+                          </div>
                         </td>
                         <td className="max-w-0 px-3 py-2">
                           <a
