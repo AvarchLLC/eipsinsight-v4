@@ -370,6 +370,13 @@ export default function AdminPage() {
               );
             })}
             <Link
+              href="/admin/featured"
+              className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+            >
+              <FileText className="h-4 w-4" />
+              Featured
+            </Link>
+            <Link
               href="/admin/curations"
               className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
