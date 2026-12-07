@@ -58,6 +58,8 @@ interface AnalyticsContextValue {
   snapshotMode: SnapshotMode;
   customFromMonth: string;
   customToMonth: string;
+  customFromDate: string;
+  customToDate: string;
   setTimeRange: (range: TimeRange) => void;
   setRepoFilter: (repo: RepoFilter) => void;
   setSnapshotMode: (mode: SnapshotMode) => void;
@@ -256,6 +258,13 @@ function AnalyticsLayoutInner({
     searchParams.get("toMonth") || ""
   );
 
+  const [customFromDate, setCustomFromDateState] = useState<string>(
+    searchParams.get("fromDate") || (searchParams.get("fromMonth") ? `${searchParams.get("fromMonth")}-01` : "")
+  );
+  const [customToDate, setCustomToDateState] = useState<string>(
+    searchParams.get("toDate") || (searchParams.get("toMonth") ? `${searchParams.get("toMonth")}-28` : "")
+  );
+
   const [localFromDate, setLocalFromDate] = useState<string>(
     searchParams.get("fromDate") || (searchParams.get("fromMonth") ? `${searchParams.get("fromMonth")}-01` : "")
   );
@@ -263,17 +272,19 @@ function AnalyticsLayoutInner({
     searchParams.get("toDate") || (searchParams.get("toMonth") ? `${searchParams.get("toMonth")}-28` : "")
   );
 
+  // Sync local day-level inputs only when customFromMonth/customToMonth changes externally
+  // (e.g. from child page month pickers), never on every keystroke of localFromDate/localToDate.
   React.useEffect(() => {
-    if (customFromMonth && !localFromDate.startsWith(customFromMonth)) {
-      setLocalFromDate(`${customFromMonth}-01`);
+    if (customFromMonth) {
+      setLocalFromDate((prev) => (prev.startsWith(customFromMonth) ? prev : `${customFromMonth}-01`));
     }
-  }, [customFromMonth, localFromDate]);
+  }, [customFromMonth]);
 
   React.useEffect(() => {
-    if (customToMonth && !localToDate.startsWith(customToMonth)) {
-      setLocalToDate(`${customToMonth}-28`);
+    if (customToMonth) {
+      setLocalToDate((prev) => (prev.startsWith(customToMonth) ? prev : `${customToMonth}-28`));
     }
-  }, [customToMonth, localToDate]);
+  }, [customToMonth]);
 
   const handleApplyCustomRange = useCallback(() => {
     if (!localFromDate || !localToDate) {
@@ -289,8 +300,11 @@ function AnalyticsLayoutInner({
     const toMonth = localToDate.slice(0, 7);
     setCustomFromMonthState(fromMonth);
     setCustomToMonthState(toMonth);
+    setCustomFromDateState(localFromDate);
+    setCustomToDateState(localToDate);
 
     const params = new URLSearchParams(searchParams.toString());
+    params.set("range", "custom");
     params.set("fromDate", localFromDate);
     params.set("toDate", localToDate);
     params.set("fromMonth", fromMonth);
@@ -367,6 +381,8 @@ function AnalyticsLayoutInner({
       snapshotMode,
       customFromMonth,
       customToMonth,
+      customFromDate,
+      customToDate,
       setTimeRange,
       setRepoFilter,
       setSnapshotMode,
@@ -380,6 +396,8 @@ function AnalyticsLayoutInner({
       snapshotMode,
       customFromMonth,
       customToMonth,
+      customFromDate,
+      customToDate,
       setTimeRange,
       setRepoFilter,
       setSnapshotMode,
@@ -451,7 +469,6 @@ function AnalyticsLayoutInner({
           <input
             type="date"
             value={localFromDate}
-            max={localToDate || undefined}
             onChange={(e) => setLocalFromDate(e.target.value)}
             className="h-7 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs text-[var(--ink)] outline-none"
             aria-label="Custom range start date"
@@ -460,7 +477,6 @@ function AnalyticsLayoutInner({
           <input
             type="date"
             value={localToDate}
-            min={localFromDate || undefined}
             onChange={(e) => setLocalToDate(e.target.value)}
             className="h-7 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-2 text-xs text-[var(--ink)] outline-none"
             aria-label="Custom range end date"
