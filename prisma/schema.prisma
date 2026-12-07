@@ -1125,3 +1125,29 @@ model blog_event {
   @@index([blogId, type])
   @@map("blog_event")
 }
+
+model FeaturedEntry {
+  id           String    @id @default(cuid())
+  title        String
+  slug         String    @unique
+  platformName String    @map("platform_name")
+  description  String    @db.Text
+  externalUrl  String    @map("external_url")
+  category     String
+  imageUrl     String?   @map("image_url")
+  author       String?
+  publishedAt  DateTime? @map("published_at")
+  status       String    @default("draft")
+  isFeatured   Boolean   @default(false) @map("is_featured")
+  displayOrder Int       @default(0) @map("display_order")
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([category])
+  @@index([publishedAt])
+  @@index([isFeatured, displayOrder])
+  @@map("featured_entries")
+}

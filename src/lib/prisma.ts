@@ -23,5 +23,7 @@ function createPrisma() {
   return new PrismaClient({ adapter, log: ["error"] });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrisma();
+const cached = globalForPrisma.prisma;
+export const prisma =
+  cached && "featuredEntry" in cached ? cached : createPrisma();
 globalForPrisma.prisma = prisma;

@@ -44,7 +44,7 @@ export default async function AdminLayout({
     console.error("AdminLayout role lookup failed:", error);
     redirect("/login");
   }
-  if (!user || (user.role !== "admin" && user.role !== "editor")) {
+  if (!user || (user.role !== "admin" && user.role !== "editor" && user.role !== "reviewer")) {
     redirect("/");
   }
 
