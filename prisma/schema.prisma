@@ -1151,3 +1151,51 @@ model FeaturedEntry {
   @@index([isFeatured, displayOrder])
   @@map("featured_entries")
 }
+
+model NewsletterSubscriber {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  status           String   @default("active")
+  unsubscribeToken String   @unique @map("unsubscribe_token")
+  userId           String?  @map("user_id")
+  source           String   @default("newsletter_page")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("newsletter_subscribers")
+}
+
+model NewsletterCampaign {
+  id             String               @id @default(cuid())
+  subject        String
+  previewText    String?              @map("preview_text")
+  bodyMarkdown   String               @map("body_markdown") @db.Text
+  audience       String               @default("subscribers")
+  status         String               @default("draft")
+  recipientCount Int                  @default(0) @map("recipient_count")
+  sentCount      Int                  @default(0) @map("sent_count")
+  failedCount    Int                  @default(0) @map("failed_count")
+  createdById    String?              @map("created_by_id")
+  sentAt         DateTime?            @map("sent_at")
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+  deliveries     NewsletterDelivery[]
+
+  @@index([status, createdAt])
+  @@map("newsletter_campaigns")
+}
+
+model NewsletterDelivery {
+  id         String             @id @default(cuid())
+  campaignId String             @map("campaign_id")
+  email      String
+  status     String
+  error      String?            @db.Text
+  sentAt     DateTime           @default(now()) @map("sent_at")
+  campaign   NewsletterCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, email])
+  @@index([campaignId, status])
+  @@map("newsletter_deliveries")
+}

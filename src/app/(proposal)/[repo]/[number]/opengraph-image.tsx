@@ -23,9 +23,9 @@ const publicClient = createRouterClient(router, {
 });
 
 const REPO_TONE: Record<string, string> = {
-  eip: '#34D399', // green
-  erc: '#60A5FA', // blue
-  rip: '#C084FC', // violet
+  eip: '#047857', // Emerald 700 (DESIGN.md)
+  erc: '#047857', // Emerald 700 (DESIGN.md)
+  rip: '#b45309', // Amber 700 (DESIGN.md)
 };
 
 export default async function Image({ params }: Props) {

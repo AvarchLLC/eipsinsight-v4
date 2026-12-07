@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo";
+import { AdminShell } from "@/components/admin-shell";
 
 export const metadata: Metadata = buildMetadata({
   title: "Admin",
@@ -48,5 +49,5 @@ export default async function AdminLayout({
     redirect("/");
   }
 
-  return <>{children}</>;
+  return <AdminShell>{children}</AdminShell>;
 }

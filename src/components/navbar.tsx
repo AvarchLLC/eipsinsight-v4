@@ -25,6 +25,7 @@ import {
   CalendarClock,
   Boxes,
   FlaskConical,
+  Shield,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -171,17 +172,29 @@ export default function Navbar() {
   const [mobileOpenSection, setMobileOpenSection] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [membershipTier, setMembershipTier] = useState<string>("free");
+  const [userRole, setUserRole] = useState<string | null>(null);
   const { data: session } = useSession();
 
   const userName = session?.user?.name ?? session?.user?.email;
+  const canAccessAdmin =
+    userRole === "admin" || userRole === "editor" || userRole === "reviewer";
 
-  // Fetch membership tier
+  // Fetch membership tier & user role
   useEffect(() => {
     if (session?.user) {
       fetch("/api/stripe/subscription")
         .then((res) => res.json())
         .then((data) => setMembershipTier(data?.tier || "free"))
         .catch(() => setMembershipTier("free"));
+
+      import("@/lib/orpc").then(({ client }) =>
+        client.account
+          .getMe()
+          .then((me) => setUserRole(me?.role ?? null))
+          .catch(() => setUserRole(null))
+      );
+    } else {
+      setUserRole(null);
     }
   }, [session?.user]);
 
@@ -299,6 +312,14 @@ export default function Navbar() {
                         <span className="text-sm">Account</span>
                       </Link>
                     </DropdownMenuItem>
+                    {canAccessAdmin && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin?tab=blogs" className="flex items-center gap-2 px-4 py-2 text-foreground">
+                          <Shield className="h-4 w-4 text-primary" />
+                          <span className="text-sm">Admin Panel</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator className="mx-2 my-1 border-border" />
                     <DropdownMenuItem
                       className="flex items-center gap-2 px-4 py-2 text-foreground"
