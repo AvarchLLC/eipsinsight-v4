@@ -107,6 +107,23 @@ export default function PqOverviewPage() {
         </div>
       </section>
 
+      {/* Active classical advisory cross-link to /bn254 */}
+      <Link
+        href="/bn254"
+        className="group flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/[0.06] px-4 py-3 transition-colors hover:border-rose-500/60"
+      >
+        <div className="flex items-center gap-2.5 text-xs">
+          <ShieldAlert className="h-4 w-4 shrink-0 text-rose-500" />
+          <span className="font-semibold text-foreground">Active Classical Advisory (Dec 6, 2026):</span>
+          <span className="text-muted-foreground">
+            BN254 declared insecure against classical attacks. Track live exposure and the EIP-2537 migration path.
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-primary">
+          Open /bn254 <ArrowUpRight className="h-3.5 w-3.5" />
+        </span>
+      </Link>
+
       {/* Open decisions pointer: the architectural forks the devnets are deciding. */}
       <section id="pq-open-decisions" className="scroll-mt-20 rounded-xl border border-border bg-card/60 p-5">
         <div className="flex items-center gap-2">
