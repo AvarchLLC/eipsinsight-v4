@@ -1,29 +1,26 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { Children, Suspense, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
+  CalendarClock,
   ChevronDown,
   Download,
   ExternalLink,
-  Filter,
-  GitPullRequest,
   Layers,
-  Info,
   Loader2,
   Package,
   Search as SearchIcon,
-  Sparkles,
-  UserRound,
-  Waypoints,
+  Users,
+  X,
 } from "lucide-react";
 import { client } from "@/lib/orpc";
 import { cn } from "@/lib/utils";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { InlineBrandLoader } from "@/components/inline-brand-loader";
+import { PageHead } from "@/components/ledger/page-head";
+import { LedgerBadge } from "@/components/ledger/badge";
 import { upgradeRegistry } from "@/data/upgrade-registry";
 
 type SearchKind = "all" | "proposals" | "prs" | "issues" | "people";
@@ -82,28 +79,36 @@ interface AuthorSearchResult {
 
 const QUICK_SEARCHES = [
   "EIP-4844",
-  "blob transactions",
+  "EIP-7702",
   "Account abstraction",
-  "ERC token standard",
+  "Glamsterdam",
   "Tim Beiko",
-  "Verkle Trees",
 ];
 
-const SEARCH_INFO_ITEMS = [
+const BROWSE_DESTINATIONS = [
   {
-    icon: SearchIcon,
-    title: "Search everything",
-    description: "Run one query across proposals, pull requests, issues, and contributors.",
-  },
-  {
-    icon: Filter,
-    title: "Refine fast",
-    description: "Narrow by result type, repository family, or proposal status only when you need to.",
-  },
-  {
+    href: "/standards",
+    title: "Standards",
+    sub: "EIPs, ERCs, and RIPs",
     icon: Layers,
-    title: "Jump anywhere",
-    description: "Open proposal pages, PRs, issues, GitHub links, and people profiles directly from results.",
+  },
+  {
+    href: "/upgrade",
+    title: "Upgrades",
+    sub: "Glamsterdam, Hegotá, Fusaka",
+    icon: Package,
+  },
+  {
+    href: "/calls",
+    title: "Protocol Calls",
+    sub: "ACD, Breakouts, PQ, EthProof",
+    icon: CalendarClock,
+  },
+  {
+    href: "/contributors",
+    title: "Contributors",
+    sub: "Authors, editors, reviewers",
+    icon: Users,
   },
 ];
 
@@ -237,8 +242,6 @@ function SearchPageContent() {
   const [inputValue, setInputValue] = useState(q);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [headerInfoOpen, setHeaderInfoOpen] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [proposalStatusFilter, setProposalStatusFilter] = useState<ProposalStatusFilter>("all");
   const [proposalResults, setProposalResults] = useState<ProposalSearchResult[]>([]);
   const [prResults, setPrResults] = useState<PRSearchResult[]>([]);
@@ -438,566 +441,395 @@ function SearchPageContent() {
     setQuery(value);
   };
 
-  const onSubmit = (event: React.FormEvent) => {
+  const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     setQuery(inputValue.trim());
   };
 
   return (
-    <div className="mx-auto w-full px-3 py-8 sm:px-4 lg:px-5 xl:px-6">
-      <motion.header
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="mb-6"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            {/* Compact once a query is active: the big intro is only useful on the
-                empty landing state, not while reading results. */}
-            <h1
-              className={cn(
-                "dec-title persona-title text-balance font-semibold tracking-tight leading-[1.1]",
-                q ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"
-              )}
-            >
-              {q ? "Search results" : "Search Everything"}
-            </h1>
-            {q ? (
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                Showing results for{" "}
-                <span className="font-medium text-foreground">“{q}”</span> — refine or start a new
-                search from the bar at the top.
-              </p>
-            ) : (
-              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Search proposals, pull requests, issues, and contributors from one place. Start broad, then narrow with
-                advanced filters only if you need them.
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setHeaderInfoOpen((value) => !value)}
-            className="group inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted/60 transition-all hover:border-primary/40 hover:bg-primary/10"
-            aria-label="Search page info"
-          >
-            <Info
-              className={cn(
-                "h-4 w-4",
-                headerInfoOpen ? "text-primary" : "text-muted-foreground group-hover:text-primary"
-              )}
-            />
-          </button>
-        </div>
-        <AnimatePresence initial={false}>
-          {headerInfoOpen && (
-            <motion.div
-              key="search-header-info"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.3 }}
-              className="mt-4 overflow-hidden"
-            >
-              <div className="rounded-lg border border-border bg-card/60 p-4 sm:p-5">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
-                  {SEARCH_INFO_ITEMS.map((item, index) => {
-                    const Icon = item.icon;
-                    return (
-                      <motion.div
-                        key={item.title}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 4 }}
-                        transition={{ duration: 0.24, delay: index * 0.06 }}
-                        className="flex items-start gap-3"
-                      >
-                        <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/10 p-2">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="mb-1 text-sm font-semibold text-foreground">{item.title}</h3>
-                          <p className="text-sm leading-relaxed text-muted-foreground">{item.description}</p>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.header>
+    <div data-ledger className="min-h-screen bg-[var(--paper)] pb-16">
+      <PageHead
+        eyebrow="Directory · Search"
+        title={q ? "Search Results" : "Search"}
+        lead={
+          q
+            ? `Showing matches for "${q}" across proposals, pull requests, issues, upgrades, and contributors.`
+            : "Find any EIP, ERC, RIP, pull request, issue, upgrade, or contributor."
+        }
+      />
 
-      {/* The full search box only shows on the empty landing state. On the
-          results page it's redundant with the always-visible header search bar,
-          so we drop it and keep just the tabs + a compact filters toggle. */}
-      {!q && (
-      <section className="rounded-xl border border-border bg-card/60 p-4 shadow-sm sm:p-5">
-        <form onSubmit={onSubmit} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 lg:flex-row">
-            <label className="flex flex-1 items-center gap-3 rounded-xl border border-border bg-muted/60 px-4 py-3 transition-colors focus-within:border-primary/40">
-              <SearchIcon className="h-4 w-4 text-muted-foreground" />
+      <div className="wrap space-y-6 py-6 sm:py-8">
+        {/* Always-visible Ledger search bar */}
+        <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+          <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
+            <label className="flex flex-1 items-center gap-2.5 rounded border-[1.5px] border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2.5 transition-colors focus-within:border-[var(--ink)]">
+              <SearchIcon className="h-4 w-4 shrink-0 text-[var(--ink-faint)]" />
               <input
                 value={inputValue}
                 onChange={(event) => setInputValue(event.target.value)}
-                placeholder="Search by EIP number, title, author, repo, PR, issue, label, or contributor name"
-                className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                placeholder="Search EIP-7702, blob, Glamsterdam, or contributor name..."
+                className="w-full bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)]"
               />
+              {inputValue && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInputValue("");
+                    if (q) setQuery("");
+                  }}
+                  className="rounded p-0.5 text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                  aria-label="Clear search"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </label>
             <button
               type="submit"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg persona-gradient px-4 text-sm font-semibold text-black shadow-sm transition-opacity hover:opacity-90"
+              className="btn-primary inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 text-xs"
             >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SearchIcon className="h-4 w-4" />}
+              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <SearchIcon className="h-3.5 w-3.5" />}
               Search
             </button>
-          </div>
+          </form>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Try</span>
-            {QUICK_SEARCHES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => runQuickSearch(item)}
-                className="rounded-full border border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </form>
-
-        <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen} className="mt-4 rounded-xl border border-border/80 bg-background/30 p-4 sm:p-5">
-          <CollapsibleTrigger className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground">
-            <Filter className="h-4 w-4" />
-            Advanced filters
-          </CollapsibleTrigger>
-          <CollapsibleContent className="pt-4">
-            <div className="grid gap-4 lg:grid-cols-3">
-              <FilterGroup label="What to search">
-                {[
-                  ["all", "Everything"],
-                  ["proposals", "Proposals"],
-                  ["prs", "Pull Requests"],
-                  ["issues", "Issues"],
-                  ["people", "Users"],
-                ].map(([value, label]) => (
-                  <FilterChip
-                    key={value}
-                    active={kind === value}
-                    onClick={() => setKind(value as SearchKind)}
-                    label={label}
-                  />
-                ))}
-              </FilterGroup>
-
-              <FilterGroup label="Repository family">
-                {[
-                  ["all", "All repos"],
-                  ["eip", "EIPs"],
-                  ["erc", "ERCs"],
-                  ["rip", "RIPs"],
-                ].map(([value, label]) => (
-                  <FilterChip
-                    key={value}
-                    active={repo === value}
-                    onClick={() => setRepo(value as RepoFilter)}
-                    label={label}
-                  />
-                ))}
-              </FilterGroup>
-
-              <FilterGroup label="Proposal status">
-                {[
-                  ["all", "Any status"],
-                  ["draft", "Draft"],
-                  ["review", "Review"],
-                  ["last call", "Last Call"],
-                  ["final", "Final"],
-                  ["living", "Living"],
-                  ["other", "Other"],
-                ].map(([value, label]) => (
-                  <FilterChip
-                    key={value}
-                    active={proposalStatusFilter === value}
-                    onClick={() => setProposalStatusFilter(value as ProposalStatusFilter)}
-                    label={label}
-                  />
-                ))}
-              </FilterGroup>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      </section>
-      )}
-
-      {!q && (
-        <section className="mt-6 grid gap-4 lg:grid-cols-4">
-          <OverviewCard
-            icon={<Waypoints className="h-4 w-4 text-primary" />}
-            title="Proposals"
-            description="EIPs, ERCs, and RIPs by number, title, author, type, category, or status."
-          />
-          <OverviewCard
-            icon={<GitPullRequest className="h-4 w-4 text-primary" />}
-            title="Pull Requests"
-            description="Search PR titles, authors, labels, governance state, and repository history."
-          />
-          <OverviewCard
-            icon={<ArrowRight className="h-4 w-4 text-primary" />}
-            title="Issues"
-            description="Find GitHub issues by number, title, label, author, and current open or closed state."
-          />
-          <OverviewCard
-            icon={<UserRound className="h-4 w-4 text-primary" />}
-            title="Users"
-            description="Look up authors, reviewers, editors, and contributors across protocol work."
-          />
-        </section>
-      )}
-
-      {q && (
-        <section className="mt-6 space-y-4">
-          {/* Result-type tabs: filter to one category so the page shows a single
-              focused list instead of every category stacked. Counts live on the
-              tabs, replacing the old stat cards. A compact "Filters" toggle keeps
-              repo/status refinement available now that the search box is gone. */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { key: "all", label: "All", count: totalResults },
-                  { key: "proposals", label: "Proposals", count: filteredProposals.length },
-                  { key: "prs", label: "PRs", count: filteredPrs.length },
-                  { key: "issues", label: "Issues", count: filteredIssues.length },
-                  { key: "people", label: "Users", count: filteredPeople.length },
-                ] as const
-              ).map((tab) => (
+          {!q && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="eyebrow mr-1">Try:</span>
+              {QUICK_SEARCHES.map((item) => (
                 <button
-                  key={tab.key}
+                  key={item}
                   type="button"
-                  onClick={() => setKind(tab.key)}
-                  aria-pressed={kind === tab.key}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
-                    kind === tab.key
-                      ? "border-primary/50 bg-primary/10 text-foreground"
-                      : "border-border bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                  )}
+                  onClick={() => runQuickSearch(item)}
+                  className="chip cursor-pointer text-xs"
                 >
-                  {tab.label}
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 text-xs",
-                      kind === tab.key ? "bg-primary/20 text-primary" : "bg-muted/60 text-muted-foreground"
-                    )}
-                  >
-                    {loading ? "…" : tab.count}
-                  </span>
+                  {item}
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setAdvancedOpen((value) => !value)}
-              aria-pressed={advancedOpen}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
-                advancedOpen || repo !== "all" || proposalStatusFilter !== "all"
-                  ? "border-primary/50 bg-primary/10 text-foreground"
-                  : "border-border bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground"
-              )}
-            >
-              <Filter className="h-4 w-4" />
-              Filters
-              <ChevronDown className={cn("h-4 w-4 transition-transform", advancedOpen && "rotate-180")} />
-            </button>
-
-            {filteredProposals.length > 0 && (
-              <button
-                type="button"
-                onClick={handleDownloadSearchResultsCsv}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/20 hover:border-primary/60"
-                title="Download current search results as CSV"
-              >
-                <Download className="h-4 w-4" />
-                <span>Export CSV</span>
-              </button>
-            )}
-          </div>
-
-          {advancedOpen && (
-            <div className="grid gap-4 rounded-xl border border-border bg-card/60 p-4 sm:grid-cols-2 sm:p-5">
-              <FilterGroup label="Repository family">
-                {[
-                  ["all", "All repos"],
-                  ["eip", "EIPs"],
-                  ["erc", "ERCs"],
-                  ["rip", "RIPs"],
-                ].map(([value, label]) => (
-                  <FilterChip
-                    key={value}
-                    active={repo === value}
-                    onClick={() => setRepo(value as RepoFilter)}
-                    label={label}
-                  />
-                ))}
-              </FilterGroup>
-              <FilterGroup label="Proposal status">
-                {[
-                  ["all", "Any status"],
-                  ["draft", "Draft"],
-                  ["review", "Review"],
-                  ["last call", "Last Call"],
-                  ["final", "Final"],
-                  ["living", "Living"],
-                  ["other", "Other"],
-                ].map(([value, label]) => (
-                  <FilterChip
-                    key={value}
-                    active={proposalStatusFilter === value}
-                    onClick={() => setProposalStatusFilter(value as ProposalStatusFilter)}
-                    label={label}
-                  />
-                ))}
-              </FilterGroup>
-            </div>
           )}
+        </section>
 
-          {error && (
-            <div className="rounded-xl border border-border bg-card/60 px-4 py-3 text-sm text-muted-foreground">
-              {error}
-            </div>
-          )}
-
-          {loading ? (
-            <div className="rounded-xl border border-border bg-card/60 px-4 py-12 text-center">
-              <InlineBrandLoader size="sm" label="Searching proposals, PRs, issues, and people..." />
-            </div>
-          ) : totalResults === 0 ? (
-            <div className="rounded-xl border border-border bg-card/60 px-4 py-12 text-center">
-              <p className="text-base font-semibold text-foreground">No results for “{q}”</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Try a proposal number, a broader keyword, a contributor name, or remove one of the advanced filters.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Network Upgrade match */}
-              {matchedUpgrades.length > 0 && (kind === "all" || kind === "proposals") && (
-                <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 sm:p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Package className="h-5 w-5 text-violet-500 shrink-0" />
-                      <h3 className="text-base font-semibold text-foreground">
-                        Network Upgrade Match ({matchedUpgrades.length})
-                      </h3>
-                    </div>
-                    <span className="text-xs text-muted-foreground uppercase font-mono tracking-wider">Upgrade Hub</span>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {matchedUpgrades.map((u) => (
-                      <Link
-                        key={u.slug}
-                        href={`/upgrade/${u.slug}`}
-                        className="group flex flex-col justify-between rounded-lg border border-border bg-card/80 p-4 transition-all hover:border-violet-500/50 hover:shadow-md"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <span className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                              {u.name}
-                            </span>
-                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full border border-violet-500/30 bg-violet-500/15 text-violet-600 dark:text-violet-300">
-                              {u.status}
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground line-clamp-2 mb-3">
-                            {u.tagline}
-                          </p>
-                        </div>
-                        {u.headliners && u.headliners.length > 0 && (
-                          <div className="border-t border-border/60 pt-2.5 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] font-semibold text-muted-foreground uppercase">Key EIPs:</span>
-                            {u.headliners.map((h) => (
-                              <span
-                                key={h.eip}
-                                className="inline-flex items-center rounded border border-border bg-muted/60 px-1.5 py-0.5 text-[11px] font-mono font-medium text-foreground"
-                              >
-                                EIP-{h.eip}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Top result: the exact proposal for a number query, shown first
-                  and prominently. Secondary data (PRs, issues, people) follows. */}
-              {showHero && bestMatch && <TopResultCard item={bestMatch} />}
-
-              {proposalsForList.length > 0 && (kind === "all" || kind === "proposals") && (
-                <ResultSection
-                  title={showHero ? "More proposals" : "Proposals"}
-                  description={
-                    topProposalCategories.length > 0
-                      ? `Top categories: ${topProposalCategories.map(([name, count]) => `${name} (${count})`).join(" • ")}`
-                      : "EIPs, ERCs, and RIPs matching your query."
-                  }
-                  count={proposalsForList.length}
+        {!q && (
+          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {BROWSE_DESTINATIONS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group flex items-center justify-between rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--ink)]"
                 >
-                  {proposalsForList.slice(0, 20).map((item) => {
-                    const prefix = item.repo === "erc" ? "ERC" : item.repo === "rip" ? "RIP" : "EIP";
-                    return (
-                      <li key={`${item.repo}-${item.number}`}>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
+                      <Icon className="h-4 w-4 text-[var(--brand-strong)]" />
+                      <span>{item.title}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--ink-muted)]">{item.sub}</p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--ink-faint)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ink)]" />
+                </Link>
+              );
+            })}
+          </section>
+        )}
+
+        {q && (
+          <section className="space-y-5">
+            {/* Result tabs + inline Repo/Status filters */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { key: "all", label: "All", count: totalResults },
+                    { key: "proposals", label: "Proposals", count: filteredProposals.length },
+                    { key: "prs", label: "PRs", count: filteredPrs.length },
+                    { key: "issues", label: "Issues", count: filteredIssues.length },
+                    { key: "people", label: "Users", count: filteredPeople.length },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    data-active={kind === tab.key ? "true" : undefined}
+                    onClick={() => setKind(tab.key)}
+                    className="chip cursor-pointer"
+                  >
+                    <span>{tab.label}</span>
+                    <span className="font-mono text-[10px] opacity-75">
+                      {loading ? "..." : tab.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={repo}
+                  onChange={(e) => setRepo(e.target.value as RepoFilter)}
+                  className="h-8 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
+                  aria-label="Repository filter"
+                >
+                  <option value="all">All repos</option>
+                  <option value="eip">EIPs</option>
+                  <option value="erc">ERCs</option>
+                  <option value="rip">RIPs</option>
+                </select>
+
+                {(kind === "all" || kind === "proposals") && (
+                  <select
+                    value={proposalStatusFilter}
+                    onChange={(e) => setProposalStatusFilter(e.target.value as ProposalStatusFilter)}
+                    className="h-8 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
+                    aria-label="Proposal status filter"
+                  >
+                    <option value="all">Any status</option>
+                    <option value="draft">Draft</option>
+                    <option value="review">Review</option>
+                    <option value="last call">Last Call</option>
+                    <option value="final">Final</option>
+                    <option value="living">Living</option>
+                    <option value="other">Other</option>
+                  </select>
+                )}
+
+                {filteredProposals.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadSearchResultsCsv}
+                    className="btn inline-flex h-8 items-center gap-1.5 text-xs"
+                    title="Download current proposal results as CSV"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Export CSV</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {error && (
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs text-[var(--ink-muted)]">
+                {error}
+              </div>
+            )}
+
+            {loading ? (
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-12 text-center">
+                <InlineBrandLoader size="sm" label="Searching proposals, PRs, issues, and users..." />
+              </div>
+            ) : totalResults === 0 ? (
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
+                <p className="t-h3">No results for &ldquo;{q}&rdquo;</p>
+                <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
+                  Try a proposal number, a broader keyword, or reset the repo/status filters.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {/* Network Upgrade match */}
+                {matchedUpgrades.length > 0 && (kind === "all" || kind === "proposals") && (
+                  <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                      <div className="flex items-center gap-2">
+                        <Package className="h-4 w-4 text-[var(--brand-strong)] shrink-0" />
+                        <h2 className="t-h3">Network Upgrades ({matchedUpgrades.length})</h2>
+                      </div>
+                      <Link href="/upgrade" className="font-mono text-xs text-[var(--brand-strong)] hover:underline">
+                        Upgrade Hub →
+                      </Link>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {matchedUpgrades.map((u) => (
                         <Link
-                          href={`/${item.repo}/${item.number}`}
-                          className="block rounded-lg border border-border bg-background/40 px-4 py-3 transition-colors hover:border-primary/30 hover:bg-muted/40"
+                          key={u.slug}
+                          href={`/upgrade/${u.slug}`}
+                          className="group flex flex-col justify-between rounded border border-[var(--border)] bg-[var(--paper)] p-4 transition-colors hover:border-[var(--ink)]"
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex min-w-0 flex-1 items-center gap-2">
-                              <span className="font-mono text-xs font-semibold text-primary">
-                                {prefix}-{item.number}
+                          <div>
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                              <span className="dec-title text-base font-bold text-[var(--ink)] group-hover:text-[var(--brand-strong)]">
+                                {u.name}
                               </span>
-                              <span className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground">
-                                {item.status}
-                              </span>
-                              {(item.category || item.type) && (
-                                <span className="rounded-full border border-border bg-muted/30 px-2 py-0.5 text-[11px] text-muted-foreground">
-                                  {item.category || item.type}
+                              <LedgerBadge token={u.status.toLowerCase().includes("ship") ? "final" : "review"}>
+                                {u.status}
+                              </LedgerBadge>
+                            </div>
+                            <p className="mb-3 line-clamp-2 text-xs text-[var(--ink-muted)]">
+                              {u.tagline}
+                            </p>
+                          </div>
+                          {u.headliners && u.headliners.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-2.5">
+                              <span className="eyebrow">Headliners:</span>
+                              {u.headliners.map((h) => (
+                                <span
+                                  key={h.eip}
+                                  className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ink)]"
+                                >
+                                  EIP-{h.eip}
                                 </span>
+                              ))}
+                            </div>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showHero && bestMatch && <TopResultCard item={bestMatch} />}
+
+                {proposalsForList.length > 0 && (kind === "all" || kind === "proposals") && (
+                  <ResultSection
+                    title={showHero ? "More proposals" : "Proposals"}
+                    description={
+                      topProposalCategories.length > 0
+                        ? topProposalCategories.map(([name, count]) => `${name}: ${count}`).join(" · ")
+                        : "EIPs, ERCs, and RIPs"
+                    }
+                    count={proposalsForList.length}
+                  >
+                    {proposalsForList.slice(0, 20).map((item) => {
+                      const prefix = item.repo === "erc" ? "ERC" : item.repo === "rip" ? "RIP" : "EIP";
+                      return (
+                        <li key={`${item.repo}-${item.number}`}>
+                          <Link
+                            href={`/${item.repo}/${item.number}`}
+                            className="block px-5 py-3.5 transition-colors hover:bg-[var(--surface-2)]"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                                <span className="font-mono text-xs font-semibold text-[var(--brand-strong)]">
+                                  {prefix}-{item.number}
+                                </span>
+                                <LedgerBadge token={item.status}>{item.status}</LedgerBadge>
+                                {(item.category || item.type) && (
+                                  <span className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">
+                                    {item.category || item.type}
+                                  </span>
+                                )}
+                              </div>
+                              {item.author && (
+                                <span className="truncate text-xs text-[var(--ink-faint)]">{item.author}</span>
                               )}
                             </div>
-                            {item.author && <span className="text-xs text-muted-foreground">{item.author}</span>}
-                          </div>
-                          <p className="mt-2 text-sm font-medium text-foreground">{item.title}</p>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ResultSection>
-              )}
+                            <p className="mt-1.5 text-sm font-medium text-[var(--ink)]">{item.title}</p>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ResultSection>
+                )}
 
-              {visibleSections.some((section) => section.key === "prs" && section.count > 0) && (
-                <ResultSection title="Pull Requests" description="Repository PRs matching title, number, author, or labels." count={filteredPrs.length}>
-                  {filteredPrs.slice(0, 16).map((item) => {
-                    const repoSegment = getInternalRepoSegment(item.repo);
-                    const internalHref = `/pr/${repoSegment}/${item.prNumber}`;
-                    const githubHref = `https://github.com/${item.repo}/pull/${item.prNumber}`;
-                    return (
-                      <li key={`${item.repo}-${item.prNumber}`}>
-                        <div className="rounded-lg border border-border bg-background/40 px-4 py-3">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex min-w-0 flex-1 items-center gap-2">
-                              <Link href={internalHref} className="font-mono text-xs font-semibold text-primary hover:underline">
+                {visibleSections.some((section) => section.key === "prs" && section.count > 0) && (
+                  <ResultSection title="Pull Requests" description="Matched by title, number, author, or labels" count={filteredPrs.length}>
+                    {filteredPrs.slice(0, 16).map((item) => {
+                      const repoSegment = getInternalRepoSegment(item.repo);
+                      const internalHref = `/pr/${repoSegment}/${item.prNumber}`;
+                      const githubHref = `https://github.com/${item.repo}/pull/${item.prNumber}`;
+                      const stateLabel = item.mergedAt ? "Merged" : item.state || "Closed";
+                      return (
+                        <li key={`${item.repo}-${item.prNumber}`} className="px-5 py-3.5 transition-colors hover:bg-[var(--surface-2)]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                              <Link href={internalHref} className="font-mono text-xs font-semibold text-[var(--brand-strong)] hover:underline">
                                 #{item.prNumber}
                               </Link>
-                              <span className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground">
-                                {item.mergedAt ? "Merged" : item.state || "Closed"}
-                              </span>
+                              <LedgerBadge token={item.mergedAt ? "final" : item.state === "open" ? "review" : "draft"}>
+                                {stateLabel}
+                              </LedgerBadge>
                               {item.governanceState && (
-                                <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] text-primary">
+                                <span className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">
                                   {item.governanceState.replace(/_/g, " ")}
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-3">
-                              <span className="text-xs text-muted-foreground">{item.repo.split("/")[1] || item.repo}</span>
+                            <div className="flex items-center gap-3 text-xs text-[var(--ink-faint)]">
+                              <span className="font-mono">{item.repo.split("/")[1] || item.repo}</span>
                               <a
                                 href={githubHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-primary"
+                                className="inline-flex items-center gap-1 hover:text-[var(--ink)]"
                               >
                                 GitHub <ExternalLink className="h-3 w-3" />
                               </a>
                             </div>
                           </div>
-                          <Link href={internalHref} className="mt-2 block text-sm font-medium text-foreground hover:text-primary">
+                          <Link href={internalHref} className="mt-1.5 block text-sm font-medium text-[var(--ink)] hover:text-[var(--brand-strong)]">
                             {item.title || "Untitled PR"}
                           </Link>
-                          <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                          <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px] text-[var(--ink-faint)]">
                             {item.author && <span>Author: {item.author}</span>}
                             {formatDate(item.updatedAt) && <span>Updated: {formatDate(item.updatedAt)}</span>}
                           </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ResultSection>
-              )}
+                        </li>
+                      );
+                    })}
+                  </ResultSection>
+                )}
 
-              {visibleSections.some((section) => section.key === "issues" && section.count > 0) && (
-                <ResultSection title="Issues" description="Internal issue pages plus direct GitHub context." count={filteredIssues.length}>
-                  {filteredIssues.slice(0, 16).map((item) => {
-                    const repoSegment = getInternalRepoSegment(item.repo);
-                    const internalHref = `/issue/${repoSegment}/${item.issueNumber}`;
-                    const githubHref = `https://github.com/${item.repo}/issues/${item.issueNumber}`;
-                    return (
-                      <li key={`${item.repo}-${item.issueNumber}`}>
-                        <div className="rounded-lg border border-border bg-background/40 px-4 py-3">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
+                {visibleSections.some((section) => section.key === "issues" && section.count > 0) && (
+                  <ResultSection title="Issues" description="Repository issues matching your query" count={filteredIssues.length}>
+                    {filteredIssues.slice(0, 16).map((item) => {
+                      const repoSegment = getInternalRepoSegment(item.repo);
+                      const internalHref = `/issue/${repoSegment}/${item.issueNumber}`;
+                      const githubHref = `https://github.com/${item.repo}/issues/${item.issueNumber}`;
+                      return (
+                        <li key={`${item.repo}-${item.issueNumber}`} className="px-5 py-3.5 transition-colors hover:bg-[var(--surface-2)]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex min-w-0 flex-1 items-center gap-2">
-                              <Link href={internalHref} className="font-mono text-xs font-semibold text-primary hover:underline">
+                              <Link href={internalHref} className="font-mono text-xs font-semibold text-[var(--brand-strong)] hover:underline">
                                 #{item.issueNumber}
                               </Link>
-                              <span className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground">
+                              <LedgerBadge token={item.state === "open" ? "review" : "draft"}>
                                 {item.state || "Closed"}
-                              </span>
+                              </LedgerBadge>
                             </div>
-                            <div className="flex items-center gap-3">
-                              <span className="text-xs text-muted-foreground">{item.repo.split("/")[1] || item.repo}</span>
+                            <div className="flex items-center gap-3 text-xs text-[var(--ink-faint)]">
+                              <span className="font-mono">{item.repo.split("/")[1] || item.repo}</span>
                               <a
                                 href={githubHref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-primary"
+                                className="inline-flex items-center gap-1 hover:text-[var(--ink)]"
                               >
                                 GitHub <ExternalLink className="h-3 w-3" />
                               </a>
                             </div>
                           </div>
-                          <Link href={internalHref} className="mt-2 block text-sm font-medium text-foreground hover:text-primary">
+                          <Link href={internalHref} className="mt-1.5 block text-sm font-medium text-[var(--ink)] hover:text-[var(--brand-strong)]">
                             {item.title || "Untitled issue"}
                           </Link>
-                          <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                          <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px] text-[var(--ink-faint)]">
                             {item.author && <span>Author: {item.author}</span>}
                             {formatDate(item.updatedAt) && <span>Updated: {formatDate(item.updatedAt)}</span>}
                           </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ResultSection>
-              )}
+                        </li>
+                      );
+                    })}
+                  </ResultSection>
+                )}
 
-              {visibleSections.some((section) => section.key === "people" && section.count > 0) && (
-                <ResultSection title="Users" description="Authors, reviewers, editors, and active contributors." count={filteredPeople.length}>
-                  {filteredPeople.slice(0, 16).map((item) => {
-                    const total = item.eipCount + item.prCount + item.issueCount + item.reviewCount;
-                    const href = `/user/${encodeURIComponent(item.name)}`;
-                    return (
-                      <li key={item.name}>
-                        <Link
-                          href={href}
-                          className="block rounded-lg border border-border bg-background/40 px-4 py-3 transition-colors hover:border-primary/30 hover:bg-muted/40"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
+                {visibleSections.some((section) => section.key === "people" && section.count > 0) && (
+                  <ResultSection title="Users" description="Authors, reviewers, editors, and contributors" count={filteredPeople.length}>
+                    {filteredPeople.slice(0, 16).map((item) => {
+                      const total = item.eipCount + item.prCount + item.issueCount + item.reviewCount;
+                      const href = `/contributors/${encodeURIComponent(item.name)}`;
+                      return (
+                        <li key={item.name}>
+                          <Link
+                            href={href}
+                            className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--surface-2)]"
+                          >
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-semibold text-foreground">{item.name}</span>
+                                <span className="text-sm font-semibold text-[var(--ink)]">{item.name}</span>
                                 {item.role && (
-                                  <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] text-primary">
-                                    {item.role}
-                                  </span>
+                                  <LedgerBadge token="interface">{item.role}</LedgerBadge>
                                 )}
                               </div>
-                              <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
+                              <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[11px] text-[var(--ink-faint)]">
                                 <span>EIPs: {item.eipCount}</span>
                                 <span>PRs: {item.prCount}</span>
                                 <span>Issues: {item.issueCount}</span>
@@ -1005,55 +837,21 @@ function SearchPageContent() {
                               </div>
                             </div>
                             <div className="text-right">
-                              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Total</p>
-                              <p className="text-base font-semibold text-foreground">{total}</p>
+                              <p className="eyebrow">Total</p>
+                              <p className="t-figure text-xl">{total}</p>
                             </div>
-                          </div>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ResultSection>
-              )}
-            </div>
-          )}
-        </section>
-      )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ResultSection>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
     </div>
-  );
-}
-
-function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </div>
-  );
-}
-
-function FilterChip({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-        active
-          ? "border-primary/30 bg-primary/10 text-primary"
-          : "border-border bg-muted/40 text-muted-foreground hover:border-primary/30 hover:text-foreground"
-      )}
-    >
-      {label}
-    </button>
   );
 }
 
@@ -1063,56 +861,34 @@ function TopResultCard({ item }: { item: ProposalSearchResult }) {
   return (
     <Link
       href={`/${item.repo}/${item.number}`}
-      className="group block rounded-xl border border-primary/40 bg-primary/5 p-5 shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:shadow-md sm:p-6"
+      className="group block rounded-md border-[1.5px] border-[var(--ink)] bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--surface-2)] sm:p-6"
     >
-      <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary">
-        <Sparkles className="h-3.5 w-3.5" />
-        Top result
+      <div className="mb-2.5 flex items-center gap-2">
+        <span className="inline-block h-[7px] w-[7px] rounded-[1px] bg-[var(--brand)]" />
+        <span className="eyebrow text-[var(--brand-strong)]">Top Match</span>
       </div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-lg font-bold text-primary">
+            <span className="font-mono text-lg font-bold text-[var(--brand-strong)]">
               {prefix}-{item.number}
             </span>
-            <span className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground">
-              {item.status}
-            </span>
+            <LedgerBadge token={item.status}>{item.status}</LedgerBadge>
             {(item.category || item.type) && (
-              <span className="rounded-full border border-border bg-muted/30 px-2 py-0.5 text-[11px] text-muted-foreground">
+              <span className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-muted)]">
                 {item.category || item.type}
               </span>
             )}
           </div>
-          <p className="mt-2 text-base font-semibold text-foreground sm:text-lg">{item.title}</p>
-          {item.author && <p className="mt-1 text-sm text-muted-foreground">{item.author}</p>}
+          <p className="dec-title mt-2 text-lg font-bold text-[var(--ink)] sm:text-xl">{item.title}</p>
+          {item.author && <p className="mt-1 text-xs text-[var(--ink-muted)]">{item.author}</p>}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg persona-gradient px-4 py-2 text-sm font-semibold text-black transition-opacity group-hover:opacity-90">
+        <span className="btn-primary inline-flex shrink-0 items-center gap-1.5 text-xs">
           Open {prefix}-{item.number}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
     </Link>
-  );
-}
-
-function OverviewCard({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card/60 p-4">
-      <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-        {icon}
-        {title}
-      </div>
-      <p className="mt-2 text-sm text-muted-foreground">{description}</p>
-    </div>
   );
 }
 
@@ -1128,33 +904,33 @@ function ResultSection({
   title: string;
   description: string;
   count: number;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const rows = React.Children.toArray(children);
+  const rows = Children.toArray(children);
   const hiddenCount = rows.length - SECTION_PREVIEW_ROWS;
   const visibleRows = expanded ? rows : rows.slice(0, SECTION_PREVIEW_ROWS);
 
   return (
-    <section className="rounded-xl border border-border bg-card/60 p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
+    <section className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] px-5 py-3.5">
         <div>
-          <h2 className="dec-title text-lg font-semibold tracking-tight text-foreground sm:text-xl">{title}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+          <h2 className="t-h3">{title}</h2>
+          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{description}</p>
         </div>
-        <span className="rounded-full border border-border bg-muted/40 px-3 py-1 text-xs text-muted-foreground">
+        <span className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--ink-muted)]">
           {count} result{count === 1 ? "" : "s"}
         </span>
       </div>
-      <ul className="space-y-3">{visibleRows}</ul>
+      <ul className="divide-y divide-[var(--border)]">{visibleRows}</ul>
       {hiddenCount > 0 && (
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background/40 px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
         >
           {expanded ? "Show less" : `Show all ${rows.length}`}
-          <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} />
+          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} />
         </button>
       )}
     </section>
