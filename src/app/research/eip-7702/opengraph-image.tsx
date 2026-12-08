@@ -11,11 +11,11 @@ export default function Image() {
   return new ImageResponse(
     ogCard({
       badge: 'EIP-7702',
-      meta: '12.08M mainnet txns',
+      meta: '9.3M mainnet txns',
       section: 'ON-CHAIN FORENSICS',
       title: 'EIP-7702, past the headlines',
       rows: [
-        'Nov 2026 dropped 48% to 870.5k txns, yet 1.36% of mainnet txs still use 7702.',
+        'Nov 2026 eased ~5% to 795.7k txns; 1.36% of mainnet txs still use 7702.',
         '97% of sampled mainnet delegations point to real smart-account contracts.',
       ],
       chips: ['Final', 'Core', 'Pectra', 'ACDE #250'],

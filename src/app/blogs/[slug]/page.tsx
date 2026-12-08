@@ -25,7 +25,11 @@ import {
 import { client } from "@/lib/orpc";
 import { LINKEDIN_NEWSLETTER_URL } from "@/lib/featured";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
-import { Eip7702UsageCharts } from "@/app/research/eip-7702/_client";
+import {
+  Eip7702EmbeddedCharts,
+  Eip7702HowItWorksDiagram,
+  Eip7702SecurityShiftDiagram,
+} from "@/components/blogs/eip7702-blog-visuals";
 import { PageComments } from "@/components/page-comments";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -480,11 +484,6 @@ export default function BlogPostPage() {
       {/* ── Full-page centered article body (no sidebar) ── */}
       <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6">
         <article className="min-w-0">
-          {post.slug === "why-eip-7702-delegations-pulled-back-in-late-2026" && (
-            <div className="mb-8">
-              <Eip7702UsageCharts />
-            </div>
-          )}
           <div className="prose prose-sm sm:prose-base dark:prose-invert max-w-none
             prose-headings:font-serif prose-headings:font-bold prose-headings:tracking-tight
             prose-p:text-[var(--ink)]/90 prose-p:leading-relaxed
@@ -492,7 +491,24 @@ export default function BlogPostPage() {
             prose-img:rounded-[var(--l-radius)] prose-img:border prose-img:border-[var(--border)]
             prose-pre:rounded-[var(--l-radius)] prose-pre:border prose-pre:border-[var(--border)] prose-pre:bg-[var(--surface-2)]
             prose-code:text-[var(--brand-strong)] prose-code:bg-[var(--surface-2)] prose-code:rounded prose-code:px-1 prose-code:py-0.5">
-            <MarkdownRenderer content={post.content} skipPreamble />
+            {post.content.includes("[[embed:") ? (
+              post.content
+                .split(/(\[\[embed:[a-z0-9-]+\]\])/g)
+                .map((part, idx) => {
+                  const match = part.match(/^\[\[embed:([a-z0-9-]+)\]\]$/);
+                  if (match) {
+                    const key = match[1];
+                    if (key === "7702-how-it-works") return <Eip7702HowItWorksDiagram key={idx} />;
+                    if (key === "7702-security-shift") return <Eip7702SecurityShiftDiagram key={idx} />;
+                    if (key === "eip-7702-charts") return <Eip7702EmbeddedCharts key={idx} />;
+                    return null;
+                  }
+                  if (!part.trim()) return null;
+                  return <MarkdownRenderer key={idx} content={part} skipPreamble />;
+                })
+            ) : (
+              <MarkdownRenderer content={post.content} skipPreamble />
+            )}
           </div>
 
           {/* Tags */}

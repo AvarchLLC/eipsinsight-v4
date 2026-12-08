@@ -164,7 +164,7 @@ function SplitBar({ title, segs }: { title: string; segs: { label: string; pct: 
   );
 }
 
-export function Eip7702UsageCharts() {
+export function Eip7702UsageCharts({ onChartClick }: { onChartClick?: () => void } = {}) {
   const axisBase = {
     axisLabel: { color: 'var(--ink-faint)', fontSize: 10 },
     axisLine: { lineStyle: { color: 'var(--border)' } }, axisTick: { show: false },
@@ -205,23 +205,32 @@ export function Eip7702UsageCharts() {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div
+          onClick={onChartClick}
+          className={`rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4 ${onChartClick ? 'cursor-pointer transition-colors hover:border-[var(--ink)]' : ''}`}
+        >
           <span className="eyebrow">Set-code (7702) transactions / month</span>
           <div className="mt-2 h-[210px] w-full">
-            <ReactECharts option={volumeOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+            <ReactECharts option={volumeOption} style={{ height: 210, width: '100%' }} opts={{ renderer: 'svg' }} />
           </div>
         </div>
-        <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div
+          onClick={onChartClick}
+          className={`rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4 ${onChartClick ? 'cursor-pointer transition-colors hover:border-[var(--ink)]' : ''}`}
+        >
           <span className="eyebrow">Failed 7702 transactions / month</span>
           <div className="mt-2 h-[210px] w-full">
-            <ReactECharts option={failOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+            <ReactECharts option={failOption} style={{ height: 210, width: '100%' }} opts={{ renderer: 'svg' }} />
           </div>
         </div>
       </div>
-      <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+      <div
+        onClick={onChartClick}
+        className={`rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4 ${onChartClick ? 'cursor-pointer transition-colors hover:border-[var(--ink)]' : ''}`}
+      >
         <span className="eyebrow">Unique 7702 senders &amp; share of all mainnet transactions / month</span>
         <div className="mt-2 h-[210px] w-full">
-          <ReactECharts option={sendersShareOption} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'svg' }} />
+          <ReactECharts option={sendersShareOption} style={{ height: 210, width: '100%' }} opts={{ renderer: 'svg' }} />
         </div>
       </div>
     </div>
