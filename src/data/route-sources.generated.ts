@@ -140,6 +140,7 @@ export const ROUTE_SOURCES: RouteSource[] = [
   { pattern: "/admin", source: "src/app/admin/page.tsx" },
   { pattern: "/blobs", source: "src/app/blobs/page.tsx" },
   { pattern: "/blogs", source: "src/app/blogs/page.tsx" },
+  { pattern: "/bn254", source: "src/app/bn254/page.tsx" },
   { pattern: "/calls", source: "src/app/calls/page.tsx" },
   { pattern: "/eipip", source: "src/app/eipip/page.tsx" },
   { pattern: "/lucid", source: "src/app/lucid/page.tsx" },

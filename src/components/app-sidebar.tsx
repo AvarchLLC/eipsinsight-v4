@@ -230,6 +230,7 @@ const sidebarSections: SidebarSection[] = [
         href: "/pq",
         items: [
           { title: "Overview", href: "/pq/overview" },
+          { title: "BN254 Exposure", href: "/bn254" },
           { title: "EIP Registry", href: "/pq/eips" },
           { title: "Roadmap Coverage", href: "/pq/roadmap" },
           { title: "Dependencies", href: "/pq/dependencies" },
