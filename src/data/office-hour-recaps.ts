@@ -183,6 +183,46 @@ export const OFFICE_HOUR_RECAPS: OhRecap[] = [
       "Sam: look into the Stagnant bot, reported as still creating issues.",
     ],
     nextMeeting: "Meeting #122, Dec 15, 2026",
+    tldr: {
+      "Key outcomes": [
+        "ERC-8330 moved to Final, the sixth of @david-hay's family of ERCs, after confirming its stream keys off a subject-ID currency from a publicly available list.",
+        "ERC-7656 errata merged: a 173-byte deployed-bytecode fix (ERCs#1977) and an IERC165 import-path fix (ERCs#1978), with ERC author @sullof on the call.",
+        "EIP-1930 brought back to Draft with minor readability suggestions for @wighawag to address.",
+        "Two new post-quantum precompile proposals reviewed: SLH-DSA verification (EIPs#12812) and Remove P256VERIFY (EIPs#12811).",
+        "@TMerlini checked in on the merged ERC-8373 Post-Quantum Anchored Key-Binding and was encouraged to take it to the Core Dev calls.",
+      ],
+      Blockers: [
+        "The editor bot stopped commenting on and processing PRs, leaving EIPs#12825, EIPs#12819, EIPs#12820, EIPs#12821 and EIPs#12822 stuck with no status. @SamWilsn lacks the permissions to fix it and will escalate to the EF; authors must close and reopen their PRs once it is fixed.",
+        "Cyber Sentry's Stagnant bot was reported as still creating issues and needs a look.",
+      ],
+      "Next meeting": "Meeting #122, December 15, 2026 at 16:00 UTC.",
+    },
+    keyDecisions: [
+      {
+        original_text: "ERC-8330 (ERCs#2252) is approved to move to Final, after confirming its stream keys off a subject-ID currency from a publicly available list.",
+        timestamp: "00:05:28",
+      },
+      {
+        original_text: "ERC-7656 errata (ERCs#1977 and ERCs#1978) are accepted and merged.",
+        timestamp: "00:14:00",
+      },
+      {
+        original_text: "EIP-1930 (EIPs#12791) returns to Draft; @SamWilsn left minor readability suggestions for the author to address.",
+        timestamp: "00:22:24",
+      },
+      {
+        original_text: "The bot-blocked PRs (EIPs#12825, EIPs#12819, EIPs#12820, EIPs#12821, EIPs#12822) are good to merge once the bot is fixed.",
+        timestamp: "00:33:01",
+      },
+      {
+        original_text: "No PRs will be force-merged while the bot is down; the queue waits for the bot to resume.",
+        timestamp: "00:31:20",
+      },
+      {
+        original_text: "EIP-8298 (EIPs#12794) translation-tier and batch-anchoring changes are accepted.",
+        timestamp: "00:34:58",
+      },
+    ],
   },
   {
     series: "eipoh",
