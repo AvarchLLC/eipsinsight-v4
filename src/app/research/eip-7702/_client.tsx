@@ -7,19 +7,19 @@ import { PageHead } from '@/components/ledger/page-head';
 import { chartTooltip } from '@/lib/chart-theme';
 
 // ── Monthly type-4 transaction counts from ClickHouse `ethereum.transactions`
-// (mainnet, 2025-05-07 through 2026-11-30; Dec 1-4 partial: 92,605 txns, 12,083,230 total).
+// (mainnet, 2025-05-07 onward; ~9.3M distinct all-time since Pectra).
 // Fail % and decoded authorization-list samples are from our Reth node (3 Dec 2026).
 
 const MONTHLY: [string, number, number, number, number][] = [
   // [month, set-code txns (ClickHouse), fail % (Reth), unique senders (ClickHouse), mainnet share % (ClickHouse)]
   // counts are DISTINCT tx-hashes (ReplacingMergeTree rows are ~2x duplicated for
   // recent months; plain count() over-reports, so these are deduped/true).
-  ['May 25', 72548, 1.3, 20836, 0.21], ['Jun 25', 123969, 3.5, 36412, 0.3], ['Jul 25', 175709, 5.5, 48118, 0.38],
+  ['May 25', 72548, 1.3, 20836, 0.17], ['Jun 25', 123969, 3.5, 36412, 0.3], ['Jul 25', 175709, 5.5, 48118, 0.38],
   ['Aug 25', 243349, 4.2, 55092, 0.47], ['Sep 25', 247369, 3.4, 51414, 0.51], ['Oct 25', 302122, 3.4, 40762, 0.63],
   ['Nov 25', 254198, 2.9, 27214, 0.56], ['Dec 25', 307688, 4.3, 30145, 0.6], ['Jan 26', 327825, 11.3, 35328, 0.47],
   ['Feb 26', 306967, 14.5, 29105, 0.5], ['Mar 26', 667574, 6.4, 35057, 0.97], ['Apr 26', 718819, 3.2, 52190, 0.99],
   ['May 26', 770520, 3.3, 64100, 1.14], ['Jun 26', 584748, 3.9, 42435, 0.93], ['Jul 26', 697600, 4.1, 57342, 0.96],
-  ['Aug 26', 858126, 3.4, 52199, 1.22], ['Sep 26', 832012, 3.5, 67655, 1.44], ['Oct 26', 835270, 2.1, 51253, 1.51],
+  ['Aug 26', 858126, 3.4, 52199, 1.22], ['Sep 26', 832012, 3.5, 67655, 1.46], ['Oct 26', 835270, 2.1, 51253, 1.51],
   ['Nov 26', 795677, 2.5, 39736, 1.36],
 ];
 
@@ -36,7 +36,7 @@ const CODE_SIZES = [772, 6905, 7314, 11185, 3266, 8974, 23741, 3639, 9768, 24504
 
 const STATS: { k: string; v: string; sub: string }[] = [
   { k: '9.3M', v: 'set-code txns', sub: 'all-time since Pectra (distinct)' },
-  { k: '~800k', v: 'per month', sub: 'steady through H2 2026' },
+  { k: '~800k', v: 'per month', sub: 'easing from ~860k summer peak' },
   { k: '89', v: 'distinct delegates', sub: 'in a 4,000-tx sample' },
   { k: '0', v: 'sweeper-sized', sub: 'in the top of that sample' },
 ];
@@ -110,7 +110,7 @@ const TIMELINE: {
     linkLabel: 'ACDE #250',
   },
   {
-    date: '3 Dec 2026',
+    date: 'Dec 2026',
     title: 'ethereum.org removal guide',
     note: 'Official guide published on checking delegations across every chain (even 0-balance) and revoking inside your wallet.',
     tone: 'ok',
@@ -251,16 +251,17 @@ export function Eip7702Research() {
           <>
             Everyone cites the <span className="accent">63% malicious delegations</span> figure. We checked 9.3M
             type-4 transactions and decoded 4,000 authorization lists from our own mainnet data. The result cuts two
-            ways: usage has held steady at ~800k a month (the &quot;collapse&quot; you may have read about is a
-            counting artifact), and <strong className="text-[var(--ink)]">97% of sampled delegations</strong> still
-            point to real smart-account contracts, not sweepers.
+            ways: usage has only eased gently from its summer peak (~860k to ~800k a month, a few percent monthly,
+            nothing like the &quot;collapse&quot; the duplicate-row count implied), and by code size{' '}
+            <strong className="text-[var(--ink)]">97% of sampled delegations</strong> look like real smart-account
+            contracts, not sweepers.
           </>
         }
       />
 
       <div className="wrap py-6 sm:py-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-[var(--ink-muted)]">Visual summary (our mainnet data, as of 4 Dec 2026)</span>
+          <span className="text-xs text-[var(--ink-muted)]">Visual summary (our mainnet data, as of 8 Dec 2026)</span>
           <div className="flex flex-wrap gap-2">
             <Link href="/research/eip-7702/detailed" className="btn inline-flex items-center gap-1.5 text-xs">
               Plain-English breakdown <ArrowRight className="h-3.5 w-3.5" />
@@ -284,8 +285,8 @@ export function Eip7702Research() {
         <div className="mt-6 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed text-[var(--ink-muted)]">
           <strong className="text-[var(--ink)]">The short version:</strong> EIP-7702 works as specified, but one
           phished or compromised signature installs persistent code (<span className="mono">0xef0100</span>) until
-          revoked. Despite the Oct 29 Binance 14 drain and tighter wallet allowlists, monthly volume held roughly
-          flat (Oct 835k, Nov 796k), and it is still ~1.4% of all mainnet transactions.
+          revoked. Despite the Oct 29 Binance 14 drain and tighter wallet allowlists, monthly volume eased only
+          modestly (Oct 835k, Nov 796k, Dec on a ~755k pace), and it is still ~1.4% of all mainnet transactions.
         </div>
 
         {/* Timeline (historical context) */}
@@ -351,14 +352,18 @@ export function Eip7702Research() {
 
         {/* Adoption + fail rate */}
         <section className="mt-10">
-          <Head id="adoption" eyebrow="Mainnet usage" title="Steady at ~800k a month, not a collapse" />
+          <Head id="adoption" eyebrow="Mainnet usage" title="A gentle decline, not a collapse" />
           <Eip7702UsageCharts />
           <p className="mt-3 text-sm text-[var(--ink-muted)]">
-            On the true deduped counts, H2 2026 is a plateau: <strong className="text-[var(--ink)]">858k</strong> (Aug),{' '}
-            <strong className="text-[var(--ink)]">835k</strong> (Oct, ~1.5% mainnet share),{' '}
-            <strong className="text-[var(--ink)]">796k</strong> (Nov). The widely-quoted &quot;48% November drop&quot;
-            comes from counting duplicate table rows, not real transactions. Failures sit at 2 to 5%, bar an early-2026
-            spike to ~14% while wallets shook out the flow.
+            On the true deduped counts, H2 2026 slopes gently down from the August peak:{' '}
+            <strong className="text-[var(--ink)]">858k</strong> (Aug), <strong className="text-[var(--ink)]">832k</strong>{' '}
+            (Sep), <strong className="text-[var(--ink)]">835k</strong> (Oct, ~1.5% mainnet share),{' '}
+            <strong className="text-[var(--ink)]">796k</strong> (Nov), and December on a{' '}
+            <strong className="text-[var(--ink)]">~755k</strong> pace (183k in its first eight days, 1.17% share). That is
+            a real but mild softening, a few percent a month and ~12% off the peak, not the &quot;48% November drop&quot;
+            you may have seen. That figure is a counting artifact: a plain row count double-counts October&apos;s
+            duplicate table rows, so on distinct transactions October to November is only about -5%. Failures sit at
+            2 to 5% (Dec ~3.2%), bar an early-2026 spike to ~14% while wallets shook out the flow.
           </p>
         </section>
 
@@ -405,7 +410,7 @@ export function Eip7702Research() {
             <p className="max-w-[46rem] text-sm leading-relaxed text-[var(--ink-muted)]">
               A single 7702 transaction can carry a whole list of authorizations, one per account. That is the feature
               that makes temporary delegation and sponsored onboarding work. It is also the mechanism behind the{' '}
-              <strong className="text-[var(--ink)]">Binance 14</strong> drain: TRM Labs traced a single transaction
+              <strong className="text-[var(--ink)]">Binance 14</strong> drain: investigators traced a single transaction
               packing <strong className="text-[var(--ink)]">50 consecutive-nonce authorizations</strong> against one
               compromised MPC signer so one would land on-chain, enabling persistent drains (~$2.5B estimated by
               Blockaid on Ethereum out of ~$6.3B total across chains) even after withdrawals were paused.
@@ -518,33 +523,40 @@ export function Eip7702Research() {
 
         {/* setCodeFrom */}
         <section className="mt-10">
-          <Head id="setcodefrom" eyebrow="The risk no one is reporting yet" title="The next footgun: setCodeFrom" />
+          <Head id="setcodefrom" eyebrow="The risk still being debated" title="The next footgun: the setCodeFrom path" />
           <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-            <svg viewBox="0 0 900 150" className="w-full" role="img" aria-label="setCodeFrom can brick funds">
+            <svg viewBox="0 0 900 150" className="w-full" role="img" aria-label="setCodeFrom, EIP-3607 and EIP-8151 chain">
               {[
-                { x: 10, t: 'EOA with a', b: '7702 delegation', c: GREEN },
-                { x: 240, t: 'owner calls', b: 'setCodeFrom', c: GOLD },
-                { x: 470, t: 'ecrecover', b: 'disabled', c: GOLD },
-                { x: 700, t: 'funds', b: 'bricked', c: RED },
+                { x: 6, t: 'EOA with a', b: '7702 delegation', c: GREEN },
+                { x: 184, t: 'adopts code:', b: 'setCodeFrom', c: GOLD },
+                { x: 362, t: 'EIP-3607 stops', b: 'ECDSA txns', c: GOLD },
+                { x: 540, t: 'if EIP-8151:', b: 'ecrecover limited', c: GOLD },
+                { x: 718, t: 'some permit', b: 'flows break', c: RED },
               ].map((s, i) => (
                 <g key={s.x}>
-                  <rect x={s.x} y={45} width={180} height={60} rx={8} fill="var(--surface-2)" stroke={s.c} strokeWidth={1.5} />
-                  <text x={s.x + 90} y={72} textAnchor="middle" fontSize={13} fill="var(--ink-muted)">{s.t}</text>
-                  <text x={s.x + 90} y={92} textAnchor="middle" fontSize={15} fontWeight="700" fill={s.c} fontFamily="ui-monospace,monospace">{s.b}</text>
-                  {i < 3 && <text x={s.x + 210} y={80} textAnchor="middle" fontSize={20} fill="var(--ink-faint)">→</text>}
+                  <rect x={s.x} y={45} width={150} height={60} rx={8} fill="var(--surface-2)" stroke={s.c} strokeWidth={1.5} />
+                  <text x={s.x + 75} y={72} textAnchor="middle" fontSize={11} fill="var(--ink-muted)">{s.t}</text>
+                  <text x={s.x + 75} y={92} textAnchor="middle" fontSize={12.5} fontWeight="700" fill={s.c} fontFamily="ui-monospace,monospace">{s.b}</text>
+                  {i < 4 && <text x={s.x + 167} y={80} textAnchor="middle" fontSize={18} fill="var(--ink-faint)">→</text>}
                 </g>
               ))}
             </svg>
             <p className="mt-2 text-center text-xs text-[var(--ink-faint)]">
-              Opt-in, and a dead end for some protocols: if only <span className="mono">ecrecover</span> can move your
-              funds, they are stuck.
+              Two separate proposals, not one step. <span className="mono">setCodeFrom</span> (EIP-8298) only swaps in
+              new code; EIP-3607 is what then blocks plain ECDSA transactions, and only the separate, still-debated
+              EIP-8151 would also restrict <span className="mono">ecrecover</span>. Even then it is specific signature
+              paths (like ERC-2612 permits) that break, not every asset frozen.
             </p>
           </div>
           <p className="mt-3 max-w-[50rem] text-sm leading-relaxed text-[var(--ink-muted)]">
-            Core devs scoped this in the open on{' '}
+            Core devs kept <span className="mono">setCodeFrom</span> (<Link href="/eip/8298" className="text-[var(--brand-strong)] hover:underline">EIP-8298</Link>){' '}
+            in bogota-devnet-3 on{' '}
             <Link href="/calls/acde/250" className="text-[var(--brand-strong)] hover:underline">ACDE #250</Link>{' '}
-            (3 Dec 2026) for DevNet 3 on the post-quantum path, and kept it in. Same failure mode as the phishing story,
-            a signature that gives away more than the signer understood, showing up a year early through a different door.
+            (3 Dec 2026) while debating <Link href="/eip/7851" className="text-[var(--brand-strong)] hover:underline">EIP-7851</Link>{' '}
+            as an alternative and the controversial <Link href="/eip/8151" className="text-[var(--brand-strong)] hover:underline">EIP-8151</Link>{' '}
+            (the one that touches <span className="mono">ecrecover</span>). The worry is the same shape as the phishing
+            story: a migration that quietly removes an authority the owner was still relying on, showing up a year early
+            through a different door.
           </p>
         </section>
 
@@ -576,8 +588,8 @@ export function Eip7702Research() {
             <Link href="/research" className="btn inline-flex items-center gap-1.5">More research</Link>
           </div>
           <p className="mt-6 text-xs text-[var(--ink-faint)]">
-            Figures as of 3 December 2026, worked out from on-chain data ourselves. Delegate shares are from a
-            4,000-transaction sample and shift with the window.
+            Volume figures as of 8 December 2026, worked out from on-chain data ourselves. Delegate shares are from a
+            4,000-transaction sample (3 December 2026) and shift with the window.
           </p>
 
           <div className="mt-8 border-t border-[var(--border)] pt-5">
@@ -587,6 +599,8 @@ export function Eip7702Research() {
                 <Link href="/eip/7702" className="text-[var(--brand-strong)] hover:underline">EIP-7702</Link>{' '}
                 · <Link href="/eip/8476" className="text-[var(--brand-strong)] hover:underline">EIP-8476</Link>{' '}
                 · <Link href="/eip/8298" className="text-[var(--brand-strong)] hover:underline">EIP-8298</Link>{' '}
+                · <Link href="/eip/7851" className="text-[var(--brand-strong)] hover:underline">EIP-7851</Link>{' '}
+                · <Link href="/eip/8151" className="text-[var(--brand-strong)] hover:underline">EIP-8151</Link>{' '}
                 · <Link href="/erc/4337" className="text-[var(--brand-strong)] hover:underline">ERC-4337</Link>{' '}
                 · <Link href="/erc/7201" className="text-[var(--brand-strong)] hover:underline">ERC-7201</Link>{' '}
                 · <Link href="/erc/7739" className="text-[var(--brand-strong)] hover:underline">ERC-7739</Link>{' '}

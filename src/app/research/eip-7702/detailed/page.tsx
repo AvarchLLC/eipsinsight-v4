@@ -63,7 +63,7 @@ const CONCEPTS = [
   {
     term: 'What is SETCODEFROM (EIP-8298) vs. EIP-7851 vs. EIP-8151?',
     simple:
-      'On the post-quantum / Frame Transactions (EIP-8141) roadmap discussed at ACDE #250 (Dec 3, 2026), core devs kept SETCODEFROM (EIP-8298) in bogota-devnet-3, proposed EIP-7851 (SETSELFDELEGATE) as a simpler alternative, and deferred EIP-8151 (disabling ecrecover) because breaking ecrecover could brick funds in legacy contracts.',
+      'On the post-quantum / Frame Transactions (EIP-8141) roadmap discussed at ACDE #250 (Dec 3, 2026), core devs kept SETCODEFROM (EIP-8298) in bogota-devnet-3, proposed EIP-7851 (SETSELFDELEGATE) as a simpler alternative, and treated EIP-8151 (restricting ecrecover) as the controversial piece, because it could break signature-based access (like ERC-2612 permits) in some legacy contracts.',
   },
   {
     term: 'How do I check and revoke a delegation safely?',
