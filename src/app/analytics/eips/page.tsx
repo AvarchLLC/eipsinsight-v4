@@ -180,6 +180,7 @@ export default function EIPsAnalyticsPage() {
             : 60;
 
   const [loading, setLoading] = useState(true);
+  const [throughputView, setThroughputView] = useState<"line" | "scatter">("line");
   const [error, setError] = useState<string | null>(null);
   const [kpis, setKpis] = useState<{ total?: number } | null>(null);
   const [crossTab, setCrossTab] = useState<CrossTabRow[]>([]);
@@ -582,14 +583,92 @@ export default function EIPsAnalyticsPage() {
           end: 100,
         },
       ],
+      series:
+        throughputView === "scatter"
+          ? [
+              { name: "Draft", type: "scatter", symbolSize: (v: number) => Math.min(30, Math.max(8, 6 + Math.sqrt(v || 0) * 4)), data: throughput.map((r) => Number(r.draft || 0)), itemStyle: { color: STATUS_COLORS.Draft } },
+              { name: "Review", type: "scatter", symbolSize: (v: number) => Math.min(30, Math.max(8, 6 + Math.sqrt(v || 0) * 4)), data: throughput.map((r) => Number(r.review || 0)), itemStyle: { color: STATUS_COLORS.Review } },
+              { name: "Last Call", type: "scatter", symbolSize: (v: number) => Math.min(30, Math.max(8, 6 + Math.sqrt(v || 0) * 4)), data: throughput.map((r) => Number(r.lastCall || 0)), itemStyle: { color: STATUS_COLORS["Last Call"] } },
+              { name: "Final", type: "scatter", symbolSize: (v: number) => Math.min(30, Math.max(8, 6 + Math.sqrt(v || 0) * 4)), data: throughput.map((r) => Number(r.final || 0)), itemStyle: { color: STATUS_COLORS.Final } },
+            ]
+          : [
+              { name: "Draft", type: "line", smooth: true, symbol: "none", data: throughput.map((r) => Number(r.draft || 0)), lineStyle: { width: 2, color: STATUS_COLORS.Draft }, areaStyle: { color: `${STATUS_COLORS.Draft}1A` } },
+              { name: "Review", type: "line", smooth: true, symbol: "none", data: throughput.map((r) => Number(r.review || 0)), lineStyle: { width: 2, color: STATUS_COLORS.Review }, areaStyle: { color: `${STATUS_COLORS.Review}1A` } },
+              { name: "Last Call", type: "line", smooth: true, symbol: "none", data: throughput.map((r) => Number(r.lastCall || 0)), lineStyle: { width: 2, color: STATUS_COLORS["Last Call"] }, areaStyle: { color: `${STATUS_COLORS["Last Call"]}1A` } },
+              { name: "Final", type: "line", smooth: true, symbol: "none", data: throughput.map((r) => Number(r.final || 0)), lineStyle: { width: 2.5, color: STATUS_COLORS.Final }, areaStyle: { color: `${STATUS_COLORS.Final}24` } },
+            ],
+    };
+  }, [throughput, throughputView]);
+
+  const repoSplitOption = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const row of crossTab) {
+      const repo = row.repo || "Other";
+      totals.set(repo, (totals.get(repo) || 0) + row.count);
+    }
+    const entries = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
+    const colorMap: Record<string, string> = { EIPs: "#10b981", ERCs: "#0ea5e9", RIPs: "#f59e0b" };
+    return {
+      backgroundColor: "transparent",
+      tooltip: chartTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
+      grid: { top: 16, left: 60, right: 24, bottom: 26 },
+      xAxis: {
+        type: "category",
+        data: entries.map(([k]) => k),
+        axisLabel: { color: "var(--ink)", fontSize: 11, fontWeight: 600 },
+        axisLine: { lineStyle: { color: "var(--border)" } },
+      },
+      yAxis: {
+        type: "value",
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11 },
+        splitLine: { lineStyle: { color: "var(--border)", type: "dashed" } },
+      },
       series: [
-        { name: "Draft", type: "line", smooth: true, symbol: "none", data: throughput.map((r) => Number(r.draft || 0)), lineStyle: { width: 2, color: STATUS_COLORS.Draft }, areaStyle: { color: `${STATUS_COLORS.Draft}1A` } },
-        { name: "Review", type: "line", smooth: true, symbol: "none", data: throughput.map((r) => Number(r.review || 0)), lineStyle: { width: 2, color: STATUS_COLORS.Review }, areaStyle: { color: `${STATUS_COLORS.Review}1A` } },
-        { name: "Last Call", type: "line", smooth: true, symbol: "none", data: throughput.map((r) => Number(r.lastCall || 0)), lineStyle: { width: 2, color: STATUS_COLORS["Last Call"] }, areaStyle: { color: `${STATUS_COLORS["Last Call"]}1A` } },
-        { name: "Final", type: "line", smooth: true, symbol: "none", data: throughput.map((r) => Number(r.final || 0)), lineStyle: { width: 2.5, color: STATUS_COLORS.Final }, areaStyle: { color: `${STATUS_COLORS.Final}24` } },
+        {
+          type: "bar",
+          barWidth: 36,
+          data: entries.map(([name, value]) => ({
+            value,
+            itemStyle: { color: colorMap[name] || "#64748b", borderRadius: [4, 4, 0, 0] },
+          })),
+        },
       ],
     };
-  }, [throughput]);
+  }, [crossTab]);
+
+  const actionSplitOption = useMemo(() => {
+    const top = [...transitions]
+      .filter((t) => t.value > 0 && t.from && t.to)
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 8)
+      .reverse();
+    return {
+      backgroundColor: "transparent",
+      tooltip: chartTooltip({ trigger: "axis", axisPointer: { type: "shadow" } }),
+      grid: { top: 12, left: 140, right: 24, bottom: 24 },
+      xAxis: {
+        type: "value",
+        axisLabel: { color: "var(--ink-faint)", fontSize: 11 },
+        splitLine: { lineStyle: { color: "var(--border)", type: "dashed" } },
+      },
+      yAxis: {
+        type: "category",
+        data: top.map((t) => `${t.from} -> ${t.to}`),
+        axisLabel: { color: "var(--ink)", fontSize: 11, fontWeight: 500 },
+        axisLine: { lineStyle: { color: "var(--border)" } },
+      },
+      series: [
+        {
+          type: "bar",
+          barWidth: 16,
+          data: top.map((t) => ({
+            value: t.value,
+            itemStyle: { color: STATUS_COLORS[t.to] || "#10b981", borderRadius: [0, 4, 4, 0] },
+          })),
+        },
+      ],
+    };
+  }, [transitions]);
 
   const matrixData = useMemo(() => {
     const filteredCrossTab =
@@ -1235,17 +1314,60 @@ export default function EIPsAnalyticsPage() {
           description="Monthly status transitions across Draft, Review, Last Call, and Final over time."
           action={<CSVBtn onClick={exportThroughputCSV} loading={exportingThroughput} />}
         />
-        <ChartPanel eyebrow="HISTORICAL VOLUME" title="Status Transitions per Month">
+        <ChartPanel
+          eyebrow="HISTORICAL VOLUME"
+          title="Status Transitions per Month"
+          action={
+            <div className="inline-flex rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-0.5">
+              {(["line", "scatter"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setThroughputView(mode)}
+                  className={cn(
+                    "rounded px-2.5 py-1 text-[11px] font-medium capitalize transition-colors cursor-pointer",
+                    throughputView === mode
+                      ? "bg-[var(--ink)] text-[var(--paper)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink)]",
+                  )}
+                >
+                  {mode === "line" ? "Trend" : "Scatter"}
+                </button>
+              ))}
+            </div>
+          }
+        >
           {throughput.length === 0 ? (
             <p className="py-12 text-center text-sm text-[var(--ink-muted)]">No monthly throughput available.</p>
           ) : (
             <div className="relative h-[340px] w-full">
-              <ReactECharts option={throughputOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
+              <ReactECharts option={throughputOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} notMerge />
               <ChartWatermark />
             </div>
           )}
           <ChartFooter nextUpdateAt={nextUpdateAt} />
         </ChartPanel>
+
+        <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <ChartPanel eyebrow="REPO SPLIT" title="Proposals by Repository">
+            <div className="relative h-[260px] w-full">
+              <ReactECharts option={repoSplitOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
+              <ChartWatermark />
+            </div>
+            <ChartFooter nextUpdateAt={nextUpdateAt} />
+          </ChartPanel>
+          <ChartPanel eyebrow="ACTION SPLIT" title="Top Governance Transitions">
+            {transitions.length === 0 ? (
+              <p className="py-12 text-center text-sm text-[var(--ink-muted)]">No transition actions available.</p>
+            ) : (
+              <div className="relative h-[260px] w-full">
+                <ReactECharts option={actionSplitOption} style={{ height: "100%", width: "100%" }} opts={{ renderer: "svg" }} />
+                <ChartWatermark />
+              </div>
+            )}
+            <ChartFooter nextUpdateAt={nextUpdateAt} />
+          </ChartPanel>
+        </div>
       </section>
 
       {/* Section 04: Recent Governance Activity */}

@@ -12,13 +12,15 @@ import { chartTooltip } from '@/lib/chart-theme';
 
 const MONTHLY: [string, number, number, number, number][] = [
   // [month, set-code txns (ClickHouse), fail % (Reth), unique senders (ClickHouse), mainnet share % (ClickHouse)]
-  ['May 25', 72904, 1.3, 20836, 0.21], ['Jun 25', 123982, 3.5, 36412, 0.3], ['Jul 25', 176822, 5.5, 48118, 0.38],
-  ['Aug 25', 251150, 4.2, 55092, 0.47], ['Sep 25', 248724, 3.4, 51414, 0.51], ['Oct 25', 302122, 3.4, 40762, 0.63],
-  ['Nov 25', 254198, 2.9, 27214, 0.56], ['Dec 25', 615376, 4.3, 30145, 0.6], ['Jan 26', 327990, 11.3, 35328, 0.47],
-  ['Feb 26', 308875, 14.5, 29105, 0.5], ['Mar 26', 668158, 6.4, 35057, 0.97], ['Apr 26', 721682, 3.2, 52190, 0.99],
-  ['May 26', 770550, 3.3, 64100, 1.14], ['Jun 26', 633397, 3.9, 42435, 0.93], ['Jul 26', 1332545, 4.1, 57342, 0.96],
-  ['Aug 26', 1706747, 3.4, 52199, 1.22], ['Sep 26', 934208, 3.5, 67655, 1.44], ['Oct 26', 1670722, 2.1, 51253, 1.51],
-  ['Nov 26', 870502, 2.5, 39736, 1.36],
+  // counts are DISTINCT tx-hashes (ReplacingMergeTree rows are ~2x duplicated for
+  // recent months; plain count() over-reports, so these are deduped/true).
+  ['May 25', 72548, 1.3, 20836, 0.21], ['Jun 25', 123969, 3.5, 36412, 0.3], ['Jul 25', 175709, 5.5, 48118, 0.38],
+  ['Aug 25', 243349, 4.2, 55092, 0.47], ['Sep 25', 247369, 3.4, 51414, 0.51], ['Oct 25', 302122, 3.4, 40762, 0.63],
+  ['Nov 25', 254198, 2.9, 27214, 0.56], ['Dec 25', 307688, 4.3, 30145, 0.6], ['Jan 26', 327825, 11.3, 35328, 0.47],
+  ['Feb 26', 306967, 14.5, 29105, 0.5], ['Mar 26', 667574, 6.4, 35057, 0.97], ['Apr 26', 718819, 3.2, 52190, 0.99],
+  ['May 26', 770520, 3.3, 64100, 1.14], ['Jun 26', 584748, 3.9, 42435, 0.93], ['Jul 26', 697600, 4.1, 57342, 0.96],
+  ['Aug 26', 858126, 3.4, 52199, 1.22], ['Sep 26', 832012, 3.5, 67655, 1.44], ['Oct 26', 835270, 2.1, 51253, 1.51],
+  ['Nov 26', 795677, 2.5, 39736, 1.36],
 ];
 
 const TOP_DELEGATES: { addr: string; share: number; bytes: number; label: string }[] = [
@@ -33,8 +35,8 @@ const TOP_DELEGATES: { addr: string; share: number; bytes: number; label: string
 const CODE_SIZES = [772, 6905, 7314, 11185, 3266, 8974, 23741, 3639, 9768, 24504, 3318, 1467, 2725];
 
 const STATS: { k: string; v: string; sub: string }[] = [
-  { k: '12.1M', v: 'set-code txns', sub: 'all-time since Pectra (to 4 Dec)' },
-  { k: '870.5k', v: 'Nov 2026 txns', sub: '1.36% of mainnet (down from 1.71M Aug)' },
+  { k: '9.3M', v: 'set-code txns', sub: 'all-time since Pectra (distinct)' },
+  { k: '~800k', v: 'per month', sub: 'steady through H2 2026' },
   { k: '89', v: 'distinct delegates', sub: 'in a 4,000-tx sample' },
   { k: '0', v: 'sweeper-sized', sub: 'in the top of that sample' },
 ];
@@ -247,11 +249,11 @@ export function Eip7702Research() {
         title={<>EIP-7702, past the headlines</>}
         lead={
           <>
-            Everyone cites the <span className="accent">63% malicious delegations</span> figure. We checked 12.08M
-            type-4 transactions and decoded 4,000 authorization lists from our own mainnet data. Both things are
-            true: early phishing and the Oct 29 Binance drain pushed wallets to lock down (dropping Nov volume 48%),
-            and <strong className="text-[var(--ink)]">97% of sampled mainnet delegations</strong> still point to real
-            smart-account contracts.
+            Everyone cites the <span className="accent">63% malicious delegations</span> figure. We checked 9.3M
+            type-4 transactions and decoded 4,000 authorization lists from our own mainnet data. The result cuts two
+            ways: usage has held steady at ~800k a month (the &quot;collapse&quot; you may have read about is a
+            counting artifact), and <strong className="text-[var(--ink)]">97% of sampled delegations</strong> still
+            point to real smart-account contracts, not sweepers.
           </>
         }
       />
@@ -282,8 +284,8 @@ export function Eip7702Research() {
         <div className="mt-6 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed text-[var(--ink-muted)]">
           <strong className="text-[var(--ink)]">The short version:</strong> EIP-7702 works as specified, but one
           phished or compromised signature installs persistent code (<span className="mono">0xef0100</span>) until
-          revoked. After the Oct 29 Binance 14 drain and tighter wallet allowlists, Nov 2026 volume fell 48% from
-          October (1.67M to 870.5k), yet 1.36% of all mainnet transactions still use it.
+          revoked. Despite the Oct 29 Binance 14 drain and tighter wallet allowlists, monthly volume held roughly
+          flat (Oct 835k, Nov 796k), and it is still ~1.4% of all mainnet transactions.
         </div>
 
         {/* Timeline (historical context) */}
@@ -349,13 +351,14 @@ export function Eip7702Research() {
 
         {/* Adoption + fail rate */}
         <section className="mt-10">
-          <Head id="adoption" eyebrow="Mainnet usage" title="November dropped 48%, share stayed at 1.36%" />
+          <Head id="adoption" eyebrow="Mainnet usage" title="Steady at ~800k a month, not a collapse" />
           <Eip7702UsageCharts />
           <p className="mt-3 text-sm text-[var(--ink-muted)]">
-            Peak volume hit <strong className="text-[var(--ink)]">1.71M</strong> (Aug) and{' '}
-            <strong className="text-[var(--ink)]">1.67M</strong> (Oct, 1.51% mainnet share), then cooled ~48% in Nov to{' '}
-            <strong className="text-[var(--ink)]">870.5k</strong> (39.7k senders, 1.36% share) after the Binance breach
-            and wallet lock-downs, yet it remains well above early 2026, with failures at 2–5%.
+            On the true deduped counts, H2 2026 is a plateau: <strong className="text-[var(--ink)]">858k</strong> (Aug),{' '}
+            <strong className="text-[var(--ink)]">835k</strong> (Oct, ~1.5% mainnet share),{' '}
+            <strong className="text-[var(--ink)]">796k</strong> (Nov). The widely-quoted &quot;48% November drop&quot;
+            comes from counting duplicate table rows, not real transactions. Failures sit at 2 to 5%, bar an early-2026
+            spike to ~14% while wallets shook out the flow.
           </p>
         </section>
 

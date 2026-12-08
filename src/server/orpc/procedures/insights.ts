@@ -148,7 +148,7 @@ export const insightsProcedures = {
           WHERE se.changed_at >= $2::date
             AND se.changed_at < $3::date
             AND ($1::int[] IS NULL OR se.repository_id = ANY($1))
-            AND ($4::text IS NULL OR LOWER(COALESCE(NULLIF(s.category, ''), NULLIF(s.type, ''), '')) = LOWER($4))
+            AND ($4::text IS NULL OR LOWER(COALESCE(NULLIF(s.category, ''), NULLIF(s.type, ''), '')) = LOWER($4) OR (UPPER($4) = 'RIP' AND se.repository_id IN (SELECT id FROM repositories WHERE LOWER(name) LIKE '%rips')))
           GROUP BY 1
         )
         SELECT
@@ -1345,7 +1345,7 @@ export const insightsProcedures = {
           : null;
 
         const repoShort = coreRepo;
-        const proposalKind = repoShort === 'ercs' ? 'ERC' : repoShort === 'rips' ? 'RIP' : 'EIP';
+        const proposalKind = repoShort === 'ercs' || core.category === 'ERC' ? 'ERC' : repoShort === 'rips' ? 'RIP' : 'EIP';
         const proposalUrl = proposalKind === 'ERC' ? `/erc/${core.eip_number}` : proposalKind === 'RIP' ? `/rip/${core.eip_number}` : `/eip/${core.eip_number}`;
         const primaryPrUrl = contentEvt?.primaryPrNumber != null
           ? `/pr/${repoShort}/${contentEvt.primaryPrNumber}`
