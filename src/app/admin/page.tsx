@@ -74,16 +74,6 @@ type VideoItem = {
 type AdminTab = "blogs" | "editors" | "videos";
 type BlogFilter = "all" | "published" | "draft";
 
-const ADMIN_TABS: Array<{
-  id: AdminTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: "blogs", label: "Blogs", icon: FileText },
-  { id: "editors", label: "Editors", icon: Users },
-  { id: "videos", label: "Videos", icon: Film },
-];
-
 function AdminPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -384,50 +374,27 @@ function AdminPageContent() {
       </PageHead>
 
       <div className="wrap py-6 sm:py-8">
-        {/* Section Tab Bar */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-          <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-1">
-            {ADMIN_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const selected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => switchTab(tab.id)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                    selected
-                      ? "bg-[var(--ink)] text-[var(--paper)]"
-                      : "text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {tab.label}
-                </button>
-              );
-            })}
+        {(activeTab === "blogs" || activeTab === "videos") && (
+          <div className="mb-4 flex items-center justify-end">
+            {activeTab === "blogs" ? (
+              <Link
+                href="/admin/blogs/new"
+                className="btn-primary inline-flex items-center gap-1.5 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New Post
+              </Link>
+            ) : (
+              <Link
+                href="/admin/videos/new"
+                className="btn-primary inline-flex items-center gap-1.5 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add New Video
+              </Link>
+            )}
           </div>
-
-          {activeTab === "blogs" && (
-            <Link
-              href="/admin/blogs/new"
-              className="btn-primary inline-flex items-center gap-1.5 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              New Post
-            </Link>
-          )}
-          {activeTab === "videos" && (
-            <Link
-              href="/admin/videos/new"
-              className="btn-primary inline-flex items-center gap-1.5 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add New Video
-            </Link>
-          )}
-        </div>
+        )}
 
         {/* BLOGS TAB */}
         {activeTab === "blogs" && (

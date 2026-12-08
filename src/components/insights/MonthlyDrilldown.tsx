@@ -1670,7 +1670,7 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              {/* Period in review — sits first above the proposal changes table, charts, and leaderboards. */}
+              {/* Period in review — sits first above the leaderboard, charts, and change table. */}
               <MonthInReview
                 month={month}
                 periodLabel={displayPeriodLabel}
@@ -1682,207 +1682,6 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                 freshlyProposed={freshlyProposed}
                 upcomingCalls={upcomingCalls}
               />
-
-              <div ref={tableSectionRef} id="proposal-changes" className="scroll-mt-24 overflow-hidden rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
-                  <div className="flex items-center gap-2">
-                    <h3 className="dec-title text-base font-semibold text-[var(--ink)]">
-                      Proposal Changes - {displayPeriodLabel}
-                      {rangeDays != null ? ` · last ${rangeDays} days` : ""}
-                    </h3>
-                    <CopyLinkButton anchor="proposal-changes" label="Proposal Changes" />
-                  </div>
-                  <span className="font-mono text-xs text-[var(--ink-muted)]">{rangeFilteredRows.length} shown</span>
-                </div>
-                {/* Filter bar — defaults to status changes, most recent first. */}
-                <div className="space-y-2.5 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {changeTabs.map((tab) => (
-                        <button
-                          key={tab.key}
-                          type="button"
-                          data-active={changeFilter === tab.key ? "true" : undefined}
-                          onClick={() => { setChangeFilter(tab.key); setParams({ page: "1" }); }}
-                          className="chip cursor-pointer"
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-                    <select
-                      value={tableRepoFilter ?? "all"}
-                      onChange={(e) => { setTableRepoFilter(e.target.value === "all" ? null : (e.target.value as "eips" | "ercs" | "rips")); setParams({ page: "1" }); }}
-                      className="h-8 text-xs"
-                      aria-label="Repository"
-                    >
-                      <option value="all">All repos</option>
-                      <option value="eips">EIPs</option>
-                      <option value="ercs">ERCs</option>
-                      <option value="rips">RIPs</option>
-                    </select>
-                    <select
-                      value={tableStatusFilter ?? "all"}
-                      onChange={(e) => { setTableStatusFilter(e.target.value === "all" ? null : e.target.value); setParams({ page: "1" }); }}
-                      className="h-8 text-xs"
-                      aria-label="Target status"
-                    >
-                      <option value="all">Any status</option>
-                      {STATUS_ORDER.map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                    <select
-                      value={sortFilter}
-                      onChange={(e) => { setSortFilter(e.target.value as typeof sortFilter); setParams({ page: "1" }); }}
-                      className="h-8 text-xs"
-                      aria-label="Sort"
-                    >
-                      {sortOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-                    </select>
-                    <input
-                      value={globalSearch}
-                      onChange={(e) => { setGlobalSearch(e.target.value); setParams({ page: "1" }); }}
-                      placeholder="Search proposals, authors…"
-                      className="h-8 flex-1 min-w-[160px] rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none"
-                    />
-                    <button type="button" onClick={clearTableFilters} className="btn btn-outline h-8 px-3 text-xs">
-                      Reset
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="eyebrow">Show</span>
-                    {[
-                      { days: null as number | null, label: "All this month" },
-                      { days: 7, label: "Last 7 days" },
-                      { days: 14, label: "Last 14 days" },
-                      { days: 30, label: "Last 30 days" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.label}
-                        type="button"
-                        data-active={rangeDays === opt.days ? "true" : undefined}
-                        onClick={() => setRangeDays(opt.days)}
-                        className="chip cursor-pointer px-2.5 py-1 text-[11px] font-medium"
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-                        <th className="w-12 px-4 py-3 text-left eyebrow">#</th>
-                        <th className="px-4 py-3 text-left eyebrow">Proposal</th>
-                        <th className="px-4 py-3 text-left eyebrow">Status</th>
-                        <th className="px-4 py-3 text-left eyebrow">Transition</th>
-                        <th className="px-4 py-3 text-left eyebrow">Change</th>
-                        <th className="px-4 py-3 text-left eyebrow">PR</th>
-                        <th className="px-4 py-3 text-left eyebrow">Author</th>
-                        <th className="px-4 py-3 text-left eyebrow">Updated</th>
-                        <th className="px-4 py-3 text-right eyebrow">Activity</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border)]">
-                      {rangeFilteredRows.length === 0 ? (
-                        <tr>
-                          <td colSpan={9} className="px-4 py-10 text-center text-sm text-[var(--ink-muted)]">
-                            No {changeFilter === "all" ? "changed" : changeTabs.find((t) => t.key === changeFilter)?.label.toLowerCase()} proposals found for {monthLabel(month)}{rangeDays != null ? ` in the last ${rangeDays} days` : ""}.
-                          </td>
-                        </tr>
-                      ) : rangeFilteredRows.map((r, rowIdx) => (
-                        <tr key={`${r.repo}-${r.number}`} className="transition-colors hover:bg-[var(--surface-2)]">
-                          <td className="px-4 py-3 align-top font-mono text-[var(--ink-faint)]">
-                            {(page - 1) * pageSize + rowIdx + 1}
-                          </td>
-                          <td className="px-4 py-3 align-top">
-                            <Link href={r.proposalUrl} className="font-mono font-semibold text-[var(--brand-strong)] hover:underline">
-                              {r.proposalKind}-{r.number}
-                            </Link>
-                            <p className="mt-0.5 max-w-[300px] truncate text-sm text-[var(--ink)]">{r.title || "Untitled"}</p>
-                            <p className="font-mono text-[10px] text-[var(--ink-faint)]">{r.repo.toUpperCase()}</p>
-                          </td>
-                          <td className="px-4 py-3 align-top">
-                            <LedgerBadge token={r.currentStatus}>{r.currentStatus}</LedgerBadge>
-                          </td>
-                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">
-                            {r.statusTransition ? (
-                              <>
-                                <p className="text-[var(--ink)]">{r.statusTransition.from || "Unknown"} {"->"} {r.statusTransition.to}</p>
-                                <p className="font-mono text-[11px]">{formatDateTime(r.statusTransition.changedAt)}</p>
-                              </>
-                            ) : "—"}
-                          </td>
-                          <td className="px-4 py-3 align-top">
-                            <div className="mb-1 flex flex-wrap gap-1">
-                              {r.changedTypes.map((ct) => (
-                                <span key={ct} className="chip font-mono text-[10px]">
-                                  {CHANGE_LABELS[ct]}
-                                </span>
-                              ))}
-                            </div>
-                            <p className="max-w-[260px] text-xs text-[var(--ink-muted)]">{r.changeSummary}</p>
-                          </td>
-                          <td className="px-4 py-3 align-top text-xs">
-                            {r.primaryPrNumber ? (
-                              <>
-                                <Link href={r.primaryPrUrl || `/pr/${r.repo}/${r.primaryPrNumber}`} className="font-mono font-medium text-[var(--brand-strong)] hover:underline">
-                                  PR #{r.primaryPrNumber}
-                                </Link>
-                                <p className="font-mono text-[11px] text-[var(--ink-faint)]">+{Math.max(0, r.allPrNumbers.length - 1)} more</p>
-                              </>
-                            ) : "—"}
-                          </td>
-                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">{r.author || "—"}</td>
-                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">
-                            {(() => {
-                              const latest = latestChangeDescriptor(r);
-                              return (
-                                <>
-                                  <p className="font-medium text-[var(--ink)]">{latest.source}</p>
-                                  <p className="font-mono text-[11px]">{formatDateTime(latest.at)}</p>
-                                </>
-                              );
-                            })()}
-                          </td>
-                          <td className="px-4 py-3 align-top text-right font-mono text-[11px] text-[var(--ink-muted)]">
-                            <p>PRs: {r.linkedPrCount}</p>
-                            <p>Commits: {r.commits}</p>
-                            <p>Files: {r.filesChanged}</p>
-                            <p>Discussion: {r.discussionVolume}</p>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {meta && meta.totalPages > 1 && (
-                  <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-2)] px-5 py-2.5">
-                    <span className="font-mono text-xs text-[var(--ink-muted)]">Page {meta.page} of {meta.totalPages} · {meta.total} rows</span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setParams({ page: String(Math.max(1, meta.page - 1)) })}
-                        disabled={meta.page <= 1}
-                        className="btn h-7 w-7 p-0 disabled:opacity-40"
-                        aria-label="Previous page"
-                      >
-                        <ChevronLeft className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setParams({ page: String(Math.min(meta.totalPages, meta.page + 1)) })}
-                        disabled={meta.page >= meta.totalPages}
-                        className="btn h-7 w-7 p-0 disabled:opacity-40"
-                        aria-label="Next page"
-                      >
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
 
               <div className="grid items-stretch gap-3 xl:grid-cols-12">
                 <div id="status-transition-summary" className="scroll-mt-24 xl:col-span-5 rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
@@ -2305,6 +2104,207 @@ export function MonthlyDrilldown({ initialMonth, basePath = "/insights", initial
                   />
                 </div>
                 <ChartFooter />
+              </div>
+
+              <div ref={tableSectionRef} id="proposal-changes" className="scroll-mt-24 overflow-hidden rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <h3 className="dec-title text-base font-semibold text-[var(--ink)]">
+                      Proposal Changes - {displayPeriodLabel}
+                      {rangeDays != null ? ` · last ${rangeDays} days` : ""}
+                    </h3>
+                    <CopyLinkButton anchor="proposal-changes" label="Proposal Changes" />
+                  </div>
+                  <span className="font-mono text-xs text-[var(--ink-muted)]">{rangeFilteredRows.length} shown</span>
+                </div>
+                {/* Filter bar — defaults to status changes, most recent first. */}
+                <div className="space-y-2.5 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {changeTabs.map((tab) => (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          data-active={changeFilter === tab.key ? "true" : undefined}
+                          onClick={() => { setChangeFilter(tab.key); setParams({ page: "1" }); }}
+                          className="chip cursor-pointer"
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                    <select
+                      value={tableRepoFilter ?? "all"}
+                      onChange={(e) => { setTableRepoFilter(e.target.value === "all" ? null : (e.target.value as "eips" | "ercs" | "rips")); setParams({ page: "1" }); }}
+                      className="h-8 text-xs"
+                      aria-label="Repository"
+                    >
+                      <option value="all">All repos</option>
+                      <option value="eips">EIPs</option>
+                      <option value="ercs">ERCs</option>
+                      <option value="rips">RIPs</option>
+                    </select>
+                    <select
+                      value={tableStatusFilter ?? "all"}
+                      onChange={(e) => { setTableStatusFilter(e.target.value === "all" ? null : e.target.value); setParams({ page: "1" }); }}
+                      className="h-8 text-xs"
+                      aria-label="Target status"
+                    >
+                      <option value="all">Any status</option>
+                      {STATUS_ORDER.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                    <select
+                      value={sortFilter}
+                      onChange={(e) => { setSortFilter(e.target.value as typeof sortFilter); setParams({ page: "1" }); }}
+                      className="h-8 text-xs"
+                      aria-label="Sort"
+                    >
+                      {sortOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+                    </select>
+                    <input
+                      value={globalSearch}
+                      onChange={(e) => { setGlobalSearch(e.target.value); setParams({ page: "1" }); }}
+                      placeholder="Search proposals, authors…"
+                      className="h-8 flex-1 min-w-[160px] rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none"
+                    />
+                    <button type="button" onClick={clearTableFilters} className="btn btn-outline h-8 px-3 text-xs">
+                      Reset
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="eyebrow">Show</span>
+                    {[
+                      { days: null as number | null, label: "All this month" },
+                      { days: 7, label: "Last 7 days" },
+                      { days: 14, label: "Last 14 days" },
+                      { days: 30, label: "Last 30 days" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        data-active={rangeDays === opt.days ? "true" : undefined}
+                        onClick={() => setRangeDays(opt.days)}
+                        className="chip cursor-pointer px-2.5 py-1 text-[11px] font-medium"
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
+                        <th className="w-12 px-4 py-3 text-left eyebrow">#</th>
+                        <th className="px-4 py-3 text-left eyebrow">Proposal</th>
+                        <th className="px-4 py-3 text-left eyebrow">Status</th>
+                        <th className="px-4 py-3 text-left eyebrow">Transition</th>
+                        <th className="px-4 py-3 text-left eyebrow">Change</th>
+                        <th className="px-4 py-3 text-left eyebrow">PR</th>
+                        <th className="px-4 py-3 text-left eyebrow">Author</th>
+                        <th className="px-4 py-3 text-left eyebrow">Updated</th>
+                        <th className="px-4 py-3 text-right eyebrow">Activity</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]">
+                      {rangeFilteredRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={9} className="px-4 py-10 text-center text-sm text-[var(--ink-muted)]">
+                            No {changeFilter === "all" ? "changed" : changeTabs.find((t) => t.key === changeFilter)?.label.toLowerCase()} proposals found for {monthLabel(month)}{rangeDays != null ? ` in the last ${rangeDays} days` : ""}.
+                          </td>
+                        </tr>
+                      ) : rangeFilteredRows.map((r, rowIdx) => (
+                        <tr key={`${r.repo}-${r.number}`} className="transition-colors hover:bg-[var(--surface-2)]">
+                          <td className="px-4 py-3 align-top font-mono text-[var(--ink-faint)]">
+                            {(page - 1) * pageSize + rowIdx + 1}
+                          </td>
+                          <td className="px-4 py-3 align-top">
+                            <Link href={r.proposalUrl} className="font-mono font-semibold text-[var(--brand-strong)] hover:underline">
+                              {r.proposalKind}-{r.number}
+                            </Link>
+                            <p className="mt-0.5 max-w-[300px] truncate text-sm text-[var(--ink)]">{r.title || "Untitled"}</p>
+                            <p className="font-mono text-[10px] text-[var(--ink-faint)]">{r.repo.toUpperCase()}</p>
+                          </td>
+                          <td className="px-4 py-3 align-top">
+                            <LedgerBadge token={r.currentStatus}>{r.currentStatus}</LedgerBadge>
+                          </td>
+                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">
+                            {r.statusTransition ? (
+                              <>
+                                <p className="text-[var(--ink)]">{r.statusTransition.from || "Unknown"} {"->"} {r.statusTransition.to}</p>
+                                <p className="font-mono text-[11px]">{formatDateTime(r.statusTransition.changedAt)}</p>
+                              </>
+                            ) : "—"}
+                          </td>
+                          <td className="px-4 py-3 align-top">
+                            <div className="mb-1 flex flex-wrap gap-1">
+                              {r.changedTypes.map((ct) => (
+                                <span key={ct} className="chip font-mono text-[10px]">
+                                  {CHANGE_LABELS[ct]}
+                                </span>
+                              ))}
+                            </div>
+                            <p className="max-w-[260px] text-xs text-[var(--ink-muted)]">{r.changeSummary}</p>
+                          </td>
+                          <td className="px-4 py-3 align-top text-xs">
+                            {r.primaryPrNumber ? (
+                              <>
+                                <Link href={r.primaryPrUrl || `/pr/${r.repo}/${r.primaryPrNumber}`} className="font-mono font-medium text-[var(--brand-strong)] hover:underline">
+                                  PR #{r.primaryPrNumber}
+                                </Link>
+                                <p className="font-mono text-[11px] text-[var(--ink-faint)]">+{Math.max(0, r.allPrNumbers.length - 1)} more</p>
+                              </>
+                            ) : "—"}
+                          </td>
+                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">{r.author || "—"}</td>
+                          <td className="px-4 py-3 align-top text-xs text-[var(--ink-muted)]">
+                            {(() => {
+                              const latest = latestChangeDescriptor(r);
+                              return (
+                                <>
+                                  <p className="font-medium text-[var(--ink)]">{latest.source}</p>
+                                  <p className="font-mono text-[11px]">{formatDateTime(latest.at)}</p>
+                                </>
+                              );
+                            })()}
+                          </td>
+                          <td className="px-4 py-3 align-top text-right font-mono text-[11px] text-[var(--ink-muted)]">
+                            <p>PRs: {r.linkedPrCount}</p>
+                            <p>Commits: {r.commits}</p>
+                            <p>Files: {r.filesChanged}</p>
+                            <p>Discussion: {r.discussionVolume}</p>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {meta && meta.totalPages > 1 && (
+                  <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-2)] px-5 py-2.5">
+                    <span className="font-mono text-xs text-[var(--ink-muted)]">Page {meta.page} of {meta.totalPages} · {meta.total} rows</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setParams({ page: String(Math.max(1, meta.page - 1)) })}
+                        disabled={meta.page <= 1}
+                        className="btn h-7 w-7 p-0 disabled:opacity-40"
+                        aria-label="Previous page"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setParams({ page: String(Math.min(meta.totalPages, meta.page + 1)) })}
+                        disabled={meta.page >= meta.totalPages}
+                        className="btn h-7 w-7 p-0 disabled:opacity-40"
+                        aria-label="Next page"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
