@@ -1,0 +1,622 @@
+[
+  {
+    "start": "00:00:53",
+    "end": "00:01:15",
+    "text": "Pooja Ranjan: Welcome to EIP Editing Office Hour meeting number 121. Today we are joined by Sam Wilson. You may find the agenda on the Ethereum slash PM GitHub repository. The agenda is fully packed. Today we have plenty of PRs which are related to post-quantum and ACD coordination, since we all know that two upgrades are in progress."
+  },
+  {
+    "start": "00:01:15",
+    "end": "00:01:37",
+    "text": "Pooja Ranjan: There are so many PRs which are helping proposals to stay up to date. We'll take a look into that, and there are quite a few proposals moving from one status to another, along with some quick-action PRs. So let's get started with the first proposal, which is moving into Final, and then we'll get on to all the PQ-related stuff. Welcome, Sam."
+  },
+  {
+    "start": "00:01:37",
+    "end": "00:01:42",
+    "text": "Sam: Hey, yo. Where are we going here? This one, 2252?"
+  },
+  {
+    "start": "00:01:42",
+    "end": "00:01:44",
+    "text": "Pooja Ranjan: That's correct, yeah."
+  },
+  {
+    "start": "00:01:43",
+    "end": "00:01:48",
+    "text": "Sam: Okay."
+  },
+  {
+    "start": "00:01:48",
+    "end": "00:01:55",
+    "text": "David Hay: Hey, Sam, this is the sixth of the family of ERCs you've helped with. It moved back to, um..."
+  },
+  {
+    "start": "00:01:55",
+    "end": "00:01:59",
+    "text": "Sam: Okay."
+  },
+  {
+    "start": "00:01:59",
+    "end": "00:02:03",
+    "text": "David Hay: ...picked up a change, and then went back up to Last Call, and now into Final."
+  },
+  {
+    "start": "00:02:03",
+    "end": "00:02:06",
+    "text": "Sam: Now it's all set. All right."
+  },
+  {
+    "start": "00:02:06",
+    "end": "00:02:25",
+    "text": "David Hay: Thanks."
+  },
+  {
+    "start": "00:02:25",
+    "end": "00:05:28",
+    "text": "Sam: Okay. Stream is keyed by subject ID currency. Is this just the list of currencies, one that's publicly available?"
+  },
+  {
+    "start": "00:05:28",
+    "end": "00:05:30",
+    "text": "David Hay: Yes, exactly."
+  },
+  {
+    "start": "00:05:29",
+    "end": "00:08:56",
+    "text": "Sam: Yeah, okay. Yeah, that looks fine to me."
+  },
+  {
+    "start": "00:08:56",
+    "end": "00:09:02",
+    "text": "David Hay: Great. Appreciate the help with the whole family of these."
+  },
+  {
+    "start": "00:09:02",
+    "end": "00:09:06",
+    "text": "Sam: No worries. I'm glad they're all in."
+  },
+  {
+    "start": "00:09:06",
+    "end": "00:09:08",
+    "text": "David Hay: Thank you."
+  },
+  {
+    "start": "00:09:08",
+    "end": "00:09:28",
+    "text": "Pooja Ranjan: All right. Thank you. Next, we are joined by author Marlene. I see her PR number 1932, Post-Quantum Anchored Key-Binding, is already merged. Marlene, I wonder if you have any further questions with respect to that, or anything else in general you want to check with an editor?"
+  },
+  {
+    "start": "00:09:28",
+    "end": "00:09:42",
+    "text": "Marlene: Hi. No, I don't have any questions. We're still finalizing some integrations with some other ERCs. It was just the first time I was tagged, so I just came to see if there were any questions."
+  },
+  {
+    "start": "00:09:42",
+    "end": "00:09:52",
+    "text": "Sam: Oh, sure. So this is mostly a forum where you can get help if you're stuck on the review process. So if you run into any problems, you can show up here and get some help getting your proposal through."
+  },
+  {
+    "start": "00:09:52",
+    "end": "00:10:37",
+    "text": "Marlene: Awesome. I was just thinking there was some kind of discussion, so I was just getting in. We're still refining some things on our PR so we can plug two other ERCs. We're doing a relation to, let me see here, sorry, ERC-8295, I think. And we're still reviewing with the other co-authors on some details on the specs, but it's nothing on the main v0, it's more about the specs and some things around it."
+  },
+  {
+    "start": "00:10:37",
+    "end": "00:10:46",
+    "text": "Sam: Okay, cool. Yeah, if you do run into any problems or have any questions about the ERC process itself, feel free to ask. Otherwise, yeah."
+  },
+  {
+    "start": "00:10:46",
+    "end": "00:10:51",
+    "text": "Marlene: Cool. Yeah, I appreciate it. Thank you."
+  },
+  {
+    "start": "00:10:51",
+    "end": "00:10:59",
+    "text": "Pooja Ranjan: Yeah, and I really hope that you are taking it to all the Core Dev calls, because this seems like it's PQ-related, and maybe they would have more things to share with you."
+  },
+  {
+    "start": "00:10:59",
+    "end": "00:11:23",
+    "text": "Marlene: Yeah, I've been more attentive to that. I work with a group of people on trustless AI, so we've been working around that, and now that the PR's merged and we're getting this call, I'm trying to be more attentive to that so I can follow through on what's needed."
+  },
+  {
+    "start": "00:11:23",
+    "end": "00:11:25",
+    "text": "Pooja Ranjan: All right. Awesome. Thank you so much."
+  },
+  {
+    "start": "00:11:25",
+    "end": "00:11:27",
+    "text": "Marlene: Thank you. Thank you."
+  },
+  {
+    "start": "00:11:27",
+    "end": "00:11:49",
+    "text": "Pooja Ranjan: So next we are joined by Sullof. He is the author of two PRs, 1977 and 1978. He authored both the ERCs, both of them are in Final status, and there are some small changes that he would like to add."
+  },
+  {
+    "start": "00:11:49",
+    "end": "00:11:51",
+    "text": "Sam: Sure."
+  },
+  {
+    "start": "00:11:50",
+    "end": "00:12:21",
+    "text": "Sullof: Yeah, actually, I didn't make the PR. This other guy found those two little mistakes in the document, and I reviewed that, and he's definitely correct. There is a mistake, so I think it would be good to fix the documentation. It's just those little details."
+  },
+  {
+    "start": "00:12:21",
+    "end": "00:12:43",
+    "text": "Sam: Yeah, okay. Cool. The additional 10 bytes of the construction prefix. Okay, cool. That seems like an erratum to me, and if you say it's correct, it is correct."
+  },
+  {
+    "start": "00:12:43",
+    "end": "00:12:46",
+    "text": "Pooja Ranjan: I mean, it is easier to edit when the author himself is here for the final edit."
+  },
+  {
+    "start": "00:12:46",
+    "end": "00:13:03",
+    "text": "Sam: Yeah, exactly. And then the other one you wanted to look at was 1978."
+  },
+  {
+    "start": "00:13:03",
+    "end": "00:13:13",
+    "text": "Sullof: Yeah, this is another very minor mistake, because initially the reference implementation was in the text of the ERC, and I think, Sam, you asked me to put it in a separate file."
+  },
+  {
+    "start": "00:13:13",
+    "end": "00:13:19",
+    "text": "Sam: Yeah."
+  },
+  {
+    "start": "00:13:19",
+    "end": "00:13:34",
+    "text": "Sullof: Since I didn't test it, I made these little mistakes in the path of the library, because in the meantime I had created an NPM package for it, so I was mostly focusing on the NPM package. Yeah, that's it."
+  },
+  {
+    "start": "00:13:34",
+    "end": "00:13:38",
+    "text": "Sam: Yeah, that makes sense."
+  },
+  {
+    "start": "00:13:38",
+    "end": "00:13:42",
+    "text": "Sullof: Very minor mistake, but..."
+  },
+  {
+    "start": "00:13:42",
+    "end": "00:13:54",
+    "text": "Sam: Actually, these might need two reviewers. Do they need two reviewers? Yeah. I don't think anybody's going to be mad at me if I do one of these."
+  },
+  {
+    "start": "00:13:54",
+    "end": "00:14:00",
+    "text": "Pooja Ranjan: I think it's helpful."
+  },
+  {
+    "start": "00:14:00",
+    "end": "00:14:15",
+    "text": "Sam: And we'll look at the other one too. All right, cool. So those are merged."
+  },
+  {
+    "start": "00:14:15",
+    "end": "00:14:18",
+    "text": "Sullof: Thank you."
+  },
+  {
+    "start": "00:14:18",
+    "end": "00:14:34",
+    "text": "Pooja Ranjan: Thank you. Now we can move back to the agenda items, so ACD-related. The first one is EIP-1930. It seems to be an old EIP that they want to bring back to Draft status."
+  },
+  {
+    "start": "00:14:34",
+    "end": "00:14:45",
+    "text": "Sam: Sure."
+  },
+  {
+    "start": "00:14:45",
+    "end": "00:14:47",
+    "text": "Ronan: I am on the call, by the way, if there are any questions about it."
+  },
+  {
+    "start": "00:14:47",
+    "end": "00:20:47",
+    "text": "Sam: Oh, perfect. Let's see. So this is going back to Draft, so that's not too bad. Let's go in and take a look at this."
+  },
+  {
+    "start": "00:20:47",
+    "end": "00:20:49",
+    "text": "Ronan: Okay, yeah. Thank you."
+  },
+  {
+    "start": "00:20:49",
+    "end": "00:22:23",
+    "text": "Sam: Yeah. Oh, no worries. It just might make it easier, that's not a requirement, it's just a suggestion to make it easier to read. Okay."
+  },
+  {
+    "start": "00:22:23",
+    "end": "00:22:25",
+    "text": "Ronan: Okay."
+  },
+  {
+    "start": "00:22:24",
+    "end": "00:27:01",
+    "text": "Sam: Okay. Yeah, it seems pretty decent. Just a few comments and then it should be good to get merged as a Draft."
+  },
+  {
+    "start": "00:27:01",
+    "end": "00:27:06",
+    "text": "Ronan: Perfect. Yeah. Thank you. I'll look into that."
+  },
+  {
+    "start": "00:27:06",
+    "end": "00:27:19",
+    "text": "Pooja Ranjan: All right. With that, I think I have added the comments that I received in the chat below, Sam. Otherwise, we can go sequentially, whatever is preferred here."
+  },
+  {
+    "start": "00:27:19",
+    "end": "00:27:23",
+    "text": "Sam: Sure, sorry. Comments that are added in the chat?"
+  },
+  {
+    "start": "00:27:23",
+    "end": "00:27:30",
+    "text": "Pooja Ranjan: Yeah, not the Zoom chat, but the comments that were received in the agenda. You can see the comments mentioned there."
+  },
+  {
+    "start": "00:27:30",
+    "end": "00:27:32",
+    "text": "Sam: Oh, okay."
+  },
+  {
+    "start": "00:27:31",
+    "end": "00:27:33",
+    "text": "Pooja Ranjan: But we can take a look at the quick actions if you'd like. There are a few from the comment section, and I believe they can be taken care of."
+  },
+  {
+    "start": "00:27:33",
+    "end": "00:28:35",
+    "text": "Sam: Yep, let's do that. Just do this first here."
+  },
+  {
+    "start": "00:28:35",
+    "end": "00:28:37",
+    "text": "Ronan: Okay, yeah, fair point. Thank you."
+  },
+  {
+    "start": "00:28:37",
+    "end": "00:28:43",
+    "text": "Sam: Feel free to just completely ignore it. I know it's hard to name things, and opcodes especially, so yeah."
+  },
+  {
+    "start": "00:28:43",
+    "end": "00:28:45",
+    "text": "Ronan: I'll try something, yeah."
+  },
+  {
+    "start": "00:28:44",
+    "end": "00:28:47",
+    "text": "Sam: Uh..."
+  },
+  {
+    "start": "00:28:47",
+    "end": "00:28:50",
+    "text": "Ronan: Thanks."
+  },
+  {
+    "start": "00:28:50",
+    "end": "00:29:04",
+    "text": "Pooja Ranjan: Sorry, I was on mute. I think we have already covered some of these, Sam, so maybe we can take a look at 12825, which is PQ-related, and there is a small update to an existing EIP."
+  },
+  {
+    "start": "00:29:04",
+    "end": "00:29:11",
+    "text": "Sam: 12825, all right."
+  },
+  {
+    "start": "00:29:11",
+    "end": "00:29:20",
+    "text": "Pooja Ranjan: Sam, I'm wondering, here it does not show that it is waiting on anything. Is it because the bot has broken, or what's going wrong here?"
+  },
+  {
+    "start": "00:29:20",
+    "end": "00:29:27",
+    "text": "Sam: I don't know."
+  },
+  {
+    "start": "00:29:27",
+    "end": "00:29:31",
+    "text": "Pooja Ranjan: Not even waiting for the editor."
+  },
+  {
+    "start": "00:29:31",
+    "end": "00:30:01",
+    "text": "Sam: Yeah. Okay. Let's just get the bot to rerun on this. This is in Draft. Yeah, so this probably should just get merged automatically. I'm assuming it's just the bot that didn't run properly."
+  },
+  {
+    "start": "00:30:01",
+    "end": "00:30:17",
+    "text": "Pooja Ranjan: Yeah, I was assuming so."
+  },
+  {
+    "start": "00:30:17",
+    "end": "00:30:30",
+    "text": "Sam: Except it's also still not leaving the comment. Well, that's interesting."
+  },
+  {
+    "start": "00:30:30",
+    "end": "00:30:37",
+    "text": "Pooja Ranjan: I found quite a few PRs where there are no comments. I think our next three or four are like that."
+  },
+  {
+    "start": "00:30:37",
+    "end": "00:30:42",
+    "text": "Sam: Yeah, I think it's broken."
+  },
+  {
+    "start": "00:30:42",
+    "end": "00:30:47",
+    "text": "Pooja Ranjan: Yeah, three or four PRs are with that. I tried to ping authors wherever I could."
+  },
+  {
+    "start": "00:30:47",
+    "end": "00:30:52",
+    "text": "Sam: Yeah, it's this one. This is what I was talking about in the Discord like two weeks ago. We have to do this."
+  },
+  {
+    "start": "00:30:52",
+    "end": "00:31:10",
+    "text": "Pooja Ranjan: Mm-hmm, yes. Okay. Is there an interim solution that we can recommend to PR authors?"
+  },
+  {
+    "start": "00:31:10",
+    "end": "00:31:20",
+    "text": "Sam: Nope. This is entirely... I have to look at the GitHub settings to see if I can do this. Let me see if I can."
+  },
+  {
+    "start": "00:31:20",
+    "end": "00:31:38",
+    "text": "Pooja Ranjan: So in the meantime, whatever PRs are added here, do we think we can force-merge? No, I don't think it's a good idea. Let's wait for the bot to say whatever it wants to."
+  },
+  {
+    "start": "00:31:38",
+    "end": "00:32:09",
+    "text": "Sam: Yeah. Okay, I don't have permissions to make whatever change this is, so I'm going to have to talk to someone at the EF, I guess. Anyways, I'll do that after this call. All right."
+  },
+  {
+    "start": "00:32:09",
+    "end": "00:32:11",
+    "text": "Pooja Ranjan: Okay. Yeah, we can move on to the next one. The next one is 12794, and there is a comment added in the agenda items below. You can find more there."
+  },
+  {
+    "start": "00:32:10",
+    "end": "00:34:57",
+    "text": "Sam: Okay, so these are easy enough. So click apply. Enterprise is just a translation tier. Okay, and then number two, so allowing batch anchoring, and the number change, confirm, batch, blah, blah, blah. I don't know why I would recommend against it. Yeah, that's fine."
+  },
+  {
+    "start": "00:34:57",
+    "end": "00:34:59",
+    "text": "Pooja Ranjan: All right, we have three PRs which are to update 8141, starting from 12819, then 820, 821. I wonder what we need to do here?"
+  },
+  {
+    "start": "00:34:58",
+    "end": "00:35:05",
+    "text": "Sam: Okay."
+  },
+  {
+    "start": "00:35:05",
+    "end": "00:35:11",
+    "text": "Pooja Ranjan: I wonder what we need to do here."
+  },
+  {
+    "start": "00:35:11",
+    "end": "00:35:14",
+    "text": "Sam: So these three here are approved, none? Okay, let's go see."
+  },
+  {
+    "start": "00:35:14",
+    "end": "00:35:25",
+    "text": "Pooja Ranjan: Yeah, yeah, yeah."
+  },
+  {
+    "start": "00:35:25",
+    "end": "00:35:38",
+    "text": "Sam: This is just a Draft, I'm assuming. Yeah, so these are just because the bot's broken. Yeah, that's going to be a problem."
+  },
+  {
+    "start": "00:35:38",
+    "end": "00:35:44",
+    "text": "Pooja Ranjan: So when the bot is fixed, will it reactivate all of them, or is there...?"
+  },
+  {
+    "start": "00:35:44",
+    "end": "00:35:51",
+    "text": "Sam: No, they'll have to touch their pull requests in some way. They'll have to close and open them, or yeah."
+  },
+  {
+    "start": "00:35:51",
+    "end": "00:35:53",
+    "text": "Pooja Ranjan: Okay, or if we can..."
+  },
+  {
+    "start": "00:35:52",
+    "end": "00:35:57",
+    "text": "Sam: Yeah, it's super annoying when this happens."
+  },
+  {
+    "start": "00:35:57",
+    "end": "00:36:03",
+    "text": "Pooja Ranjan: Yeah, I wonder, because it would be hard for you to go over 600 open PRs and write this message."
+  },
+  {
+    "start": "00:36:03",
+    "end": "00:36:05",
+    "text": "Sam: Yeah."
+  },
+  {
+    "start": "00:36:04",
+    "end": "00:36:06",
+    "text": "Pooja Ranjan: Okay, good. Let's see if we can find out an easier solution for that. In the meantime, we can go for 12822 as well. Just take a look at it."
+  },
+  {
+    "start": "00:36:05",
+    "end": "00:36:15",
+    "text": "Sam: 12822. Sure."
+  },
+  {
+    "start": "00:36:15",
+    "end": "00:36:27",
+    "text": "Pooja Ranjan: Mm-hmm."
+  },
+  {
+    "start": "00:36:27",
+    "end": "00:36:31",
+    "text": "Sam: Yeah, so this should just be a..."
+  },
+  {
+    "start": "00:36:31",
+    "end": "00:36:33",
+    "text": "Pooja Ranjan: The bot issue again?"
+  },
+  {
+    "start": "00:36:33",
+    "end": "00:36:35",
+    "text": "Sam: Yeah."
+  },
+  {
+    "start": "00:36:34",
+    "end": "00:36:41",
+    "text": "Pooja Ranjan: Okay, cool. So now we know that everything listed in this particular section is all good. We are just waiting for the bot to get fixed."
+  },
+  {
+    "start": "00:36:41",
+    "end": "00:36:51",
+    "text": "Sam: Yeah, so here we'll take a look at these ones, because they're not blocked on the bot. They actually have an overview. Oh, they have a DOI, actually, so you can link to these. And then what's the other one we have here? NIST security levels one, two, and three. Yeah, fine, I'll just leave it like that. So each precompile can get an input of the form blah with no length prefixes, and returns a 32-byte word that is 1 on a valid signature and 0 otherwise. Okay."
+  },
+  {
+    "start": "00:36:51",
+    "end": "00:36:54",
+    "text": "Pooja Ranjan: No."
+  },
+  {
+    "start": "00:36:54",
+    "end": "00:41:59",
+    "text": "Sam: Okay."
+  },
+  {
+    "start": "00:41:59",
+    "end": "00:46:55",
+    "text": "Sam: Okay. Why can't I spell today? Here we go. Okay, cool. I think that's pretty good, and we probably have time for one more."
+  },
+  {
+    "start": "00:46:55",
+    "end": "00:46:58",
+    "text": "Pooja Ranjan: Sam, I have one quick question."
+  },
+  {
+    "start": "00:46:58",
+    "end": "00:47:00",
+    "text": "Sam: Yeah, of course."
+  },
+  {
+    "start": "00:46:59",
+    "end": "00:47:07",
+    "text": "Pooja Ranjan: So when you fix the bot, can the PR author themselves close and open the PR and it will work?"
+  },
+  {
+    "start": "00:47:07",
+    "end": "00:47:09",
+    "text": "Sam: Yep."
+  },
+  {
+    "start": "00:47:08",
+    "end": "00:47:10",
+    "text": "Pooja Ranjan: Okay. In that case, wherever I can find them, I can just drop a note to all of these people whose PRs are already added. And when I take a look at the repository, I'll just drop a note so they can do it themselves, so you don't have to depend on the editor all the time."
+  },
+  {
+    "start": "00:47:09",
+    "end": "00:47:24",
+    "text": "Sam: It will, yeah."
+  },
+  {
+    "start": "00:47:24",
+    "end": "00:47:26",
+    "text": "Sam: Okay."
+  },
+  {
+    "start": "00:47:25",
+    "end": "00:47:32",
+    "text": "Sam: Yeah, it might also be easy to just vibe-code up something that does it."
+  },
+  {
+    "start": "00:47:32",
+    "end": "00:47:34",
+    "text": "Pooja Ranjan: Okay, yeah, that makes sense. That makes sense."
+  },
+  {
+    "start": "00:47:33",
+    "end": "00:47:39",
+    "text": "Sam: Yeah, that's also an option. I don't know if I'll be able to, but that is an option. Anyways, um..."
+  },
+  {
+    "start": "00:47:39",
+    "end": "00:47:41",
+    "text": "Pooja Ranjan: Yeah, we can take the last one here, yep."
+  },
+  {
+    "start": "00:47:41",
+    "end": "00:50:19",
+    "text": "Sam: Yeah. It's funny, I feel like I was the only person campaigning against adding P256, and now it feels justified. So, you know. All right, cool. That was a very, very quick one. Do we have anything else that's adding an EIP?"
+  },
+  {
+    "start": "00:50:19",
+    "end": "00:50:23",
+    "text": "Pooja Ranjan: We do have some moving into other statuses and adding EIPs, yeah."
+  },
+  {
+    "start": "00:50:23",
+    "end": "00:50:26",
+    "text": "Sam: Okay, yeah, we can do moving statuses. So we did..."
+  },
+  {
+    "start": "00:50:26",
+    "end": "00:50:32",
+    "text": "Pooja Ranjan: It's number 4, I guess. Item number four."
+  },
+  {
+    "start": "00:50:32",
+    "end": "00:50:35",
+    "text": "Sam: Item number four. Okay."
+  },
+  {
+    "start": "00:50:35",
+    "end": "00:50:39",
+    "text": "Sam: Move to Last Call."
+  },
+  {
+    "start": "00:50:39",
+    "end": "00:50:51",
+    "text": "Pooja Ranjan: Ah, I see Cyber Sentry's name here, and I just remember one incident that was mentioned. Looks like the Stagnant bot ran for some time, but it is still, again, creating some issues and not running. So if you get a chance, maybe take a look at it."
+  },
+  {
+    "start": "00:50:51",
+    "end": "00:52:47",
+    "text": "Sam: Oh, lovely. Okay. Okay, there's no way I'm going to review this in eight minutes. So yeah, I'm going to call it here and say thanks to everybody for coming out."
+  },
+  {
+    "start": "00:52:47",
+    "end": "00:52:49",
+    "text": "Pooja Ranjan: Many thanks to you, Sam."
+  },
+  {
+    "start": "00:52:48",
+    "end": "00:52:51",
+    "text": "Sam: See you all around."
+  },
+  {
+    "start": "00:52:51",
+    "end": "00:52:59",
+    "text": "Pooja Ranjan: Yeah, all right. Thank you, everyone. See you in the next office hour on Tuesday, December 15th at 16:00 UTC. Take care, everyone."
+  }
+]
