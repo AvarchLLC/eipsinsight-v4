@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarClock, FileText, Gavel, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, FileText, Gavel, Info, ListChecks } from "lucide-react";
+import { StatusBadge } from "@/components/office-hour-recap";
+import { EipLinkedText } from "@/components/upgrade/key-decisions";
 import {
   CallPlayer,
   CallVideoFallback,
@@ -29,6 +31,11 @@ const TRANSCRIPTS: Record<string, TranscriptCue[]> = {
   "ethproofs-10": cuesEthproofs010 as TranscriptCue[],
   "eipip-132": cuesEipip132 as TranscriptCue[],
 };
+
+function prHref(repo: string, pr: number) {
+  const gh = repo === "eips" ? "ethereum/EIPs" : repo === "rips" ? "ethereum/RIPs" : "ethereum/ERCs";
+  return `https://github.com/${gh}/pull/${pr}`;
+}
 
 function getYoutubeId(url: string): string | null {
   const m = url.match(
@@ -130,36 +137,115 @@ export function OfficeHourCallView({ recap }: { recap: OhRecap }) {
       ) : null}
 
       {recap.tldr ? (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="space-y-8 lg:col-span-2">
-            <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
+        <>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            <div className="space-y-8 lg:col-span-2">
+              <section className="space-y-3">
+                <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                  Call summary
+                </h2>
+                <CallTldr tldr={recap.tldr} />
+              </section>
+            </div>
+
+            <div className="space-y-6 lg:col-span-1">
+              <section className="space-y-3">
+                <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
+                  <Gavel className="h-4 w-4 text-muted-foreground" />
+                  Key decisions
+                </h2>
+                {recap.keyDecisions && recap.keyDecisions.length > 0 ? (
+                  <KeyDecisionsList
+                    decisions={recap.keyDecisions}
+                    seekable={Boolean(youtubeId) && !recap.xStatusUrl}
+                  />
+                ) : (
+                  <div className="rounded-xl border border-border bg-card/60 px-4 py-6 text-center text-sm text-muted-foreground">
+                    No key decisions recorded for this call.
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+
+          {/* Detailed notes: the narrative write-up + full PR list, tucked away. */}
+          {(recap.summary || recap.prs.length > 0 || recap.actionItems.length > 0) && (
+            <details className="group overflow-hidden rounded-xl border border-border bg-card/60">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
                 <FileText className="h-4 w-4 text-muted-foreground" />
-                Call summary
-              </h2>
-              <CallTldr tldr={recap.tldr} />
-            </section>
-          </div>
-          
-          <div className="space-y-6 lg:col-span-1">
-            <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
-                <Gavel className="h-4 w-4 text-muted-foreground" />
-                Key decisions
-              </h2>
-              {recap.keyDecisions && recap.keyDecisions.length > 0 ? (
-                <KeyDecisionsList
-                  decisions={recap.keyDecisions}
-                  seekable={Boolean(youtubeId) && !recap.xStatusUrl}
-                />
-              ) : (
-                <div className="rounded-xl border border-border bg-card/60 px-4 py-6 text-center text-sm text-muted-foreground">
-                  No key decisions recorded for this call.
+                Detailed notes
+                <span className="ml-auto text-xs font-normal text-muted-foreground">
+                  {recap.prs.length} PRs · {recap.actionItems.length} action items
+                </span>
+              </summary>
+              <div className="space-y-5 border-t border-border/60 px-4 py-4">
+                {recap.summary && (
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    <EipLinkedText text={recap.summary} />
+                  </p>
+                )}
+
+                {recap.prs.length > 0 && (
+                  <div>
+                    <div className="mb-2 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                      Pull requests reviewed ({recap.prs.length})
+                    </div>
+                    <ul className="space-y-2">
+                      {recap.prs.map((p) => (
+                        <li key={`${p.repo}-${p.pr}`} className="rounded-lg border border-border/70 bg-background/40 p-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <Link
+                              href={prHref(p.repo, p.pr)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-w-0 text-sm font-medium text-foreground hover:text-primary"
+                            >
+                              <span className="font-mono text-muted-foreground">{p.repo.toUpperCase()} #{p.pr}</span> · {p.title}
+                            </Link>
+                            <StatusBadge status={p.status} />
+                          </div>
+                          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                            <EipLinkedText text={p.note} />
+                          </p>
+                          <p className="mt-1 text-[11px] text-muted-foreground/80">
+                            by{" "}
+                            <Link
+                              href={`/user/${encodeURIComponent(p.author)}`}
+                              className="text-primary hover:underline"
+                            >
+                              {p.author}
+                            </Link>
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {recap.actionItems.length > 0 && (
+                  <div>
+                    <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                      <ListChecks className="h-3.5 w-3.5" /> Action items
+                    </div>
+                    <ul className="space-y-1.5 text-[13px] text-muted-foreground">
+                      {recap.actionItems.map((a, i) => (
+                        <li key={i} className="flex gap-1.5">
+                          <ArrowRight className="mt-0.5 h-3 w-3 shrink-0" />
+                          <span><EipLinkedText text={a} /></span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="border-t border-border pt-3 text-[12px] text-muted-foreground">
+                  Next: {recap.nextMeeting}
                 </div>
-              )}
-            </section>
-          </div>
-        </div>
+              </div>
+            </details>
+          )}
+        </>
       ) : (
         <OfficeHourRecap recap={recap} defaultOpen />
       )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { relabelMislabeledPrs } from '@/lib/proposal-ref';
+import { EipLinkedText } from '@/components/upgrade/key-decisions';
 
 /**
  * Defensive renderer for ACDbot tldr.json payloads. The shape varies across
@@ -48,7 +49,7 @@ function TldrSection({ label, value }: { label: string; value: unknown }) {
           {label}
         </h5>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          {relabelMislabeledPrs(value)}
+          <EipLinkedText text={value} />
         </p>
       </div>
     );
@@ -66,7 +67,7 @@ function TldrSection({ label, value }: { label: string; value: unknown }) {
           {items.map((item, index) => (
             <li key={index} className="flex gap-2 text-sm leading-relaxed text-muted-foreground">
               <span className="mt-0.5 shrink-0 text-primary">•</span>
-              <span>{item}</span>
+              <span><EipLinkedText text={item} /></span>
             </li>
           ))}
         </ul>
@@ -91,12 +92,12 @@ function TldrSection({ label, value }: { label: string; value: unknown }) {
                   {entryValue.map((item, index) => (
                     <li key={index} className="flex gap-2">
                       <span className="mt-0.5 shrink-0 text-primary/70">·</span>
-                      <span>{itemToText(item)}</span>
+                      <span><EipLinkedText text={itemToText(item)} /></span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                itemToText(entryValue)
+                <EipLinkedText text={itemToText(entryValue)} />
               )}
             </li>
           ))}

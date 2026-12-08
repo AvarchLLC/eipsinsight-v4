@@ -13,7 +13,7 @@ const STATUS_META: Record<OhPrStatus, { label: string; cls: string }> = {
   OPEN: { label: "Open", cls: "border-border bg-muted/60 text-muted-foreground" },
 };
 
-function StatusBadge({ status }: { status: OhPrStatus }) {
+export function StatusBadge({ status }: { status: OhPrStatus }) {
   const m = STATUS_META[status];
   return <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium", m.cls)}>{m.label}</span>;
 }

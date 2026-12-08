@@ -25,31 +25,78 @@ export interface KeyDecision {
  * than link to a nonexistent /eip/11905, we relabel it "PR-11905" and point at the
  * PR — calling it an EIP is what confused readers.
  */
+// Matches, in order: a proposal ref (EIP-/ERC-/RIP-/PR-1234), a repo-qualified
+// PR ref (EIPs#1234, ERCs#1234, RIPs#1234), or a GitHub @handle.
+const LINK_TOKEN =
+  /((?:EIP|ERC|RIP|PR)-\d+|(?:EIPs|ERCs|RIPs)#\d+|@[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/g;
+
+const prRepoPath = (label: string): 'eips' | 'ercs' | 'rips' =>
+  label.toLowerCase().startsWith('erc')
+    ? 'ercs'
+    : label.toLowerCase().startsWith('rip')
+      ? 'rips'
+      : 'eips';
+
 export function EipLinkedText({ text }: { text: string }) {
   if (!text) return null;
-  // Also catch the "PR-" prefix in case the source ever uses it directly.
-  const parts = text.split(/((?:EIP|PR)-\d+)/g);
+  const parts = text.split(LINK_TOKEN);
   return (
     <>
       {parts.map((part, index) => {
-        const match = part.match(/^(?:EIP|PR)-(\d+)$/);
-        if (!match) return <Fragment key={index}>{part}</Fragment>;
-        const n = Number(match[1]);
-        const isPr = classifyProposalRef(n) === 'pr';
-        return (
-          <Link
-            key={index}
-            href={proposalRefHref(n)}
-            title={
-              isPr
-                ? `Referenced as EIP-${n} in the call summary, but ${n} is a GitHub PR number, not an EIP.`
-                : undefined
-            }
-            className="font-mono text-xs font-semibold text-primary hover:underline"
-          >
-            {isPr ? `PR-${n}` : part}
-          </Link>
-        );
+        // Proposal ref: EIP-/ERC-/RIP-/PR-1234
+        const refMatch = part.match(/^(EIP|ERC|RIP|PR)-(\d+)$/);
+        if (refMatch) {
+          const kind = refMatch[1];
+          const n = Number(refMatch[2]);
+          // The unified proposal page resolves EIP/ERC/RIP by number, so a real
+          // EIP/ERC/RIP all point at /eip/<n>. A number too large to be a real
+          // proposal is a mislabeled PR.
+          const isPr = kind === 'PR' || classifyProposalRef(n) === 'pr';
+          const href =
+            kind === 'PR' ? `/pr/${prRepoPath('eips')}/${n}` : proposalRefHref(n);
+          const label = kind !== 'PR' && classifyProposalRef(n) === 'pr' ? `PR-${n}` : part;
+          return (
+            <Link
+              key={index}
+              href={href}
+              title={
+                kind !== 'PR' && classifyProposalRef(n) === 'pr'
+                  ? `Referenced as ${kind}-${n}, but ${n} is a GitHub PR number, not a proposal.`
+                  : undefined
+              }
+              className="font-mono text-xs font-semibold text-primary hover:underline"
+            >
+              {isPr && kind !== 'PR' ? label : part}
+            </Link>
+          );
+        }
+        // Repo-qualified PR ref: EIPs#1234 / ERCs#1234 / RIPs#1234
+        const prMatch = part.match(/^(EIPs|ERCs|RIPs)#(\d+)$/);
+        if (prMatch) {
+          return (
+            <Link
+              key={index}
+              href={`/pr/${prRepoPath(prMatch[1])}/${prMatch[2]}`}
+              className="font-mono text-xs font-semibold text-primary hover:underline"
+            >
+              {part}
+            </Link>
+          );
+        }
+        // @handle → the contributor's EIPsInsight profile
+        const userMatch = part.match(/^@([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))$/);
+        if (userMatch) {
+          return (
+            <Link
+              key={index}
+              href={`/user/${encodeURIComponent(userMatch[1])}`}
+              className="font-medium text-primary hover:underline"
+            >
+              {part}
+            </Link>
+          );
+        }
+        return <Fragment key={index}>{part}</Fragment>;
       })}
     </>
   );
