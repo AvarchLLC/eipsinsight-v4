@@ -127,9 +127,9 @@ async function queryTotals() {
   const rows = await clickhouseQuery<TotalsRow>(
     `
     SELECT
-      countIf(tx_type = 4)                      AS t7702,
-      countIf(lower(to_address) IN (${EP_SQL})) AS t4337,
-      toDate(max(block_timestamp))              AS last_day
+      uniqExactIf(tx_hash, tx_type = 4)                      AS t7702,
+      uniqExactIf(tx_hash, lower(to_address) IN (${EP_SQL})) AS t4337,
+      toDate(max(block_timestamp))                           AS last_day
     FROM ethereum.transactions
     WHERE is_deleted = 0
       AND block_timestamp >= '${SEVEN702_START}'
@@ -153,12 +153,12 @@ async function querySeries(g: Granularity, from: string, to: string): Promise<Aa
     `
     SELECT
       ${BUCKET_EXPR[g]}                                                          AS bucket,
-      countIf(tx_type = 4)                                                       AS aa7702,
-      uniqExactIf(from_address, tx_type = 4)                                     AS accts7702,
-      count()                                                                    AS total,
-      countIf(lower(to_address) = '0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789')  AS ep06,
-      countIf(lower(to_address) = '0x0000000071727de22e5e9d8baf0edac6f37da032')  AS ep07,
-      countIf(lower(to_address) = '0x4337084d9e255ff0702461cf8895ce9e3b5ff108')  AS ep08
+      uniqExactIf(tx_hash, tx_type = 4)                                                       AS aa7702,
+      uniqExactIf(from_address, tx_type = 4)                                                  AS accts7702,
+      uniqExact(tx_hash)                                                                      AS total,
+      uniqExactIf(tx_hash, lower(to_address) = '0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789')  AS ep06,
+      uniqExactIf(tx_hash, lower(to_address) = '0x0000000071727de22e5e9d8baf0edac6f37da032')  AS ep07,
+      uniqExactIf(tx_hash, lower(to_address) = '0x4337084d9e255ff0702461cf8895ce9e3b5ff108')  AS ep08
     FROM ethereum.transactions
     WHERE is_deleted = 0
       AND block_timestamp >= '${from}'
@@ -288,7 +288,7 @@ async function getAdoption(): Promise<AaAdoption> {
       SELECT
         uniqExact(from_address) AS accounts,
         uniqExact(to_address)   AS contracts,
-        count()                 AS txs
+        uniqExact(tx_hash)      AS txs
       FROM ethereum.transactions
       WHERE is_deleted = 0 AND tx_type = 4 AND block_timestamp >= '${SEVEN702_START}'
       `,
