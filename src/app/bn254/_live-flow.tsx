@@ -101,6 +101,7 @@ export function LiveFlowWidget({
   const [protoFilter, setProtoFilter] = useState<ProtoFilter>('all');
   const [timeWindow, setTimeWindow] = useState<TimeWindow>('30m');
   const [hoveredMin, setHoveredMin] = useState<number | null>(null);
+  const [showAllFeed, setShowAllFeed] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -126,6 +127,10 @@ export function LiveFlowWidget({
           dirFilter === 'withdrawal' ? 0 : filtered.filter((e) => e.direction === 'deposit').length;
         const withdrawalCount =
           dirFilter === 'deposit' ? 0 : filtered.filter((e) => e.direction === 'withdrawal').length;
+        const depositEvents =
+          dirFilter === 'withdrawal' ? [] : filtered.filter((e) => e.direction === 'deposit');
+        const withdrawalEvents =
+          dirFilter === 'deposit' ? [] : filtered.filter((e) => e.direction === 'withdrawal');
         return {
           minuteIso: b.minuteIso,
           label: b.label,
@@ -133,6 +138,8 @@ export function LiveFlowWidget({
           withdrawalUsd,
           depositCount,
           withdrawalCount,
+          depositEvents,
+          withdrawalEvents,
         };
       });
     }
@@ -147,21 +154,59 @@ export function LiveFlowWidget({
       withdrawalUsd: number;
       depositCount: number;
       withdrawalCount: number;
+      depositEvents: typeof data.minuteBuckets30m[number]['events'];
+      withdrawalEvents: typeof data.minuteBuckets30m[number]['events'];
     }> = [];
     for (let i = 0; i < src5m.length; i += chunkSize) {
       const chunk = src5m.slice(i, i + chunkSize);
       if (chunk.length === 0) continue;
       const d = new Date(chunk[0].bucketIso);
       const label = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-      const dep = dirFilter === 'withdrawal' ? 0 : chunk.reduce((s, x) => s + x.depositUsd, 0);
-      const wd = dirFilter === 'deposit' ? 0 : chunk.reduce((s, x) => s + x.withdrawalUsd, 0);
+      const dep =
+        dirFilter === 'withdrawal'
+          ? 0
+          : chunk.reduce(
+              (s, x) => s + (protoFilter === 'all' ? x.depositUsd : (x.byProtocol?.[protoFilter]?.depositUsd ?? 0)),
+              0,
+            );
+      const wd =
+        dirFilter === 'deposit'
+          ? 0
+          : chunk.reduce(
+              (s, x) => s + (protoFilter === 'all' ? x.withdrawalUsd : (x.byProtocol?.[protoFilter]?.withdrawalUsd ?? 0)),
+              0,
+            );
+      const depCnt =
+        dirFilter === 'withdrawal'
+          ? 0
+          : chunk.reduce(
+              (s, x) =>
+                s +
+                (protoFilter === 'all'
+                  ? Object.values(x.byProtocol ?? {}).reduce((a, b) => a + b.depositCount, 0)
+                  : (x.byProtocol?.[protoFilter]?.depositCount ?? 0)),
+              0,
+            );
+      const wdCnt =
+        dirFilter === 'deposit'
+          ? 0
+          : chunk.reduce(
+              (s, x) =>
+                s +
+                (protoFilter === 'all'
+                  ? Object.values(x.byProtocol ?? {}).reduce((a, b) => a + b.withdrawalCount, 0)
+                  : (x.byProtocol?.[protoFilter]?.withdrawalCount ?? 0)),
+              0,
+            );
       grouped.push({
         minuteIso: chunk[0].bucketIso,
         label,
         depositUsd: dep,
         withdrawalUsd: wd,
-        depositCount: 0,
-        withdrawalCount: 0,
+        depositCount: depCnt,
+        withdrawalCount: wdCnt,
+        depositEvents: [],
+        withdrawalEvents: [],
       });
     }
     return grouped;
@@ -194,18 +239,42 @@ export function LiveFlowWidget({
     );
   }, [buckets]);
 
+  const scrubber24h = useMemo(() => {
+    return data.fiveMinBuckets24h.map((b) => {
+      const depositUsd =
+        dirFilter === 'withdrawal'
+          ? 0
+          : protoFilter === 'all'
+            ? b.depositUsd
+            : (b.byProtocol?.[protoFilter]?.depositUsd ?? 0);
+      const withdrawalUsd =
+        dirFilter === 'deposit'
+          ? 0
+          : protoFilter === 'all'
+            ? b.withdrawalUsd
+            : (b.byProtocol?.[protoFilter]?.withdrawalUsd ?? 0);
+      return { bucketIso: b.bucketIso, depositUsd, withdrawalUsd };
+    });
+  }, [data.fiveMinBuckets24h, dirFilter, protoFilter]);
+
   const max24h = useMemo(() => {
     return Math.max(
       1000,
-      ...data.fiveMinBuckets24h.map((b) => Math.max(b.depositUsd, b.withdrawalUsd)),
+      ...scrubber24h.map((b) => Math.max(b.depositUsd, b.withdrawalUsd)),
     );
-  }, [data.fiveMinBuckets24h]);
+  }, [scrubber24h]);
 
   const filteredEvents = useMemo(() => {
+    const list = data.recentEvents
+      .filter((e) => (dirFilter === 'all' ? true : e.direction === dirFilter))
+      .filter((e) => (protoFilter === 'all' ? true : e.protocol === protoFilter));
+    return showAllFeed ? list.slice(0, 18) : list.slice(0, 4);
+  }, [data.recentEvents, dirFilter, protoFilter, showAllFeed]);
+
+  const totalFilteredCount = useMemo(() => {
     return data.recentEvents
       .filter((e) => (dirFilter === 'all' ? true : e.direction === dirFilter))
-      .filter((e) => (protoFilter === 'all' ? true : e.protocol === protoFilter))
-      .slice(0, 12);
+      .filter((e) => (protoFilter === 'all' ? true : e.protocol === protoFilter)).length;
   }, [data.recentEvents, dirFilter, protoFilter]);
 
   const activeBucket = hoveredMin !== null ? buckets[hoveredMin] : null;
@@ -352,6 +421,46 @@ export function LiveFlowWidget({
       <div className="relative rounded-xl border border-border bg-muted/20 p-3.5 pt-5">
         <ChartWatermark position="bottom-right" />
 
+        {/* Rich Floating Hover Card */}
+        {activeBucket && (activeBucket.depositCount > 0 || activeBucket.withdrawalCount > 0) && (
+          <div className="pointer-events-none absolute left-16 top-3 z-30 w-72 rounded-xl border border-border bg-popover/95 p-3 text-xs shadow-xl backdrop-blur-md">
+            <div className="flex items-center justify-between border-b border-border/60 pb-1.5 mb-2">
+              <span className="font-mono font-semibold text-foreground">{activeBucket.label} UTC</span>
+              <span className="font-mono text-[11px] text-muted-foreground">
+                {activeBucket.depositCount + activeBucket.withdrawalCount} tx(s)
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {[...activeBucket.depositEvents, ...activeBucket.withdrawalEvents].slice(0, 4).map((ev, idx) => (
+                <div key={`${ev.txHash}-${idx}`} className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={cn(
+                        'h-2 w-2 rounded-full shrink-0',
+                        ev.direction === 'deposit' ? 'bg-sky-500' : 'bg-amber-500',
+                      )}
+                    />
+                    <ProtocolAvatar protocol={ev.protocol} />
+                    <span className="truncate font-medium text-foreground">{PROTOCOL_STYLE[ev.protocol].label}</span>
+                  </span>
+                  <span className="font-mono text-muted-foreground shrink-0">
+                    {formatAmount(ev.amount, ev.symbol)}
+                  </span>
+                  <span className="font-mono font-semibold text-foreground shrink-0">
+                    {formatUsdCompact(ev.usdValue)}
+                  </span>
+                </div>
+              ))}
+              {activeBucket.depositEvents.length + activeBucket.withdrawalEvents.length === 0 && (
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-sky-600 dark:text-sky-400">+{formatUsdCompact(activeBucket.depositUsd)}</span>
+                  <span className="text-amber-600 dark:text-amber-400">-{formatUsdCompact(activeBucket.withdrawalUsd)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="flex gap-2.5">
           {/* Y-Axis Labels */}
           <div className="w-12 shrink-0 h-56 flex flex-col justify-between text-right font-mono text-[10px] text-muted-foreground/80 py-0.5 select-none">
@@ -378,6 +487,7 @@ export function LiveFlowWidget({
               {buckets.map((b, i) => {
                 const hPct = b.depositUsd > 0 ? Math.max(5, Math.min(100, (b.depositUsd / maxSide) * 100)) : 0;
                 const isLast = i === buckets.length - 1;
+                const topProto = b.depositEvents[0]?.protocol;
                 return (
                   <div
                     key={`up-${b.minuteIso}`}
@@ -392,8 +502,10 @@ export function LiveFlowWidget({
                     {hPct > 0 && (
                       <div
                         style={{ height: `${hPct}%` }}
-                        className="w-full max-w-[16px] rounded-t-md bg-gradient-to-t from-sky-600/85 via-sky-400 to-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.3)] transition-all duration-300"
-                      />
+                        className="w-full max-w-[18px] rounded-t-md bg-gradient-to-t from-sky-600/85 via-sky-400 to-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.3)] transition-all duration-300 flex items-center justify-center overflow-hidden"
+                      >
+                        {topProto && hPct >= 28 && <ProtocolAvatar protocol={topProto} />}
+                      </div>
                     )}
                   </div>
                 );
@@ -405,6 +517,7 @@ export function LiveFlowWidget({
               {buckets.map((b, i) => {
                 const hPct = b.withdrawalUsd > 0 ? Math.max(5, Math.min(100, (b.withdrawalUsd / maxSide) * 100)) : 0;
                 const isLast = i === buckets.length - 1;
+                const topProto = b.withdrawalEvents[0]?.protocol;
                 return (
                   <div
                     key={`dn-${b.minuteIso}`}
@@ -419,8 +532,10 @@ export function LiveFlowWidget({
                     {hPct > 0 && (
                       <div
                         style={{ height: `${hPct}%` }}
-                        className="w-full max-w-[16px] rounded-b-md bg-gradient-to-b from-amber-600/85 via-amber-400 to-orange-300 shadow-[0_0_12px_rgba(251,146,60,0.3)] transition-all duration-300"
-                      />
+                        className="w-full max-w-[18px] rounded-b-md bg-gradient-to-b from-amber-600/85 via-amber-400 to-orange-300 shadow-[0_0_12px_rgba(251,146,60,0.3)] transition-all duration-300 flex items-center justify-center overflow-hidden"
+                      >
+                        {topProto && hPct >= 28 && <ProtocolAvatar protocol={topProto} />}
+                      </div>
                     )}
                   </div>
                 );
@@ -440,7 +555,7 @@ export function LiveFlowWidget({
         {/* 24h Scrubber Strip */}
         <div className="mt-3.5 pt-3 border-t border-border/50">
           <div className="h-11 flex items-center gap-[1.5px] rounded-md bg-muted/20 px-1 py-1">
-            {data.fiveMinBuckets24h.map((b) => {
+            {scrubber24h.map((b) => {
               const up = b.depositUsd > 0 ? Math.max(12, Math.min(100, (b.depositUsd / max24h) * 100)) : 0;
               const dn = b.withdrawalUsd > 0 ? Math.max(12, Math.min(100, (b.withdrawalUsd / max24h) * 100)) : 0;
               return (
@@ -545,6 +660,17 @@ export function LiveFlowWidget({
             )}
           </tbody>
         </table>
+        {totalFilteredCount > 4 && (
+          <div className="border-t border-border bg-muted/20 px-3 py-2 text-center">
+            <button
+              type="button"
+              onClick={() => setShowAllFeed((v) => !v)}
+              className="text-xs font-medium text-primary hover:underline cursor-pointer"
+            >
+              {showAllFeed ? 'Show less' : `View all (${Math.min(18, totalFilteredCount)})`}
+            </button>
+          </div>
+        )}
       </div>
 
       <ChartFooter nextUpdateAt={new Date(Date.now() + countdown * 1000)} />

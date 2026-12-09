@@ -9,7 +9,9 @@ import {
   ArrowUpRight,
   Download,
   ExternalLink,
+  Fuel,
   Layers,
+  Search,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
@@ -20,7 +22,7 @@ import { ChartFooter } from '@/components/chart-footer';
 import { LedgerBadge } from '@/components/ledger/badge';
 import { chartTooltip } from '@/lib/chart-theme';
 import type { Bn254Group, Bn254ProtocolRow, Bn254TrackerData } from '@/lib/bn254';
-import type { Bn254LiveData, FlowWindowKey } from '@/lib/bn254-live';
+import type { Bn254ExtendedStats, Bn254LiveData, FlowWindowKey } from '@/lib/bn254-live';
 import { LiveFlowWidget } from './_live-flow';
 import { cn } from '@/lib/utils';
 
@@ -54,6 +56,17 @@ const SERIES_COLORS: Record<string, string> = {
   'privacy-pools': '#0ea5e9',
   'tornado-cash': '#64748b',
   aztec: '#a855f7',
+};
+
+const ONCHAIN_EXIT_MAP: Record<string, { label: string; dot: string; title: string }> = {
+  'tornado-cash': { label: 'Infinite', dot: 'bg-emerald-500', title: 'Immutable pools; permissionless withdrawal anytime' },
+  railgun: { label: '7d / Unshield', dot: 'bg-amber-500', title: 'Non-custodial smart wallet with standby/unshield path' },
+  'privacy-pools': { label: 'Infinite', dot: 'bg-emerald-500', title: 'Permissionless ragequit & withdrawal on-chain' },
+  aztec: { label: 'Sunset', dot: 'bg-zinc-400', title: 'Aztec Connect deprecated' },
+  linea: { label: 'L1 Escape', dot: 'bg-amber-500', title: 'Rollup L1 forced exit / bridge' },
+  'zksync-era': { label: 'L1 Escape', dot: 'bg-amber-500', title: 'Rollup L1 forced exit / bridge' },
+  scroll: { label: 'L1 Escape', dot: 'bg-amber-500', title: 'Rollup L1 forced exit / bridge' },
+  loopring: { label: 'Forced Exit', dot: 'bg-emerald-500', title: 'On-chain Merkle forced withdrawal' },
 };
 
 const TOKEN_COLORS = ['#10b981', '#0ea5e9', '#f59e0b', '#6366f1', '#14b8a6', '#64748b'];
@@ -91,18 +104,34 @@ const NAV_SECTIONS = [
 export function Bn254TrackerClient({
   data,
   initialLive,
+  extendedStats,
 }: {
   data: Bn254TrackerData;
   initialLive: Bn254LiveData;
+  extendedStats: Bn254ExtendedStats;
 }) {
   const [live, setLive] = useState<Bn254LiveData>(initialLive);
   const [countdown, setCountdown] = useState(12);
   const [refreshing, setRefreshing] = useState(false);
   const [rangeDays, setRangeDays] = useState<7 | 30 | 60>(30);
   const [verifierDays, setVerifierDays] = useState<7 | 14 | 30>(30);
+  const [usdFlowDays, setUsdFlowDays] = useState<7 | 14 | 30>(30);
+  const [usdFlowMetric, setUsdFlowMetric] = useState<'usd' | 'count'>('usd');
   const [flowWindow, setFlowWindow] = useState<FlowWindowKey>('24h');
   const [deltaMode, setDeltaMode] = useState<'dec6' | '7d'>('dec6');
   const [groupFilter, setGroupFilter] = useState<'all' | Bn254Group>('all');
+  const [checkQuery, setCheckQuery] = useState('');
+  const [checkLoading, setCheckLoading] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [checkResult, setCheckResult] = useState<{
+    found: boolean;
+    queryType: 'tx' | 'address';
+    query: string;
+    blockNumber?: number | null;
+    timestamp?: string | null;
+    note: string;
+    matches: Array<{ name: string; curve: string; precompiles: string; status: string; target: string }>;
+  } | null>(null);
 
   const fetchLive = useCallback(async () => {
     setRefreshing(true);
@@ -329,6 +358,91 @@ export function Bn254TrackerClient({
     [data.tokenBreakdown],
   );
 
+  const usdFlowChartOption = useMemo(() => {
+    const days = extendedStats.dailyFlows30d.slice(-usdFlowDays);
+    const dec6Idx = days.findIndex((d) => d.date === data.advisoryDate);
+    return {
+      animationDuration: 450,
+      grid: { top: 32, right: 16, bottom: 28, left: 56 },
+      tooltip: {
+        ...chartTooltip,
+        trigger: 'axis',
+        valueFormatter: (v: number) => (usdFlowMetric === 'usd' ? fmtUsd(v) : `${Math.abs(v).toLocaleString()} txs`),
+      },
+      legend: {
+        top: 0,
+        right: 8,
+        textStyle: { color: '#64748b', fontSize: 11 },
+        itemWidth: 10,
+        itemHeight: 10,
+      },
+      xAxis: {
+        type: 'category',
+        data: days.map((d) => d.date),
+        axisLine: { lineStyle: { color: 'rgba(100, 116, 139, 0.25)' } },
+        axisLabel: { color: '#64748b', fontSize: 11, formatter: (v: string) => v.slice(5) },
+      },
+      yAxis: {
+        type: 'value',
+        splitLine: { lineStyle: { color: 'rgba(100, 116, 139, 0.14)' } },
+        axisLabel: {
+          color: '#64748b',
+          fontSize: 11,
+          formatter: (v: number) => (usdFlowMetric === 'usd' ? fmtUsd(v) : `${v}`),
+        },
+      },
+      series: [
+        {
+          name: 'Deposits',
+          type: 'bar',
+          stack: 'flow',
+          itemStyle: { color: '#0ea5e9', borderRadius: [3, 3, 0, 0] },
+          data: days.map((d) => (usdFlowMetric === 'usd' ? Math.round(d.depositUsd) : d.depositCount)),
+          ...(dec6Idx >= 0
+            ? {
+                markLine: {
+                  symbol: 'none',
+                  silent: true,
+                  lineStyle: { type: 'dashed', color: '#f59e0b', width: 1.5 },
+                  label: { formatter: 'Dec 6', color: '#f59e0b', fontSize: 10, position: 'insideEndTop' },
+                  data: [{ xAxis: dec6Idx }],
+                },
+              }
+            : {}),
+        },
+        {
+          name: 'Withdrawals',
+          type: 'bar',
+          stack: 'flow',
+          itemStyle: { color: '#f59e0b', borderRadius: [0, 0, 3, 3] },
+          data: days.map((d) => (usdFlowMetric === 'usd' ? -Math.round(d.withdrawalUsd) : -d.withdrawalCount)),
+        },
+      ],
+    };
+  }, [extendedStats.dailyFlows30d, usdFlowDays, usdFlowMetric, data.advisoryDate]);
+
+  async function handleCurveCheck(e: React.FormEvent) {
+    e.preventDefault();
+    const q = checkQuery.trim();
+    if (!q) return;
+    setCheckLoading(true);
+    setCheckError(null);
+    try {
+      const res = await fetch(`/api/bn254/check?q=${encodeURIComponent(q)}`, { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok) {
+        setCheckError(json.error ?? 'Invalid query');
+        setCheckResult(null);
+      } else {
+        setCheckResult(json);
+      }
+    } catch {
+      setCheckError('Lookup failed. Please try again.');
+    } finally {
+      setCheckLoading(false);
+    }
+  }
+
   function exportCsv() {
     const headers = [
       'Protocol',
@@ -419,95 +533,41 @@ export function Bn254TrackerClient({
             </div>
           </div>
 
-          {/* Quick Jump Navigation + Flow Window */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <nav className="flex flex-wrap items-center gap-1.5" aria-label="Section navigation">
-              {NAV_SECTIONS.map((s) => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="rounded-full border border-border/70 bg-muted/30 px-3.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors"
-                >
-                  {s.label}
-                </a>
-              ))}
-            </nav>
-
-            <div className="inline-flex items-center gap-1 rounded-xl border border-border/80 bg-muted/40 p-0.5 text-xs">
-              <span className="px-2 text-[11px] text-muted-foreground">Flow window:</span>
-              {(['1h', '6h', '24h'] as const).map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  onClick={() => setFlowWindow(w)}
-                  className={cn(
-                    'rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer',
-                    flowWindow === w
-                      ? 'bg-background text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {w}
-                </button>
-              ))}
-            </div>
-          </div>
+          {/* Quick Jump Navigation */}
+          <nav className="flex flex-wrap items-center gap-1.5" aria-label="Section navigation">
+            {NAV_SECTIONS.map((s) => (
+              <a
+                key={s.id}
+                href={`#${s.id}`}
+                className="rounded-full border border-border/70 bg-muted/30 px-3.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors"
+              >
+                {s.label}
+              </a>
+            ))}
+          </nav>
         </header>
 
-        {/* Compact 4-Card KPI Strip */}
+        {/* Compact Advisory Callout */}
+        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-amber-900 dark:text-amber-200">
+            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span className="font-mono font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+              BN254 Advisory · 6 Dec 2026
+            </span>
+            <span>
+              Ethereum Foundation advises treating BN254 (`alt_bn128`) as weakened against classical attacks; migrate to `EIP-2537` (`BLS12-381`).
+            </span>
+          </div>
+          <Link href="/pq/overview" className="font-medium text-amber-700 dark:text-amber-300 hover:underline whitespace-nowrap">
+            PQ Overview →
+          </Link>
+        </div>
+
+        {/* Compact 4-Card KPI Strip (Anchored to Dec 6 Advisory) */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="rounded-2xl border border-border border-t-2 border-t-sky-500 bg-card p-4 shadow-sm">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              {flowWindow} Deposits
-            </div>
-            <div className="mt-1.5 flex items-baseline justify-between gap-2">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-sky-600 dark:text-sky-400">
-                {live.available ? fmtUsd(activeWindowStats.summary.depositUsd) : '—'}
-              </span>
-              <span className="text-[11px] text-muted-foreground font-mono">
-                {live.available ? `${activeWindowStats.summary.depositCount} txs` : ''}
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border border-t-2 border-t-amber-500 bg-card p-4 shadow-sm">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              {flowWindow} Withdrawals
-            </div>
-            <div className="mt-1.5 flex items-baseline justify-between gap-2">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-amber-600 dark:text-amber-400">
-                {live.available ? fmtUsd(activeWindowStats.summary.withdrawalUsd) : '—'}
-              </span>
-              <span className="text-[11px] text-muted-foreground font-mono">
-                {live.available ? `${activeWindowStats.summary.withdrawalCount} txs` : ''}
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border border-t-2 border-t-rose-500 bg-card p-4 shadow-sm">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              {flowWindow} Net Flow
-            </div>
-            <div className="mt-1.5 flex items-baseline justify-between gap-2">
-              <span
-                className={cn(
-                  'text-xl sm:text-2xl font-bold font-mono',
-                  activeWindowStats.summary.netUsd >= 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400',
-                )}
-              >
-                {live.available ? fmtUsd(activeWindowStats.summary.netUsd) : '—'}
-              </span>
-              <span className="text-[11px] text-muted-foreground font-mono">
-                {live.available ? `${activeWindowStats.summary.uniqueTxs} unique` : ''}
-              </span>
-            </div>
-          </div>
-
           <div className="rounded-2xl border border-border border-t-2 border-t-emerald-500 bg-card p-4 shadow-sm">
             <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Privacy TVL (Since Dec 6)
+              Value Secured Now
             </div>
             <div className="mt-1.5 flex items-baseline justify-between gap-2">
               <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
@@ -525,6 +585,55 @@ export function Bn254TrackerClient({
               </span>
             </div>
           </div>
+
+          <div className="rounded-2xl border border-border border-t-2 border-t-rose-500 bg-card p-4 shadow-sm">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Net Flow Since Dec 6
+            </div>
+            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+              <span
+                className={cn(
+                  'text-xl sm:text-2xl font-bold font-mono',
+                  extendedStats.sinceAdvisory.netFlowUsd >= 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400',
+                )}
+              >
+                {extendedStats.available ? fmtUsd(extendedStats.sinceAdvisory.netFlowUsd) : '—'}
+              </span>
+              <span className="text-[11px] text-muted-foreground font-mono">
+                {extendedStats.available ? `24h ${fmtUsd(live.summary24h.netUsd)}` : ''}
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border border-t-2 border-t-amber-500 bg-card p-4 shadow-sm">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Withdrawn Since Dec 6
+            </div>
+            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+              <span className="text-xl sm:text-2xl font-bold font-mono text-amber-600 dark:text-amber-400">
+                {extendedStats.available ? fmtUsd(extendedStats.sinceAdvisory.withdrawnUsd) : '—'}
+              </span>
+              <span className="text-[11px] text-muted-foreground font-mono">
+                {extendedStats.available ? `${extendedStats.sinceAdvisory.withdrawalCount.toLocaleString()} txs` : ''}
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border border-t-2 border-t-sky-500 bg-card p-4 shadow-sm">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Deposited Since Dec 6
+            </div>
+            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+              <span className="text-xl sm:text-2xl font-bold font-mono text-sky-600 dark:text-sky-400">
+                {extendedStats.available ? fmtUsd(extendedStats.sinceAdvisory.depositedUsd) : '—'}
+              </span>
+              <span className="text-[11px] text-muted-foreground font-mono">
+                {extendedStats.available ? `${extendedStats.sinceAdvisory.depositCount.toLocaleString()} txs` : ''}
+              </span>
+            </div>
+          </div>
         </section>
 
         {/* Section 1: Live Deposits & Withdrawals */}
@@ -537,8 +646,30 @@ export function Bn254TrackerClient({
           />
         </section>
 
-        {/* Section 2: 24h Protocol Net Flow & Token Flows */}
-        <section id="token-flows" className="scroll-mt-16 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Section 2: Net Flow & Token Flows */}
+        <section id="token-flows" className="scroll-mt-16 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Pool &amp; Token Net Flows</h2>
+            <div className="inline-flex rounded-xl border border-border bg-muted/40 p-0.5 text-xs">
+              {(['1h', '6h', '24h'] as const).map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => setFlowWindow(w)}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer',
+                    flowWindow === w
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Protocol Flow */}
           <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
@@ -556,6 +687,9 @@ export function Bn254TrackerClient({
                       <div className="flex items-center gap-2">
                         <ProtocolLogo name={pf.name} logo={POOL_LOGOS[pf.id] ?? ''} />
                         <span className="font-semibold text-foreground">{pf.name}</span>
+                        <span className="text-[10px] font-mono text-muted-foreground">
+                          {pf.depositCount24h} in · {pf.withdrawalCount24h} out
+                        </span>
                       </div>
                       <span
                         className={cn(
@@ -622,7 +756,40 @@ export function Bn254TrackerClient({
               ))}
             </div>
           </div>
+          </div>
         </section>
+
+        {/* Live Gas Cost Strip */}
+        {extendedStats.available && extendedStats.gasCosts24h.length > 0 && (
+          <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <Fuel className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                <h2 className="text-sm font-semibold text-foreground">Live Shield / Unshield Gas Cost (24h Median)</h2>
+              </div>
+              <span className="text-[11px] font-mono text-muted-foreground">Mainnet tx fee estimate</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {extendedStats.gasCosts24h.map((g) => (
+                <div key={g.id} className="rounded-xl border border-border bg-muted/25 p-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ProtocolLogo name={g.name} logo={POOL_LOGOS[g.id] ?? ''} />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground truncate">{g.name}</div>
+                      <div className="text-[10px] font-mono text-muted-foreground">
+                        {(g.medianGasLimit / 1000).toFixed(0)}K gas · {g.medianGwei.toFixed(2)} gwei
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-bold font-mono text-foreground">~{fmtUsd(g.estUsd)}</div>
+                    <div className="text-[10px] font-mono text-muted-foreground">{g.txs24h} txs</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Section 3: TVL Trend & Post-Advisory Change */}
         <section id="tvl-advisory" className="scroll-mt-16 grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -720,14 +887,62 @@ export function Bn254TrackerClient({
           </div>
         </section>
 
-        {/* Section 4: On-Chain Verifier Activity */}
-        <section id="verifiers" className="scroll-mt-16 rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">On-Chain BN254 Contract Activity</h2>
-              <p className="text-xs text-muted-foreground">Daily events across privacy pools &amp; L1 rollup verifiers</p>
+        {/* Section 4: 30D Daily USD Flows & On-Chain Verifier Activity */}
+        <section id="verifiers" className="scroll-mt-16 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {extendedStats.available && extendedStats.dailyFlows30d.length > 0 && (
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">Daily Deposits vs Withdrawals</h2>
+                  <p className="text-xs text-muted-foreground">Mainnet pool flows with Dec 6 marker</p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+                    {(['usd', 'count'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setUsdFlowMetric(m)}
+                        className={cn(
+                          'rounded-md px-2 py-1 font-medium cursor-pointer transition-colors uppercase',
+                          usdFlowMetric === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground',
+                        )}
+                      >
+                        {m === 'usd' ? 'USD' : 'Count'}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+                    {([7, 14, 30] as const).map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setUsdFlowDays(d)}
+                        className={cn(
+                          'rounded-md px-2.5 py-1 font-medium cursor-pointer transition-colors',
+                          usdFlowDays === d ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground',
+                        )}
+                      >
+                        {d}D
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="relative h-[240px]">
+                <ChartWatermark position="bottom-right" />
+                <ReactECharts option={usdFlowChartOption} style={{ height: '100%', width: '100%' }} />
+              </div>
+              <ChartFooter />
             </div>
-            <div className="flex items-center gap-2">
+          )}
+
+          <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">On-Chain BN254 Contract Activity</h2>
+                <p className="text-xs text-muted-foreground">Daily events across privacy pools &amp; L1 rollup verifiers</p>
+              </div>
               <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
                 {([7, 14, 30] as const).map((d) => (
                   <button
@@ -743,14 +958,13 @@ export function Bn254TrackerClient({
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] font-mono text-muted-foreground hidden sm:inline">Ethereum Mainnet</span>
             </div>
+            <div className="relative h-[240px]">
+              <ChartWatermark position="bottom-right" />
+              <ReactECharts option={verifierChartOption} style={{ height: '100%', width: '100%' }} />
+            </div>
+            <ChartFooter />
           </div>
-          <div className="relative h-[240px]">
-            <ChartWatermark position="bottom-right" />
-            <ReactECharts option={verifierChartOption} style={{ height: '100%', width: '100%' }} />
-          </div>
-          <ChartFooter />
         </section>
 
         {/* Section 5: Registry & Precompile Standards */}
@@ -840,15 +1054,19 @@ export function Bn254TrackerClient({
                   <tr className="border-b border-border/60 text-[11px] text-muted-foreground">
                     <th className="py-2 text-left font-medium">System</th>
                     <th className="py-2 text-left font-medium">Curve / Proof</th>
-                    <th className="py-2 text-left font-medium">Precompiles</th>
-                    <th className="py-2 text-right font-medium">TVL</th>
-                    <th className="py-2 text-right font-medium">Since Dec 6</th>
-                    <th className="py-2 text-left font-medium pl-4">Status</th>
-                    <th className="py-2 text-left font-medium">Migration Path</th>
+                    <th className="py-2 text-right font-medium">Value Secured</th>
+                    <th className="py-2 text-right font-medium">Net Flow (Dec 6)</th>
+                    <th className="py-2 text-right font-medium">Withdrawn</th>
+                    <th className="py-2 text-right font-medium">Deposited</th>
+                    <th className="py-2 text-left font-medium pl-4">Onchain Exit</th>
+                    <th className="py-2 text-left font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
-                  {filteredRows.map((r) => (
+                  {filteredRows.map((r) => {
+                    const adv = extendedStats.sinceAdvisory.byProtocol.find((p) => p.id === r.slug);
+                    const exitInfo = ONCHAIN_EXIT_MAP[r.slug] ?? { label: 'Verify', dot: 'bg-zinc-400', title: r.guidance };
+                    return (
                     <tr key={r.slug} className="hover:bg-muted/25 transition-colors">
                       <td className="py-2.5 pr-3">
                         <div className="flex items-center gap-2">
@@ -856,34 +1074,104 @@ export function Bn254TrackerClient({
                           <span className="font-semibold text-foreground">{r.name}</span>
                         </div>
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-muted-foreground">
+                      <td className="py-2.5 pr-3 font-mono text-muted-foreground whitespace-nowrap">
                         {r.curve}
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-muted-foreground">
-                        {r.precompiles}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-medium text-foreground">
+                      <td className="py-2.5 px-3 text-right font-mono font-medium text-foreground whitespace-nowrap">
                         {fmtUsd(r.currentTvl)}
                       </td>
                       <td
                         className={cn(
-                          'py-2.5 px-3 text-right font-mono font-medium',
-                          (r.changeSinceDec6Pct ?? 0) >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-rose-600 dark:text-rose-400',
+                          'py-2.5 px-3 text-right font-mono font-semibold whitespace-nowrap',
+                          adv
+                            ? adv.netFlowUsd >= 0
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400'
+                            : (r.changeSinceDec6Pct ?? 0) >= 0
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400',
                         )}
                       >
-                        {fmtPct(r.changeSinceDec6Pct)}
+                        {adv ? fmtUsd(adv.netFlowUsd) : fmtPct(r.changeSinceDec6Pct)}
                       </td>
-                      <td className="py-2.5 pl-4 pr-3">
+                      <td className="py-2.5 px-3 text-right font-mono text-muted-foreground whitespace-nowrap">
+                        {adv ? `${fmtUsd(adv.withdrawnUsd)} (${adv.withdrawalCount})` : '—'}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono text-muted-foreground whitespace-nowrap">
+                        {adv ? `${fmtUsd(adv.depositedUsd)} (${adv.depositCount})` : '—'}
+                      </td>
+                      <td className="py-2.5 pl-4 pr-3 whitespace-nowrap" title={exitInfo.title}>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                          <span className={cn('h-2 w-2 rounded-full', exitInfo.dot)} />
+                          {exitInfo.label}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-3">
                         <LedgerBadge token={statusToken(r.advisoryStatus)} label={r.advisoryStatus} />
                       </td>
-                      <td className="py-2.5 text-muted-foreground">{r.guidance}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Tx / Contract Curve Checker */}
+          <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Tx &amp; Contract Curve Checker</h2>
+                <p className="text-xs text-muted-foreground">Check if a mainnet tx hash or address touches tracked BN254 contracts</p>
+              </div>
+            </div>
+            <form onSubmit={handleCurveCheck} className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={checkQuery}
+                  onChange={(e) => setCheckQuery(e.target.value)}
+                  placeholder="Paste tx hash (0x...) or contract / sender address (0x...)"
+                  className="w-full rounded-xl border border-border bg-background pl-9 pr-3 py-2 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={checkLoading || !checkQuery.trim()}
+                className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 cursor-pointer transition-opacity"
+              >
+                {checkLoading ? 'Checking…' : 'Check Curve'}
+              </button>
+            </form>
+            {checkError && (
+              <div className="mt-2.5 text-xs text-rose-600 dark:text-rose-400 font-medium">{checkError}</div>
+            )}
+            {checkResult && (
+              <div className="mt-3 rounded-xl border border-border bg-muted/25 p-3 text-xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-foreground">{checkResult.note}</span>
+                  {checkResult.blockNumber && (
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      Block #{checkResult.blockNumber.toLocaleString()}
+                    </span>
+                  )}
+                </div>
+                {checkResult.matches.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {checkResult.matches.map((m) => (
+                      <div key={m.name} className="rounded-lg border border-border bg-card px-3 py-2 space-y-0.5">
+                        <div className="font-semibold text-foreground">{m.name}</div>
+                        <div className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
+                          {m.curve} · {m.precompiles}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">Target: {m.target}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Compact Precompile & Migration Pills */}
