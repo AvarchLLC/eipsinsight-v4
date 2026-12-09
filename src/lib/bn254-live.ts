@@ -25,8 +25,11 @@ export interface MinuteBucket {
   depositCount: number;
   withdrawalCount: number;
   events: Array<{
+    txHash: string;
     protocol: LiveProtocolId;
     direction: FlowDirection;
+    symbol: string;
+    amount: number;
     usdValue: number;
   }>;
 }
@@ -35,6 +38,7 @@ export interface FiveMinBucket {
   bucketIso: string;
   depositUsd: number;
   withdrawalUsd: number;
+  byProtocol: Record<LiveProtocolId, { depositUsd: number; withdrawalUsd: number; depositCount: number; withdrawalCount: number }>;
 }
 
 export interface TokenFlowSummary {
@@ -63,6 +67,48 @@ export interface DailyVerifierActivity {
   privacyPools: number;
   l2Verifiers: number;
   legacyPools: number;
+}
+
+export interface DailyUsdFlow {
+  date: string;
+  depositUsd: number;
+  withdrawalUsd: number;
+  netUsd: number;
+  depositCount: number;
+  withdrawalCount: number;
+}
+
+export interface ProtocolAdvisoryFlow {
+  id: LiveProtocolId;
+  name: string;
+  depositedUsd: number;
+  withdrawnUsd: number;
+  netFlowUsd: number;
+  depositCount: number;
+  withdrawalCount: number;
+}
+
+export interface ProtocolGasStat {
+  id: LiveProtocolId;
+  name: string;
+  txs24h: number;
+  medianGasLimit: number;
+  medianGwei: number;
+  estUsd: number;
+}
+
+export interface Bn254ExtendedStats {
+  available: boolean;
+  dailyFlows30d: DailyUsdFlow[];
+  gasCosts24h: ProtocolGasStat[];
+  sinceAdvisory: {
+    depositedUsd: number;
+    withdrawnUsd: number;
+    netFlowUsd: number;
+    depositCount: number;
+    withdrawalCount: number;
+    byProtocol: ProtocolAdvisoryFlow[];
+  };
 }
 
 export type FlowWindowKey = '1h' | '6h' | '24h';
@@ -508,6 +554,11 @@ export async function getBn254LiveData(): Promise<Bn254LiveData> {
       bucketIso: new Date(bMs).toISOString(),
       depositUsd: 0,
       withdrawalUsd: 0,
+      byProtocol: {
+        railgun: { depositUsd: 0, withdrawalUsd: 0, depositCount: 0, withdrawalCount: 0 },
+        'privacy-pools': { depositUsd: 0, withdrawalUsd: 0, depositCount: 0, withdrawalCount: 0 },
+        'tornado-cash': { depositUsd: 0, withdrawalUsd: 0, depositCount: 0, withdrawalCount: 0 },
+      },
     });
   }
 
@@ -580,8 +631,11 @@ export async function getBn254LiveData(): Promise<Bn254LiveData> {
         }
       }
       mBucket.events.push({
+        txHash: ev.txHash,
         protocol: ev.protocol,
         direction: ev.direction,
+        symbol: ev.symbol,
+        amount: ev.amount,
         usdValue: ev.usdValue,
       });
     }
@@ -589,8 +643,16 @@ export async function getBn254LiveData(): Promise<Bn254LiveData> {
     const fKey = Math.floor(ev.epochMs / 300_000) * 300_000;
     const fBucket = fiveMinMap.get(fKey);
     if (fBucket) {
-      if (ev.direction === 'deposit') fBucket.depositUsd += ev.usdValue;
-      else fBucket.withdrawalUsd += ev.usdValue;
+      const bp = fBucket.byProtocol[ev.protocol];
+      if (ev.direction === 'deposit') {
+        fBucket.depositUsd += ev.usdValue;
+        bp.depositUsd += ev.usdValue;
+        bp.depositCount += 1;
+      } else {
+        fBucket.withdrawalUsd += ev.usdValue;
+        bp.withdrawalUsd += ev.usdValue;
+        bp.withdrawalCount += 1;
+      }
     }
   }
 
@@ -637,4 +699,245 @@ export async function getBn254LiveData(): Promise<Bn254LiveData> {
     protocolFlows24h: Array.from(protoMap.values()),
     verifierActivity30d,
   };
+}
+
+let extendedCache: { expiresAt: number; value: Bn254ExtendedStats } | null = null;
+
+export async function getBn254ExtendedStats(): Promise<Bn254ExtendedStats> {
+  if (!clickhouseConfigured()) {
+    return {
+      available: false,
+      dailyFlows30d: [],
+      gasCosts24h: [],
+      sinceAdvisory: {
+        depositedUsd: 0,
+        withdrawnUsd: 0,
+        netFlowUsd: 0,
+        depositCount: 0,
+        withdrawalCount: 0,
+        byProtocol: [],
+      },
+    };
+  }
+  if (extendedCache && Date.now() < extendedCache.expiresAt) {
+    return extendedCache.value;
+  }
+
+  const tornadoAddrsSql = Object.keys(TORNADO_POOLS)
+    .map((a) => `'${a}'`)
+    .join(',');
+
+  const [ethPrices30d, rg30d, pp30d, tornado30d, gasRows] = await Promise.all([
+    clickhouseQuery<{ day: string; price_usd: string }>(
+      `SELECT toString(date) AS day, price_usd
+       FROM blob_lens.eth_daily_price
+       WHERE date >= today() - INTERVAL 32 DAY
+       ORDER BY date ASC`,
+      { timeoutMs: 5000 },
+    ).catch(() => []),
+
+    clickhouseQuery<{ day: string; token: string; dir: string; raw_sum: string; cnt: string }>(
+      `SELECT
+         toString(toDate(block_timestamp)) AS day,
+         address AS token,
+         if(topic2 = '${RAILGUN_PADDED}', 'deposit', 'withdrawal') AS dir,
+         toString(sum(reinterpretAsUInt256(reverse(unhex(substring(data, 3, 64)))))) AS raw_sum,
+         count() AS cnt
+       FROM ethereum.logs
+       WHERE block_timestamp >= today() - INTERVAL 30 DAY
+         AND topic0 = '${ERC20_TRANSFER_TOPIC}'
+         AND (topic1 = '${RAILGUN_PADDED}' OR topic2 = '${RAILGUN_PADDED}')
+         AND topic1 != '${RAILGUN_TREASURY_PADDED}'
+         AND topic2 != '${RAILGUN_TREASURY_PADDED}'
+         AND address IN ('0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2','0xdac17f958d2ee523a2206206994597c13d831ec7','0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48','0x6b175474e89094c44da98b954eedeac495271d0f')
+         AND is_deleted = 0
+       GROUP BY day, token, dir`,
+      { timeoutMs: 12000 },
+    ).catch(() => []),
+
+    clickhouseQuery<{ day: string; dir: string; raw_sum: string; cnt: string }>(
+      `SELECT
+         toString(toDate(block_timestamp)) AS day,
+         if(topic0 = '${PP_DEPOSITED_TOPIC}', 'deposit', 'withdrawal') AS dir,
+         toString(sum(reinterpretAsUInt256(reverse(unhex(substring(data, if(topic0 = '${PP_DEPOSITED_TOPIC}', 131, 3), 64)))))) AS raw_sum,
+         count() AS cnt
+       FROM ethereum.logs
+       WHERE block_timestamp >= today() - INTERVAL 30 DAY
+         AND address = '${PRIVACY_POOLS_ETH}'
+         AND topic0 IN ('${PP_DEPOSITED_TOPIC}', '${PP_WITHDRAWN_TOPIC}')
+         AND is_deleted = 0
+       GROUP BY day, dir`,
+      { timeoutMs: 8000 },
+    ).catch(() => []),
+
+    clickhouseQuery<{ day: string; address: string; dir: string; cnt: string }>(
+      `SELECT
+         toString(toDate(block_timestamp)) AS day,
+         address,
+         if(topic0 = '${TORNADO_DEPOSIT_TOPIC}', 'deposit', 'withdrawal') AS dir,
+         count() AS cnt
+       FROM ethereum.logs
+       WHERE block_timestamp >= today() - INTERVAL 30 DAY
+         AND address IN (${tornadoAddrsSql})
+         AND topic0 IN ('${TORNADO_DEPOSIT_TOPIC}', '${TORNADO_WITHDRAWAL_TOPIC}')
+         AND is_deleted = 0
+       GROUP BY day, address, dir`,
+      { timeoutMs: 10000 },
+    ).catch(() => []),
+
+    clickhouseQuery<{ address: string; txs: string; med_gas_limit: number; med_gwei: number }>(
+      `SELECT
+         l.address,
+         count() AS txs,
+         median(toFloat64(t.gas_limit)) AS med_gas_limit,
+         median(toFloat64(coalesce(t.gas_price, t.max_fee_per_gas, 0))) / 1e9 AS med_gwei
+       FROM (
+         SELECT DISTINCT tx_hash, address
+         FROM ethereum.logs
+         WHERE block_timestamp >= now() - INTERVAL 24 HOUR
+           AND address IN ('${RAILGUN_WALLET}', '${PRIVACY_POOLS_ETH}', '${TORNADO_ROUTER}')
+           AND is_deleted = 0
+       ) l
+       INNER JOIN ethereum.transactions t ON l.tx_hash = t.tx_hash
+       WHERE t.block_timestamp >= now() - INTERVAL 24 HOUR
+       GROUP BY l.address`,
+      { timeoutMs: 8000 },
+    ).catch(() => []),
+  ]);
+
+  const ethByDay = new Map<string, number>();
+  let latestEth = 3000;
+  for (const r of ethPrices30d) {
+    const p = Number(r.price_usd);
+    if (p > 0) {
+      ethByDay.set(r.day, p);
+      latestEth = p;
+    }
+  }
+  const getEthPrice = (day: string) => ethByDay.get(day) ?? latestEth;
+
+  const dayMap = new Map<string, DailyUsdFlow>();
+  const ensureDay = (day: string) => {
+    let cur = dayMap.get(day);
+    if (!cur) {
+      cur = { date: day, depositUsd: 0, withdrawalUsd: 0, netUsd: 0, depositCount: 0, withdrawalCount: 0 };
+      dayMap.set(day, cur);
+    }
+    return cur;
+  };
+
+  const ADVISORY_START_DAY = '2026-12-06';
+  const advProtoMap = new Map<LiveProtocolId, ProtocolAdvisoryFlow>([
+    ['tornado-cash', { id: 'tornado-cash', name: 'Tornado Cash', depositedUsd: 0, withdrawnUsd: 0, netFlowUsd: 0, depositCount: 0, withdrawalCount: 0 }],
+    ['railgun', { id: 'railgun', name: 'RAILGUN', depositedUsd: 0, withdrawnUsd: 0, netFlowUsd: 0, depositCount: 0, withdrawalCount: 0 }],
+    ['privacy-pools', { id: 'privacy-pools', name: 'Privacy Pools', depositedUsd: 0, withdrawnUsd: 0, netFlowUsd: 0, depositCount: 0, withdrawalCount: 0 }],
+  ]);
+
+  for (const r of rg30d) {
+    const meta = TOKENS[r.token.toLowerCase()];
+    if (!meta) continue;
+    const raw = BigInt(r.raw_sum || '0');
+    const scale = 10 ** 6;
+    const div = BigInt(10) ** BigInt(Math.max(0, meta.decimals - 6));
+    const amt = Number(raw / div) / scale;
+    const usd = amt * (meta.priceMode === 'eth' ? getEthPrice(r.day) : 1);
+    const cnt = Number(r.cnt || 0);
+    const d = ensureDay(r.day);
+    if (r.dir === 'deposit') {
+      d.depositUsd += usd;
+      d.depositCount += cnt;
+    } else {
+      d.withdrawalUsd += usd;
+      d.withdrawalCount += cnt;
+    }
+    if (r.day >= ADVISORY_START_DAY) {
+      const p = advProtoMap.get('railgun')!;
+      if (r.dir === 'deposit') { p.depositedUsd += usd; p.depositCount += cnt; }
+      else { p.withdrawnUsd += usd; p.withdrawalCount += cnt; }
+    }
+  }
+
+  for (const r of pp30d) {
+    const raw = BigInt(r.raw_sum || '0');
+    const eth = Number(raw / BigInt(10 ** 12)) / 1e6;
+    const usd = eth * getEthPrice(r.day);
+    const cnt = Number(r.cnt || 0);
+    const d = ensureDay(r.day);
+    if (r.dir === 'deposit') {
+      d.depositUsd += usd;
+      d.depositCount += cnt;
+    } else {
+      d.withdrawalUsd += usd;
+      d.withdrawalCount += cnt;
+    }
+    if (r.day >= ADVISORY_START_DAY) {
+      const p = advProtoMap.get('privacy-pools')!;
+      if (r.dir === 'deposit') { p.depositedUsd += usd; p.depositCount += cnt; }
+      else { p.withdrawnUsd += usd; p.withdrawalCount += cnt; }
+    }
+  }
+
+  for (const r of tornado30d) {
+    const ethAmt = TORNADO_POOLS[r.address.toLowerCase()] ?? 0;
+    const cnt = Number(r.cnt || 0);
+    const usd = ethAmt * cnt * getEthPrice(r.day);
+    const d = ensureDay(r.day);
+    if (r.dir === 'deposit') {
+      d.depositUsd += usd;
+      d.depositCount += cnt;
+    } else {
+      d.withdrawalUsd += usd;
+      d.withdrawalCount += cnt;
+    }
+    if (r.day >= ADVISORY_START_DAY) {
+      const p = advProtoMap.get('tornado-cash')!;
+      if (r.dir === 'deposit') { p.depositedUsd += usd; p.depositCount += cnt; }
+      else { p.withdrawnUsd += usd; p.withdrawalCount += cnt; }
+    }
+  }
+
+  const byProtocol = Array.from(advProtoMap.values()).map((p) => ({
+    ...p,
+    netFlowUsd: p.depositedUsd - p.withdrawnUsd,
+  }));
+  const sinceAdvisory = {
+    depositedUsd: byProtocol.reduce((s, p) => s + p.depositedUsd, 0),
+    withdrawnUsd: byProtocol.reduce((s, p) => s + p.withdrawnUsd, 0),
+    netFlowUsd: byProtocol.reduce((s, p) => s + p.netFlowUsd, 0),
+    depositCount: byProtocol.reduce((s, p) => s + p.depositCount, 0),
+    withdrawalCount: byProtocol.reduce((s, p) => s + p.withdrawalCount, 0),
+    byProtocol,
+  };
+
+  const dailyFlows30d = Array.from(dayMap.values())
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((d) => ({ ...d, netUsd: d.depositUsd - d.withdrawalUsd }));
+
+  const addrMeta: Record<string, { id: LiveProtocolId; name: string }> = {
+    [RAILGUN_WALLET]: { id: 'railgun', name: 'RAILGUN' },
+    [PRIVACY_POOLS_ETH]: { id: 'privacy-pools', name: 'Privacy Pools' },
+    [TORNADO_ROUTER]: { id: 'tornado-cash', name: 'Tornado Cash' },
+  };
+
+  const gasCosts24h: ProtocolGasStat[] = gasRows
+    .map((r) => {
+      const m = addrMeta[r.address.toLowerCase()];
+      if (!m) return null;
+      const medGasLimit = Math.round(Number(r.med_gas_limit || 0));
+      const medGwei = Number(r.med_gwei || 0);
+      const ethCost = (medGasLimit * medGwei) / 1e9;
+      return {
+        id: m.id,
+        name: m.name,
+        txs24h: Number(r.txs),
+        medianGasLimit: medGasLimit,
+        medianGwei: medGwei,
+        estUsd: ethCost * latestEth,
+      };
+    })
+    .filter((x): x is ProtocolGasStat => x !== null);
+
+  const value: Bn254ExtendedStats = { available: true, dailyFlows30d, gasCosts24h, sinceAdvisory };
+  extendedCache = { expiresAt: Date.now() + 5 * 60_000, value };
+  return value;
 }
