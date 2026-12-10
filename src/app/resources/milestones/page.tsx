@@ -158,7 +158,7 @@ export default function MilestonesPage() {
 
             {/* Quick Metrics Cards */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 lg:gap-3">
-              <div className="rounded-xl border border-border/80 bg-card/90 p-3.5 shadow-xs backdrop-blur-md">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Eras Covered
                 </p>
@@ -170,7 +170,7 @@ export default function MilestonesPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 shadow-xs backdrop-blur-md">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--brand-soft)] p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                   Tracked Upgrades
                 </p>
@@ -182,7 +182,7 @@ export default function MilestonesPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-border/80 bg-card/90 p-3.5 shadow-xs backdrop-blur-md">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Key Focus
                 </p>
@@ -194,7 +194,7 @@ export default function MilestonesPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-border/80 bg-card/90 p-3.5 shadow-xs backdrop-blur-md">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Account UX
                 </p>
@@ -213,7 +213,7 @@ export default function MilestonesPage() {
       {/* Main Content Area */}
       <main className="container mx-auto space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         {/* Controls Bar: Year Selector & Search & Categories */}
-        <section className="space-y-4 rounded-2xl border border-border/80 bg-card/80 p-4 shadow-sm backdrop-blur-md sm:p-6">
+        <section className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             {/* Year Selector */}
             <div className="space-y-1.5">
@@ -239,7 +239,7 @@ export default function MilestonesPage() {
                 placeholder="Search EIP, Upgrade, or Keyword..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-border/80 bg-background/80 py-2 pl-9 pr-8 text-xs font-medium text-foreground placeholder-muted-foreground shadow-xs backdrop-blur-xs transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary sm:text-sm"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] py-2 pl-9 pr-8 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--ink-faint)] transition-colors focus:border-[var(--ink)] focus:outline-none sm:text-sm"
               />
               {searchQuery && (
                 <button
@@ -299,7 +299,7 @@ export default function MilestonesPage() {
               {conclusions.map((point) => (
                 <div
                   key={point.lead}
-                  className="rounded-xl border border-primary/20 bg-background/60 p-3 shadow-2xs backdrop-blur-xs"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3"
                 >
                   <p className="text-xs font-bold text-foreground">
                     {point.lead}
@@ -313,7 +313,7 @@ export default function MilestonesPage() {
           </div>
 
           {/* Quick Context Card */}
-          <div className="rounded-2xl border border-border/80 bg-card/80 p-5 shadow-xs backdrop-blur-md">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
             <div className="flex items-center gap-2 border-b border-border/60 pb-3">
               <Globe className="h-4 w-4 text-primary" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
@@ -342,7 +342,7 @@ export default function MilestonesPage() {
         </section>
 
         {/* Timeline Section */}
-        <section className="rounded-2xl border border-border/80 bg-card/60 p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6 lg:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
             <div>
               <h2 className="text-lg font-bold text-foreground sm:text-xl">
@@ -374,7 +374,7 @@ export default function MilestonesPage() {
         </section>
 
         {/* Glossary & Key Terminology Section */}
-        <section className="space-y-4 rounded-2xl border border-border/80 bg-card/80 p-5 shadow-xs backdrop-blur-md sm:p-6">
+        <section className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
           <div className="flex items-center gap-2 border-b border-border/60 pb-3">
             <BookOpen className="h-4 w-4 text-primary" />
             <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">

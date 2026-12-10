@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   SlidersHorizontal,
 } from "lucide-react";
+import { chartTooltip } from "@/lib/chart-theme";
 import { cn } from "@/lib/utils";
 import { LedgerBadge } from "@/components/ledger/badge";
 import {
@@ -128,12 +129,9 @@ export function EditorsCoverageTab({
       // 100% Stacked Proportional Share
       return {
         backgroundColor: "transparent",
-        tooltip: {
+        tooltip: chartTooltip({
           trigger: "axis",
           axisPointer: { type: "shadow" },
-          backgroundColor: "rgba(15, 23, 42, 0.95)",
-          borderColor: "rgba(148, 163, 184, 0.2)",
-          textStyle: { color: "#f8fafc", fontSize: 11 },
           formatter: (params: any[]) => {
             if (!params || params.length === 0) return "";
             const catName = params[0].name;
@@ -171,7 +169,7 @@ export function EditorsCoverageTab({
               </div>
             `;
           },
-        },
+        }),
         legend: {
           textStyle: { color: "var(--muted-foreground)", fontSize: 11 },
           type: "scroll",
@@ -232,12 +230,9 @@ export function EditorsCoverageTab({
       // Absolute PR Reviews per category
       return {
         backgroundColor: "transparent",
-        tooltip: {
+        tooltip: chartTooltip({
           trigger: "axis",
           axisPointer: { type: "shadow" },
-          backgroundColor: "rgba(15, 23, 42, 0.95)",
-          borderColor: "rgba(148, 163, 184, 0.2)",
-          textStyle: { color: "#f8fafc", fontSize: 11 },
           formatter: (params: any[]) => {
             if (!params || params.length === 0) return "";
             const catName = params[0].name;
@@ -274,7 +269,7 @@ export function EditorsCoverageTab({
               </div>
             `;
           },
-        },
+        }),
         legend: {
           textStyle: { color: "var(--muted-foreground)", fontSize: 11 },
           type: "scroll",
@@ -342,12 +337,9 @@ export function EditorsCoverageTab({
 
     return {
       backgroundColor: "transparent",
-      tooltip: {
+      tooltip: chartTooltip({
         trigger: "axis",
         axisPointer: { type: "shadow" },
-        backgroundColor: "rgba(15, 23, 42, 0.95)",
-        borderColor: "rgba(148, 163, 184, 0.2)",
-        textStyle: { color: "#f8fafc", fontSize: 11 },
         formatter: (params: any[]) => {
           if (!params || params.length === 0) return "";
           const catName = params[0].name;
@@ -385,7 +377,7 @@ export function EditorsCoverageTab({
             </div>
           `;
         },
-      },
+      }),
       legend: {
         textStyle: { color: "var(--muted-foreground)", fontSize: 11 },
         type: "scroll",

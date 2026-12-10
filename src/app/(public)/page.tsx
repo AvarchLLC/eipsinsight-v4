@@ -1678,7 +1678,7 @@ export default function EIPsHomePage() {
     return {
       animationDuration: 450,
       backgroundColor: 'transparent',
-      tooltip: {
+      tooltip: chartTooltip({
         trigger: 'axis',
         axisPointer: {
           type: 'line',
@@ -1688,29 +1688,22 @@ export default function EIPsHomePage() {
             width: 1.5,
           },
         },
-        backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.98)',
-        borderColor: isDark ? 'rgba(148, 163, 184, 0.3)' : 'rgba(148, 163, 184, 0.4)',
-        borderWidth: 1,
-        padding: [10, 14],
-        textStyle: { color: isDark ? '#f8fafc' : '#0f172a', fontSize: 12 },
-        extraCssText:
-          'border-style: dotted !important; box-shadow: 0 12px 32px rgba(0,0,0,0.35); border-radius: 12px; backdrop-filter: blur(16px); min-width: 170px;',
         formatter: (params: unknown) => {
           const items = Array.isArray(params) ? (params as any[]) : [];
           if (!items.length) return '';
           const name = items[0].axisValue;
-          let html = `<div style="font-weight:700;font-size:12px;margin-bottom:6px;color:${isDark ? '#f8fafc' : '#0f172a'}">${name}</div>`;
+          let html = chartTooltipTitle(name);
           let total = 0;
           for (const item of items) {
             const val = item.value || 0;
             if (val === 0) continue;
             total += val;
-            html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:11px;margin-top:4px"><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:${item.color}"></span><span style="color:${isDark ? '#cbd5e1' : '#475569'}">${item.seriesName}</span></span><span style="font-weight:700;color:${isDark ? '#f8fafc' : '#0f172a'}">${val}</span></div>`;
+            html += chartTooltipRow(item.seriesName, val, item.color);
           }
-          html += `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed ${isDark ? 'rgba(148,163,184,0.25)' : 'rgba(148,163,184,0.35)'};display:flex;align-items:center;justify-content:space-between;font-size:11px"><span style="color:${isDark ? '#94a3b8' : '#64748b'};font-weight:600">Total PRs</span><span style="font-weight:800;color:${isDark ? '#f8fafc' : '#0f172a'}">${total}</span></div>`;
+          html += `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed ${CHART_TOOLTIP_BORDER};display:flex;align-items:center;justify-content:space-between;font-size:11px"><span style="color:var(--muted-foreground);font-weight:600">Total PRs</span><span style="font-weight:800;color:var(--popover-foreground)">${total}</span></div>`;
           return html;
         },
-      },
+      }, { minWidth: 170 }),
       legend: {
         top: 0,
         textStyle: { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11 },
@@ -2280,7 +2273,7 @@ export default function EIPsHomePage() {
                     );
                   })}
                 </div>
-                <ChartWatermark position="bottom-right" />
+                <ChartWatermark position="center" />
               </div>
             ) : (
               /* Bars View: Full-width ranked velocity progress cards */
@@ -2330,7 +2323,7 @@ export default function EIPsHomePage() {
                     </div>
                   );
                 })}
-                <ChartWatermark position="bottom-right" />
+                <ChartWatermark position="center" />
               </div>
             )}
           </div>

@@ -73,7 +73,7 @@ export default function FeedbackPage() {
           </p>
         </div>
 
-        <form onSubmit={submitFeedback} className="rounded-xl border border-slate-200/80 bg-white/90 p-6 shadow-sm dark:border-slate-700/50 dark:bg-slate-900/55">
+        <form onSubmit={submitFeedback} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label htmlFor="relatedPath" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">

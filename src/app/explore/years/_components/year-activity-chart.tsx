@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { Download, Info, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { client } from '@/lib/orpc';
+import { chartTooltip } from '@/lib/chart-theme';
 import { InlineBrandLoader } from '@/components/inline-brand-loader';
 
 interface MonthlyData {
@@ -42,13 +43,10 @@ export function YearActivityChart({ data, year, loading }: YearActivityChartProp
 
   const chartOption = useMemo(() => ({
     color: ['#22d3ee', '#10b981', '#f59e0b'],
-    tooltip: {
+    tooltip: chartTooltip({
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      backgroundColor: 'rgba(2,6,23,0.95)',
-      borderColor: 'rgba(148,163,184,0.25)',
-      textStyle: { color: '#e2e8f0' },
-    },
+    }),
     legend: {
       top: 0,
       textStyle: { color: '#94a3b8', fontSize: 12 },

@@ -86,10 +86,10 @@ export function CreateTokenDialog({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <Card className="w-full max-w-2xl rounded-2xl border border-cyan-400/20 bg-slate-950 p-6 shadow-[0_20px_70px_rgba(6,182,212,0.12)] sm:p-8">
-        <h2 className="mb-2 text-2xl font-semibold text-slate-50">Create API Token</h2>
-        <p className="mb-6 text-slate-400">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <Card className="w-full max-w-2xl rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-6 shadow-xl sm:p-8">
+        <h2 className="dec-title mb-2 text-2xl font-semibold text-[var(--ink)]">Create API Token</h2>
+        <p className="mb-6 text-sm text-[var(--ink-muted)]">
           {createdToken ? 'Save your token securely. You won\'t see it again.' : 'Create a new API token to authenticate requests.'}
         </p>
 
@@ -97,16 +97,16 @@ export function CreateTokenDialog({
           <div className="space-y-6">
             {/* Token Display */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-300">Your API Token</label>
-              <div className="flex items-center gap-2 rounded-lg bg-slate-900 p-3">
-                <code className="flex-1 break-all font-mono text-sm text-slate-300">
+              <label className="text-xs font-mono uppercase tracking-wider text-[var(--ink-faint)]">Your API Token</label>
+              <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3">
+                <code className="flex-1 break-all font-mono text-sm text-[var(--ink)]">
                   {showToken ? createdToken.plainToken : '•'.repeat(Math.min(createdToken.plainToken.length, 50))}
                 </code>
                 <Button
                   size="icon-sm"
                   variant="ghost"
                   onClick={() => setShowToken(!showToken)}
-                  className="text-slate-400 hover:text-slate-200"
+                  className="text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 >
                   {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
@@ -114,7 +114,7 @@ export function CreateTokenDialog({
                   size="icon-sm"
                   variant="ghost"
                   onClick={handleCopyToken}
-                  className="text-slate-400 hover:text-slate-200"
+                  className="text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 >
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </Button>
@@ -154,28 +154,28 @@ export function CreateTokenDialog({
           <div className="space-y-6">
             {/* Token Name */}
             <div>
-              <label className="text-sm font-medium text-slate-300">Token Name</label>
+              <label className="text-sm font-medium text-[var(--ink)]">Token Name</label>
               <Input
                 placeholder="e.g., GitHub Actions CI, Analytics Dashboard"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-2 border-slate-700/80 bg-slate-900 text-slate-100 placeholder:text-slate-500"
+                className="mt-2 border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] placeholder:text-[var(--ink-faint)]"
               />
             </div>
 
             {/* Scopes Selection */}
             <div>
-              <label className="text-sm font-medium text-slate-300">Scopes</label>
-              <p className="mb-3 text-xs text-slate-400">Select what this token can access</p>
+              <label className="text-sm font-medium text-[var(--ink)]">Scopes</label>
+              <p className="mb-3 text-xs text-[var(--ink-muted)]">Select what this token can access</p>
               <div className="space-y-3 max-h-64 overflow-y-auto">
                 {Object.entries(SCOPE_CATEGORIES).map(([category, scopes]) => (
                   <div key={category} className="space-y-2">
-                    <p className="text-xs font-semibold uppercase text-slate-300 tracking-wider">{category}</p>
+                    <p className="text-xs font-mono font-semibold uppercase text-[var(--ink-faint)] tracking-wider">{category}</p>
                     <div className="ml-2 space-y-2">
                       {scopes.map((scope) => (
                         <label
                           key={scope}
-                          className="flex items-center gap-2 rounded-lg p-2 hover:bg-slate-900/50 cursor-pointer"
+                          className="flex items-center gap-2 rounded-lg p-2 hover:bg-[var(--surface-2)] cursor-pointer"
                         >
                           <input
                             type="checkbox"
@@ -187,11 +187,11 @@ export function CreateTokenDialog({
                                 setSelectedScopes(selectedScopes.filter((s) => s !== scope))
                               }
                             }}
-                            className="h-4 w-4 rounded border border-slate-600 bg-slate-900 accent-cyan-500"
+                            className="h-4 w-4 rounded border border-[var(--border-strong)] bg-[var(--surface)] accent-[var(--brand)]"
                           />
                           <div>
-                            <p className="text-sm text-slate-300">{scope}</p>
-                            <p className="text-xs text-slate-500">{SCOPE_DESCRIPTIONS[scope as ApiScope]}</p>
+                            <p className="text-sm font-mono text-[var(--ink)]">{scope}</p>
+                            <p className="text-xs text-[var(--ink-muted)]">{SCOPE_DESCRIPTIONS[scope as ApiScope]}</p>
                           </div>
                         </label>
                       ))}
@@ -203,7 +203,7 @@ export function CreateTokenDialog({
 
             {/* Expiry Days */}
             <div>
-              <label className="text-sm font-medium text-slate-300">Expires In (days)</label>
+              <label className="text-sm font-medium text-[var(--ink)]">Expires In (days)</label>
               <div className="mt-2 flex items-center gap-3">
                 <input
                   type="number"
@@ -211,9 +211,9 @@ export function CreateTokenDialog({
                   max="365"
                   value={expiryDays}
                   onChange={(e) => setExpiryDays(Math.max(7, Math.min(365, parseInt(e.target.value) || 90)))}
-                  className="w-20 rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-center text-slate-100"
+                  className="w-20 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-center font-mono text-[var(--ink)]"
                 />
-                <span className="text-sm text-slate-400">days (7–365)</span>
+                <span className="text-sm text-[var(--ink-muted)]">days (7–365)</span>
               </div>
             </div>
 
@@ -221,15 +221,15 @@ export function CreateTokenDialog({
             <div className="flex gap-3">
               <Button
                 onClick={handleClose}
-                variant="secondary"
-                className="flex-1 rounded-lg border-cyan-400/30 bg-slate-950/60 hover:border-cyan-400/50 hover:bg-slate-900/70"
+                variant="outline"
+                className="flex-1 rounded-md border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-2)]"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleCreateToken}
                 disabled={!name.trim() || selectedScopes.length === 0 || isLoading}
-                className="flex-1 rounded-lg bg-cyan-500 text-black hover:bg-cyan-400 disabled:opacity-50"
+                className="flex-1 rounded-md bg-[var(--brand)] text-[var(--brand-ink)] hover:opacity-90 disabled:opacity-50"
               >
                 {isLoading ? 'Creating...' : 'Create Token'}
               </Button>

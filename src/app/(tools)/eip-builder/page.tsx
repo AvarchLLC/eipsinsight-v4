@@ -666,7 +666,7 @@ export default function EIPBuilderPage() {
   return (
     <div className="h-screen bg-background flex flex-col overflow-hidden">
       {/* ─── Top Bar ─── */}
-      <div className="sticky top-0 z-40 border-b border-border bg-card/80 backdrop-blur-sm">
+      <div className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="w-full px-4 py-2 sm:px-6 lg:px-8 xl:px-12">
           <NextLink href="/tools" className="mb-1.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="h-3.5 w-3.5" />Tools
@@ -901,7 +901,7 @@ export default function EIPBuilderPage() {
             )}
 
             {/* Preamble */}
-            <div className="rounded-xl border border-border bg-card/60 p-4">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
               <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Preamble</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {preambleFields.map((field) => {
@@ -994,7 +994,7 @@ export default function EIPBuilderPage() {
                 <div
                   key={sec.key}
                   className={cn(
-                    "overflow-hidden rounded-xl border bg-card/60 transition-colors",
+                    "overflow-hidden rounded-xl border bg-[var(--surface)] transition-colors",
                     hasError
                       ? "border-red-500/50 bg-red-500/[0.02]"
                       : hasWarning
@@ -1087,7 +1087,7 @@ export default function EIPBuilderPage() {
         {showOutput && (
           <div className={cn("h-full flex flex-col overflow-y-auto bg-muted/20", effectiveViewMode === "split" ? "w-1/2" : "w-full")}>
             {/* Toggle: Code / Preview */}
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card/80 px-4 py-2.5 backdrop-blur-sm">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
               <div className="flex overflow-hidden rounded-lg border border-border">
                 <button onClick={() => setPreview(false)} className={cn("flex items-center gap-1.5 px-3 py-1 text-xs font-medium transition-colors", !preview ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
                   <FileCode className="h-3.5 w-3.5" />Code
@@ -1129,7 +1129,7 @@ export default function EIPBuilderPage() {
                       </table>
                     </div>
                   )}
-                  <div className="rounded-lg border border-border bg-card/60 p-6">
+                  <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
                     <MarkdownRenderer content={previewBody} skipPreamble />
                   </div>
                 </div>
@@ -1139,7 +1139,7 @@ export default function EIPBuilderPage() {
                   ref={codeEditorRef}
                   value={markdownRaw}
                   onChange={(e) => { setLastEdited("code"); setMarkdownRaw(e.target.value); setValidated(false); }}
-                  className="h-full min-h-[600px] w-full resize-none rounded-xl border border-border bg-card/60 px-4 py-3 font-mono text-sm leading-relaxed text-foreground/90 focus:outline-none focus:ring-1 focus:ring-primary/30"
+                  className="h-full min-h-[600px] w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-mono text-sm leading-relaxed text-[var(--ink)] focus:outline-none focus:ring-1 focus:ring-[var(--brand)]"
                   spellCheck={false}
                 />
               )}
@@ -1149,7 +1149,7 @@ export default function EIPBuilderPage() {
       </div>
 
       {/* ─── Bottom Action Bar ─── */}
-      <div className="border-t border-border bg-card/80 px-4 py-3 backdrop-blur-sm sm:px-6 lg:px-8 xl:px-12">
+      <div className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-6 lg:px-8 xl:px-12">
         <div className="w-full flex items-center justify-between">
           <div className="flex items-center gap-2">
             {validated && <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" />Validated</span>}
@@ -1177,7 +1177,7 @@ export default function EIPBuilderPage() {
 
       {/* ─── Validation Dialog & Real-Time Inspection ─── */}
       {showValidationDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-sm p-4" onClick={() => !validating && setShowValidationDialog(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => !validating && setShowValidationDialog(false)}>
           <div className="bg-background border border-border rounded-xl shadow-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -1223,7 +1223,7 @@ export default function EIPBuilderPage() {
             <div className="overflow-y-auto p-4 space-y-3 flex-1">
               {/* Progress checklist (while validating) */}
               {validating && (
-                <div className="rounded-lg border border-border bg-card/60 p-3 space-y-2">
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Standards &amp; editorial checks</p>
                   <div className="space-y-1.5">
                     {VALIDATION_CHECKS.map((chk, idx) => {
@@ -1332,7 +1332,7 @@ export default function EIPBuilderPage() {
 
       {/* ─── "How validation works" info dialog ─── */}
       {showRulesDialog && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 dark:bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowRulesDialog(false)}>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => setShowRulesDialog(false)}>
           <div className="bg-background border border-border rounded-xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <div className="flex items-center gap-2">
@@ -1348,7 +1348,7 @@ export default function EIPBuilderPage() {
               </p>
 
               {/* Pipeline diagram */}
-              <div className="rounded-lg border border-border bg-card/60 p-4 overflow-x-auto">
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 overflow-x-auto">
                 <svg viewBox="0 0 680 220" className="w-full min-w-[560px]" role="img" aria-label="Validation pipeline">
                   <defs>
                     <marker id="vb-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">

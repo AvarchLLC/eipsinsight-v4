@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
+import { LedgerBadge } from '@/components/ledger/badge';
 import {
   FileText,
   Mail,
@@ -14,6 +16,7 @@ import {
   Globe,
   Ban,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
 } from 'lucide-react';
 
@@ -265,87 +268,139 @@ export default function TermsOfServicePage() {
     };
   }, [sections]);
 
+  const [openIds, setOpenIds] = useState<Record<string, boolean>>({
+    introduction: true,
+    acceptance: true,
+  });
+
+  const allExpanded = sections.every((s) => openIds[s.id]);
+  const toggleAll = () => {
+    const nextState = !allExpanded;
+    const next: Record<string, boolean> = {};
+    for (const s of sections) next[s.id] = nextState;
+    setOpenIds(next);
+  };
+
   const scrollToSection = (sectionId: string) => {
     setActiveSection(sectionId);
+    setOpenIds((prev) => ({ ...prev, [sectionId]: true }));
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const tldr = [
+    { label: 'Access', value: 'Public + API Keys', icon: Globe },
+    { label: 'Attribution', value: 'Open Standards Data', icon: CheckCircle2 },
+    { label: 'Warranty', value: 'Provided As-Is', icon: Scale },
+    { label: 'Contact', value: 'dev@avarch.org', icon: Mail },
+  ];
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex flex-col bg-[var(--paper)]">
+      <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_280px]">
           <main className="min-w-0">
-            <section className="mb-8">
-              <div className="mb-3 inline-flex h-7 items-center rounded-full border border-primary/30 bg-primary/10 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                Legal
+            <motion.section
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="mb-8"
+            >
+              <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1">
+                <LedgerBadge token="core" label="Legal" />
+                <span className="font-mono text-xs text-[var(--ink-muted)]">Updated Feb 27, 2026</span>
               </div>
-              <h1 className="dec-title persona-title text-balance text-3xl font-semibold tracking-tight leading-[1.1] sm:text-4xl">
+              <h1 className="dec-title text-balance text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
                 Terms of Service
               </h1>
-              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Rules for using EIPsInsight, including accounts, API access, acceptable use, service limitations, and legal boundaries.
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
+                Rules for using EIPsInsight, including accounts, API access, and acceptable use.
               </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <span className="inline-flex h-8 items-center rounded-full border border-border bg-muted/40 px-3 text-xs text-muted-foreground">
-                  Last updated: February 27, 2026
-                </span>
+
+              {/* TL;DR Strip */}
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {tldr.map((item) => (
+                  <div key={item.label} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+                      <item.icon className="h-3.5 w-3.5 text-[var(--brand-strong)]" />
+                      {item.label}
+                    </div>
+                    <div className="mt-1 text-xs font-semibold text-[var(--ink)]">{item.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                 <Link
                   href="/privacy-policy"
-                  className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
                 >
                   Privacy Policy
                   <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
+                <button
+                  type="button"
+                  onClick={toggleAll}
+                  className="inline-flex h-8 items-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 font-mono text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                >
+                  {allExpanded ? 'Collapse all' : 'Expand all'}
+                </button>
               </div>
-            </section>
+            </motion.section>
 
-            <div className="space-y-6">
+            <div className="space-y-3">
               {sections.map((section) => {
                 const Icon = section.icon;
+                const isOpen = !!openIds[section.id];
                 return (
                   <section
                     key={section.id}
                     id={section.id}
-                    className="scroll-mt-28 rounded-xl border border-border bg-card/60 p-6 backdrop-blur-sm"
+                    className="scroll-mt-28 rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
                   >
-                    <div className="mb-4 flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Section</p>
-                        <h2 className="dec-title text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                    <button
+                      type="button"
+                      onClick={() => setOpenIds((prev) => ({ ...prev, [section.id]: !prev[section.id] }))}
+                      className="flex w-full items-center justify-between gap-3 p-5 text-left hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--brand-soft)] text-[var(--brand-strong)]">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <h2 className="dec-title text-lg font-semibold tracking-tight text-[var(--ink)] sm:text-xl">
                           {section.label}
                         </h2>
                       </div>
-                    </div>
-                    <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-                      {section.body}
-                    </div>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-[var(--ink-muted)] transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.22 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="space-y-3 border-t border-[var(--border)] px-5 py-4 text-sm leading-relaxed text-[var(--ink-muted)]">
+                            {section.body}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </section>
                 );
               })}
             </div>
-
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-              <Link href="/" className="text-sm text-primary hover:text-primary/80">
-                Back to Home
-              </Link>
-              <div className="flex flex-wrap gap-4 text-sm">
-                <Link href="/privacy-policy" className="text-muted-foreground hover:text-foreground">
-                  Privacy Policy
-                </Link>
-                <Link href="/about" className="text-muted-foreground hover:text-foreground">
-                  About
-                </Link>
-              </div>
-            </div>
           </main>
 
           <aside className="hidden lg:block">
-            <div className="sticky top-24 rounded-xl border border-border bg-card/60 p-4 backdrop-blur-sm">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">On this page</p>
-              <nav className="mt-3 border-l-2 border-border/70">
+            <div className="sticky top-24 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-faint)]">On this page</p>
+              <nav className="mt-3 border-l-2 border-[var(--border)]">
                 {sections.map((section) => {
                   const Icon = section.icon;
                   const isActive = activeSection === section.id;
@@ -353,14 +408,14 @@ export default function TermsOfServicePage() {
                     <button
                       key={section.id}
                       onClick={() => scrollToSection(section.id)}
-                      className={`relative flex w-full items-center gap-2 py-2.5 pl-4 pr-2 text-left text-[13px] transition-colors ${
+                      className={`relative flex w-full items-center gap-2 py-2.5 pl-4 pr-2 text-left text-[13px] transition-colors cursor-pointer ${
                         isActive
-                          ? 'font-medium text-primary'
-                          : 'text-muted-foreground hover:text-foreground'
+                          ? 'font-medium text-[var(--brand-strong)]'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                       }`}
                     >
-                      {isActive && <span className="absolute -left-px top-0 h-full w-0.5 rounded-r bg-primary" />}
-                      <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary' : ''}`} />
+                      {isActive && <span className="absolute -left-px top-0 h-full w-0.5 rounded-r bg-[var(--brand)]" />}
+                      <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[var(--brand-strong)]' : ''}`} />
                       <span className="truncate">{section.label}</span>
                     </button>
                   );

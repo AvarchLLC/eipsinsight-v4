@@ -377,7 +377,7 @@ export default function UpgradePage() {
               transition={{ duration: 0.5 }}
               className={cn(
                 "relative rounded-xl border border-border",
-                "bg-card/60 backdrop-blur-sm overflow-hidden",
+                "bg-[var(--surface)] overflow-hidden",
                 "hover:border-primary/40 hover:shadow-lg hover:shadow-primary/15",
                 "transition-all duration-200",
                 "h-full min-h-65 sm:min-h-70 lg:min-h-75"
@@ -476,7 +476,7 @@ export default function UpgradePage() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="overflow-hidden rounded-xl border border-border bg-card/60 backdrop-blur-sm"
+          className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
         >
           <div className="overflow-x-auto">
             <table className="w-full min-w-245 table-fixed text-sm">
@@ -658,7 +658,7 @@ export default function UpgradePage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25 }}
-            className="overflow-hidden rounded-xl border border-border bg-card/60 backdrop-blur-sm"
+            className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
           >
             {!activeTable ? (
               <div className="flex flex-col gap-4 px-6 py-8 text-center">
