@@ -264,3 +264,57 @@ The lower section switches between four focused tabs:
   - Eyebrow: Geist Mono label with optional sequence index (`01 / CALLS`).
   - Heading: Advercase serif heading (`.t-h2`).
   - Action link: Optional right-aligned link with a 2px hover arrow nudge.
+
+### Page Footer (`Footer`)
+- `MainAppShell` (`src/components/main-app-shell.tsx`) already renders `<Footer />` globally — never render `<Footer />` inside individual `page.tsx` or `_client.tsx` files.
+
+---
+
+## 7. Graphs & Data Visualization
+
+All charts (ECharts via `echarts-for-react` and Recharts) must follow the homepage chart architecture so they work identically in **Light Mode** and **Dark Mode** with zero hardcoded dark-only backgrounds.
+
+### Chart Color Palette (`src/app/globals.css`)
+
+| Token | Light Value | Dark Value | Typical Role |
+| --- | --- | --- | --- |
+| `--chart-1` | `oklch(0.55 0.15 250)` | `oklch(0.488 0.243 264.376)` | Primary series / Core / Deposits |
+| `--chart-2` | `oklch(0.6 0.12 165)` | `oklch(0.696 0.17 162.48)` | Emerald / Brand / Final / Positive |
+| `--chart-3` | `oklch(0.65 0.15 195)` | `oklch(0.769 0.188 70.08)` | Cyan / Amber secondary |
+| `--chart-4` | `oklch(0.7 0.12 85)` | `oklch(0.627 0.265 303.9)` | Gold / Purple accent |
+| `--chart-5` | `oklch(0.6 0.2 330)` | `oklch(0.645 0.246 16.439)` | Rose / Withdrawals / Negative |
+| `--chart-6` | `oklch(0.55 0.2 300)` | `oklch(0.62 0.25 300)` | Violet |
+| `--chart-7` | `oklch(0.6 0.2 25)` | `oklch(0.65 0.24 25)` | Orange |
+| `--chart-8` | `oklch(0.55 0.02 260)` | `oklch(0.7 0.03 260)` | Neutral / Legacy / Muted |
+
+### ECharts Tooltip & Chrome (`src/lib/chart-theme.ts`)
+- **Always** use `chartTooltip(overrides)` — never hardcode `backgroundColor: '#0f172a'` or spread `chartTooltip` as a plain object. `chartTooltip()` drives `background`, `color`, and `border` from `var(--popover)`, `var(--popover-foreground)`, and `var(--border)`.
+- For multi-series tooltips, build HTML rows with `chartTooltipTitle(label)` and `chartTooltipRow(name, value, dotColor)`.
+
+```ts
+tooltip: chartTooltip({
+  trigger: 'axis',
+  valueFormatter: (v: number) => fmtUsd(v),
+})
+```
+
+### ECharts Axes, Legends & Gridlines
+- **Axis & legend text**: Use neutral `#64748b` (or CSS variable text colors) so labels remain legible on both white (`--surface`) and charcoal (`--surface` dark) backgrounds. Never use `#cbd5e1` or `#e2e8f0` on axes.
+- **Gridlines**: Subtle hairline `rgba(100, 116, 139, 0.14)` (`splitLine`), `rgba(100, 116, 139, 0.25)` (`axisLine`).
+- **Time Controls**: Place segmented time-range pills (`7D | 14D | 30D` or `15m | 30m | 1h | 6h | 24h`) in the top-right of the chart card header using solid active states (`bg-background text-foreground shadow-sm`).
+
+### Watermark & Chart Footer (`ChartWatermark` & `ChartFooter`)
+- **Inside the chart canvas**: Render `<ChartWatermark position="center" />` inside a `relative` wrapper around the chart so `EIPsInsight.com` sits centered behind the data and never collides with `Now` or right-edge axis labels.
+- **Bottom of every chart card**: Render `<ChartFooter nextUpdateAt={...} />` (`src/components/chart-footer.tsx`) to display the EIPsInsight mark and update cadence.
+
+---
+
+## 8. Page Redesign Blueprint
+
+When redesigning or creating any analytics/tracker page, follow the homepage placement hierarchy:
+
+1. **Header / Masthead**: Page title in Advercase, concise 1-line subtitle in `--ink-muted`, optional live status pill, and quick-jump anchor pills when the page has 4+ sections.
+2. **KPI Strip**: 4 equal-width cards (`grid-cols-2 lg:grid-cols-4`) directly under the header. Numbers in monospace/Advercase tabular figures, high-contrast semantic colors (`text-*-600 dark:text-*-400`).
+3. **Primary Visual / Live Chart**: Full-width or 7/5 asymmetric grid (`lg:col-span-7` + `lg:col-span-5`) with solid `bg-card` / `border-border` surfaces, `<ChartWatermark position="center" />`, and `<ChartFooter />`.
+4. **Breakdown & Tables**: Paired 2-column summary cards followed by a full-width filterable table (`overflow-x-auto`) with solid `LedgerBadge` status pills and CSV export where applicable.
+5. **Footer**: Provided automatically by `MainAppShell` (do not duplicate `<Footer />` in page components).

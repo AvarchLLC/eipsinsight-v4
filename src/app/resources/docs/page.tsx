@@ -164,7 +164,7 @@ export default function DocsPage() {
           </p>
         </section>
 
-        <section className="mb-8 rounded-xl border border-border bg-card/60 p-5 backdrop-blur-sm">
+        <section className="mb-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Docs Hub</p>
@@ -219,7 +219,7 @@ export default function DocsPage() {
             const Icon = section.icon;
 
             return (
-              <section key={section.id} id={section.id} className="rounded-xl border border-border bg-card/60 p-5 backdrop-blur-sm sm:p-6">
+              <section key={section.id} id={section.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="max-w-2xl">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -275,7 +275,7 @@ export default function DocsPage() {
           })}
         </div>
 
-        <section className="mt-12 rounded-xl border border-border bg-card/60 p-6 text-center backdrop-blur-sm">
+        <section className="mt-12 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
           <h2 className="dec-title text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             Missing a reference?
           </h2>

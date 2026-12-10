@@ -15,7 +15,6 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import Footer from '@/components/footer';
 import { ThemedLogoGif } from '@/components/themed-logo-gif';
 import { ChartWatermark } from '@/components/chart-watermark';
 import { ChartFooter } from '@/components/chart-footer';
@@ -181,11 +180,10 @@ export function Bn254TrackerClient({
     return {
       animationDuration: 450,
       grid: { top: 28, right: 16, bottom: 28, left: 56 },
-      tooltip: {
-        ...chartTooltip,
+      tooltip: chartTooltip({
         trigger: 'axis',
         valueFormatter: (val: number) => fmtUsd(val),
-      },
+      }),
       legend: {
         top: 0,
         right: 8,
@@ -241,7 +239,7 @@ export function Bn254TrackerClient({
     return {
       animationDuration: 450,
       grid: { top: 32, right: 16, bottom: 28, left: 52 },
-      tooltip: { ...chartTooltip, trigger: 'axis' },
+      tooltip: chartTooltip({ trigger: 'axis' }),
       legend: {
         top: 0,
         right: 8,
@@ -316,11 +314,10 @@ export function Bn254TrackerClient({
     return {
       animationDuration: 400,
       grid: { top: 12, right: 24, bottom: 24, left: 108 },
-      tooltip: {
-        ...chartTooltip,
+      tooltip: chartTooltip({
         trigger: 'axis',
         valueFormatter: (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`,
-      },
+      }),
       xAxis: {
         type: 'value',
         splitLine: { lineStyle: { color: 'rgba(100, 116, 139, 0.14)' } },
@@ -364,11 +361,10 @@ export function Bn254TrackerClient({
     return {
       animationDuration: 450,
       grid: { top: 32, right: 16, bottom: 28, left: 56 },
-      tooltip: {
-        ...chartTooltip,
+      tooltip: chartTooltip({
         trigger: 'axis',
         valueFormatter: (v: number) => (usdFlowMetric === 'usd' ? fmtUsd(v) : `${Math.abs(v).toLocaleString()} txs`),
-      },
+      }),
       legend: {
         top: 0,
         right: 8,
@@ -813,7 +809,7 @@ export function Bn254TrackerClient({
               </div>
             </div>
             <div className="relative h-[260px]">
-              <ChartWatermark position="bottom-right" />
+              <ChartWatermark position="center" />
               <ReactECharts option={tvlChartOption} style={{ height: '100%', width: '100%' }} />
             </div>
             <ChartFooter />
@@ -930,7 +926,7 @@ export function Bn254TrackerClient({
                 </div>
               </div>
               <div className="relative h-[240px]">
-                <ChartWatermark position="bottom-right" />
+                <ChartWatermark position="center" />
                 <ReactECharts option={usdFlowChartOption} style={{ height: '100%', width: '100%' }} />
               </div>
               <ChartFooter />
@@ -960,7 +956,7 @@ export function Bn254TrackerClient({
               </div>
             </div>
             <div className="relative h-[240px]">
-              <ChartWatermark position="bottom-right" />
+              <ChartWatermark position="center" />
               <ReactECharts option={verifierChartOption} style={{ height: '100%', width: '100%' }} />
             </div>
             <ChartFooter />
@@ -1211,8 +1207,6 @@ export function Bn254TrackerClient({
           </div>
         </section>
       </div>
-
-      <Footer />
     </div>
   );
 }

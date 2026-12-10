@@ -64,7 +64,7 @@ function StatCard({
   value: string | number;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card/60 px-3 py-3 backdrop-blur-sm">
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-3">
       <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         <Icon className="h-3.5 w-3.5 text-primary" />
         {label}
@@ -76,7 +76,7 @@ function StatCard({
 
 function NewsCard({ item, featured = false }: { item: NewsItem; featured?: boolean }) {
   return (
-    <article className="group overflow-hidden rounded-xl border border-border bg-card/60 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/80">
+    <article className="group overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--ink)]">
       {item.thumbnail && (
         <div className={`overflow-hidden bg-muted ${featured ? "aspect-[16/9]" : "aspect-[16/10]"}`}>
           <img
@@ -256,7 +256,7 @@ export default function NewsClient({ updates }: { updates: NewsItem[] }) {
           </div>
         </section>
 
-        <section className="mb-8 rounded-xl border border-border bg-card/60 p-4 backdrop-blur-sm sm:p-5">
+        <section className="mb-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">News Feed</p>
@@ -345,7 +345,7 @@ export default function NewsClient({ updates }: { updates: NewsItem[] }) {
         </section>
 
         {filteredUpdates.length === 0 ? (
-          <section className="mx-auto max-w-2xl rounded-xl border border-border bg-card/60 px-6 py-16 text-center backdrop-blur-sm">
+          <section className="mx-auto max-w-2xl rounded-xl border border-[var(--border)] bg-[var(--surface)] px-6 py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-border bg-muted/50">
               <Newspaper className="h-8 w-8 text-primary" />
             </div>
@@ -368,7 +368,7 @@ export default function NewsClient({ updates }: { updates: NewsItem[] }) {
               <section className="mb-10 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.75fr)]">
                 <NewsCard item={featuredStory} featured />
 
-                <div className="rounded-xl border border-border bg-card/60 p-5 backdrop-blur-sm">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Source Context</p>
                   <h2 className="mt-1 dec-title text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                     EtherWorld coverage inside EIPsInsight
@@ -444,7 +444,7 @@ export default function NewsClient({ updates }: { updates: NewsItem[] }) {
                     Previous
                   </button>
 
-                  <div className="flex items-center gap-1 rounded-lg border border-border bg-card/60 p-1">
+                  <div className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1">
                     {pageNumbers.map((pageNumber, index) =>
                       pageNumber === "…" ? (
                         <span key={`ellipsis-${index}`} className="px-2 text-sm text-muted-foreground">

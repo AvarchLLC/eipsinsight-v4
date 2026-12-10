@@ -145,7 +145,7 @@ export default function VideosPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/admin?tab=videos"
-                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card/60 px-3 text-sm font-medium text-foreground transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:bg-[var(--surface-2)]"
                 >
                   <Pencil className="h-4 w-4" />
                   Manage Videos
@@ -169,7 +169,7 @@ export default function VideosPage() {
 
         <section
           id="video-library"
-          className="mb-8 rounded-xl border border-border bg-card/60 p-4 backdrop-blur-sm sm:p-5"
+          className="mb-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -233,7 +233,7 @@ export default function VideosPage() {
             <p className="text-sm text-muted-foreground">Loading videos…</p>
           </div>
         ) : videos.length === 0 ? (
-          <section className="mx-auto max-w-2xl rounded-xl border border-border bg-card/60 px-6 py-16 text-center backdrop-blur-sm">
+          <section className="mx-auto max-w-2xl rounded-xl border border-[var(--border)] bg-[var(--surface)] px-6 py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-border bg-muted/50">
               <Video className="h-8 w-8 text-primary" />
             </div>
@@ -262,7 +262,7 @@ export default function VideosPage() {
           <>
             {featuredVideo && (
               <section className="mb-10 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
-                <div className="overflow-hidden rounded-xl border border-border bg-card/60 backdrop-blur-sm">
+                <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
                   <div className="aspect-video overflow-hidden bg-muted">
                     <iframe
                       src={`https://www.youtube.com/embed/${featuredVideo.youtubeVideoId}`}
@@ -274,7 +274,7 @@ export default function VideosPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-border bg-card/60 p-5 backdrop-blur-sm">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Featured Video</p>
                   <h2 className="mt-2 dec-title text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                     {featuredVideo.title}
@@ -353,7 +353,7 @@ export default function VideosPage() {
                 {archiveVideos.map((video) => (
                   <article
                     key={video.id}
-                    className="group overflow-hidden rounded-xl border border-border bg-card/60 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card/80"
+                    className="group overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--ink)]"
                   >
                     <div className="aspect-video overflow-hidden bg-muted">
                       <iframe
@@ -411,7 +411,7 @@ export default function VideosPage() {
                     Previous
                   </button>
 
-                  <div className="flex items-center gap-1 rounded-lg border border-border bg-card/60 p-1">
+                  <div className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1">
                     {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
                       <button
                         key={page}

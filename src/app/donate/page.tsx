@@ -105,7 +105,7 @@ export default function DonatePage() {
         {/* Main Donation Container */}
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
           {/* Left Column: Wallet & Network Options */}
-          <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-border/80 bg-card/60 p-6 shadow-sm backdrop-blur-xs">
+          <div className="lg:col-span-7 flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6">
             <div>
               <div className="mb-4 inline-flex items-center gap-2">
                 <Wallet className="h-5 w-5 text-primary shrink-0" />
@@ -182,7 +182,7 @@ export default function DonatePage() {
           </div>
 
           {/* Right Column: Scan to Donate QR Card */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center rounded-2xl border border-border/80 bg-card/60 p-6 text-center shadow-sm backdrop-blur-xs">
+          <div className="lg:col-span-5 flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
             <div className="mb-4">
               <div className="inline-flex items-center gap-1.5 text-base font-semibold text-foreground sm:text-lg">
                 <QrCode className="h-5 w-5 text-primary" /> Scan to Donate
@@ -209,7 +209,7 @@ export default function DonatePage() {
         </div>
 
         {/* Partners & Ecosystem Collaborations */}
-        <section className="mb-8 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-sm backdrop-blur-xs">
+        <section className="mb-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6">
           <div className="mb-4 text-center sm:text-left">
             <div className="inline-flex items-center gap-2">
               <Landmark className="h-5 w-5 text-amber-500 shrink-0" />
@@ -252,7 +252,7 @@ export default function DonatePage() {
         </section>
 
         {/* Funding & Grants Transparency */}
-        <section className="mb-8 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-sm backdrop-blur-xs">
+        <section className="mb-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6">
           <div className="mb-4 text-center sm:text-left">
             <div className="inline-flex items-center gap-2">
               <Layers className="h-5 w-5 text-indigo-400 shrink-0" />
@@ -291,7 +291,7 @@ export default function DonatePage() {
         </section>
 
         {/* Contact & Inquiries Footer Box */}
-        <section className="mb-8 rounded-2xl border border-border/80 bg-card/60 p-6 text-center shadow-sm backdrop-blur-xs">
+        <section className="mb-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
           <Mail className="mx-auto h-6 w-6 text-primary mb-2" />
           <h3 className="text-base font-semibold text-foreground">Have questions or partnership inquiries?</h3>
           <p className="mt-1 text-xs text-muted-foreground">

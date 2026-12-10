@@ -26,43 +26,42 @@ export function TokenStats({ total, active, lastUsed }: TokenStatsProps) {
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      {/* Total Tokens */}
-      <Card className="rounded-2xl border border-cyan-400/20 bg-slate-950/60 p-6 shadow-[0_20px_70px_rgba(6,182,212,0.12)]">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-none">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-sm text-slate-400">Total Tokens</p>
-            <p className="mt-2 text-3xl font-bold text-slate-50">{total}</p>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--ink-faint)]">Total Tokens</p>
+            <p className="mt-2 dec-title text-3xl font-bold text-[var(--ink)]">{total}</p>
           </div>
-          <div className="rounded-lg bg-cyan-500/15 p-3">
-            <Key className="h-6 w-6 text-cyan-300" />
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-2.5">
+            <Key className="h-5 w-5 text-[var(--ink-muted)]" />
           </div>
         </div>
       </Card>
 
-      {/* Active Tokens */}
-      <Card className="rounded-2xl border border-emerald-400/20 bg-slate-950/60 p-6 shadow-[0_20px_70px_rgba(6,182,212,0.12)]">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-none">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-sm text-slate-400">Active Tokens</p>
-            <p className="mt-2 text-3xl font-bold text-emerald-300">{active}</p>
-            <p className="mt-1 text-xs text-slate-500">{total > 0 ? Math.round((active / total) * 100) : 0}% active</p>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--ink-faint)]">Active Tokens</p>
+            <p className="mt-2 dec-title text-3xl font-bold text-[var(--brand-strong)]">{active}</p>
+            <p className="mt-1 text-xs font-mono text-[var(--ink-muted)]">
+              {total > 0 ? Math.round((active / total) * 100) : 0}% active
+            </p>
           </div>
-          <div className="rounded-lg bg-emerald-500/15 p-3">
-            <Shield className="h-6 w-6 text-emerald-300" />
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--brand-soft)] p-2.5">
+            <Shield className="h-5 w-5 text-[var(--brand-strong)]" />
           </div>
         </div>
       </Card>
 
-      {/* Last Used */}
-      <Card className="rounded-2xl border border-amber-400/20 bg-slate-950/60 p-6 shadow-[0_20px_70px_rgba(6,182,212,0.12)]">
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-none">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-sm text-slate-400">Last Used</p>
-            <p className="mt-2 text-lg font-semibold text-amber-200">{formatLastUsed(lastUsed)}</p>
-            {lastUsed && <p className="mt-1 text-xs text-slate-500">Most recent activity</p>}
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--ink-faint)]">Last Used</p>
+            <p className="mt-2 dec-title text-xl font-semibold text-[var(--ink)]">{formatLastUsed(lastUsed)}</p>
+            {lastUsed && <p className="mt-1 text-xs text-[var(--ink-muted)]">Most recent activity</p>}
           </div>
-          <div className="rounded-lg bg-amber-500/15 p-3">
-            <BarChart3 className="h-6 w-6 text-amber-300" />
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-2.5">
+            <BarChart3 className="h-5 w-5 text-[var(--ink-muted)]" />
           </div>
         </div>
       </Card>

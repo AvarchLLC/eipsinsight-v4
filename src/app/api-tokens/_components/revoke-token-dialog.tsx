@@ -23,18 +23,18 @@ export function RevokeTokenDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <Card className="w-full max-w-md rounded-2xl border border-red-400/20 bg-slate-950/60 p-6 shadow-[0_20px_70px_rgba(6,182,212,0.12)] sm:p-8">
+      <Card className="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-6 shadow-xl sm:p-8">
         <div className="flex items-start gap-3">
           <div className="shrink-0">
-            <AlertCircle className="h-6 w-6 text-red-400" />
+            <AlertCircle className="h-5 w-5 text-rose-600 dark:text-rose-400" />
           </div>
           <div className="flex-1">
-            <h2 className="text-xl font-semibold text-slate-50">Revoke Token?</h2>
-            <p className="mt-2 text-slate-400">
-              Are you sure you want to revoke <span className="font-mono text-cyan-300">"{tokenName}"</span>? This
+            <h2 className="dec-title text-xl font-semibold text-[var(--ink)]">Revoke Token?</h2>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">
+              Are you sure you want to revoke <span className="font-mono font-semibold text-[var(--ink)]">"{tokenName}"</span>? This
               action cannot be undone.
             </p>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-xs text-[var(--ink-faint)]">
               Any applications using this token will immediately lose access.
             </p>
           </div>
@@ -44,15 +44,15 @@ export function RevokeTokenDialog({
           <Button
             onClick={onCancel}
             disabled={isLoading}
-            variant="secondary"
-            className="flex-1 rounded-lg border-cyan-400/30 bg-slate-950/60 hover:border-cyan-400/50 hover:bg-slate-900/70"
+            variant="outline"
+            className="flex-1 rounded-md border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-2)]"
           >
             Keep Token
           </Button>
           <Button
             onClick={onConfirm}
             disabled={isLoading}
-            className="flex-1 rounded-lg bg-red-500/80 text-white hover:bg-red-600"
+            className="flex-1 rounded-md bg-rose-600 text-white hover:bg-rose-700"
           >
             {isLoading ? 'Revoking...' : 'Revoke'}
           </Button>

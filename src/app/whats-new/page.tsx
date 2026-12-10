@@ -200,7 +200,7 @@ export default function WhatsNewPage() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="persona-glow relative overflow-hidden rounded-3xl border border-border bg-card/80 p-6 shadow-2xl backdrop-blur-xl sm:p-10"
+            className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10"
           >
             <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
 
@@ -231,7 +231,7 @@ export default function WhatsNewPage() {
                 </Link>
                 <Link
                   href="/insights"
-                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-background/80 px-5 py-2.5 text-sm font-medium text-foreground backdrop-blur-md transition-all hover:border-primary/40 hover:bg-primary/5"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:bg-[var(--surface-2)]"
                 >
                   View Analytics
                 </Link>
@@ -265,7 +265,7 @@ export default function WhatsNewPage() {
             Click through the core highlights below to understand key workflows and improvements.
           </p>
 
-          <div className="rounded-3xl border border-border bg-card/70 p-6 shadow-xl backdrop-blur-md space-y-6">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-6">
             {/* Step trigger pills */}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {TOUR_PANELS.map((step, idx) => {
@@ -391,7 +391,7 @@ export default function WhatsNewPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-30px" }}
                 transition={{ duration: 0.3, delay: idx * 0.04 }}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card/70 p-5 shadow-lg backdrop-blur-md transition-all duration-300 hover:border-primary/40 hover:bg-card/90 hover:shadow-xl"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--ink)]"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -443,7 +443,7 @@ export default function WhatsNewPage() {
                 <Link
                   key={item.name}
                   href={item.href}
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card/70 p-5 shadow-lg backdrop-blur-md transition-all duration-300 hover:border-primary/40 hover:bg-card/90 hover:shadow-xl"
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--ink)]"
                 >
                   <div className="space-y-3">
                     <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
@@ -488,7 +488,7 @@ export default function WhatsNewPage() {
               <Link
                 key={item.from}
                 href={item.href}
-                className="group flex flex-col justify-between rounded-2xl border border-border bg-card/70 p-4 backdrop-blur-md transition-all hover:border-primary/40 hover:bg-card/90"
+                className="group flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--ink)]"
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
@@ -509,7 +509,7 @@ export default function WhatsNewPage() {
 
         {/* ─── Footer CTA / What's Next ─── */}
         <section id="whats-next">
-          <div className="persona-glow rounded-3xl border border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 shadow-xl backdrop-blur-md sm:p-8 space-y-4">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--brand-soft)] p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-2">
               <RefreshCw className="h-5 w-5 text-primary" />
               <h2 className="text-xl font-bold text-foreground sm:text-2xl">

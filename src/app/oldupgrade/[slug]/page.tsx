@@ -259,7 +259,7 @@ export default function UpgradePage() {
                 onClick={() => setIsInfoOpen(!isInfoOpen)}
                 className={cn(
                   "group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
-                  "border-border bg-muted/60 backdrop-blur-sm",
+                  "border-[var(--border)] bg-[var(--surface-2)]",
                   "transition-all hover:border-primary/40 hover:bg-primary/10",
                   "hover:shadow-lg hover:shadow-primary/15"
                 )}
@@ -285,7 +285,7 @@ export default function UpgradePage() {
                   transition={{ duration: 0.3 }}
                   className="overflow-hidden mt-4"
                 >
-                  <div className="rounded-lg border border-border bg-card/60 backdrop-blur-sm p-4 sm:p-6">
+                  <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                       <div className="flex items-start gap-3">
                         <div className="p-2 rounded-lg bg-primary/10 border border-primary/20 shrink-0">
@@ -347,7 +347,7 @@ export default function UpgradePage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.05 }}
-            className="rounded-xl border border-border bg-card/60 p-4 sm:p-5"
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
           >
             <div className="flex items-center gap-2 mb-3">
               <h2 className="dec-title text-xl font-semibold tracking-tight text-foreground sm:text-2xl">About {upgrade.name}</h2>
@@ -540,7 +540,7 @@ export default function UpgradePage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.15 }}
-              className="rounded-xl border border-border bg-card/60 p-4 sm:p-5"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
             >
               <UpgradeEIPsShowcase
                 upgradeName={upgrade.name}

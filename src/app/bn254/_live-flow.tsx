@@ -419,7 +419,7 @@ export function LiveFlowWidget({
 
       {/* 30-Minute Diverging Bar Chart with Y-Axis Scale & Gridlines */}
       <div className="relative rounded-xl border border-border bg-muted/20 p-3.5 pt-5">
-        <ChartWatermark position="bottom-right" />
+        <ChartWatermark position="center" />
 
         {/* Rich Floating Hover Card */}
         {activeBucket && (activeBucket.depositCount > 0 || activeBucket.withdrawalCount > 0) && (

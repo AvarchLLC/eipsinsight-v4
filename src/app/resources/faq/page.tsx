@@ -112,7 +112,7 @@ export default function FAQPage() {
           </p>
         </header>
 
-        <div className="mt-2 rounded-xl border border-border bg-card/60 p-4 backdrop-blur-sm">
+        <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="relative max-w-3xl">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -228,7 +228,7 @@ export default function FAQPage() {
                   ))}
                 </Accordion>
               ) : (
-                <div className="rounded-xl border border-border bg-card/60 p-8 text-center">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
                   <p className="text-sm text-muted-foreground">
                     No FAQs found matching your search.
                   </p>
@@ -263,7 +263,7 @@ export default function FAQPage() {
                           key={faq.id}
                           value={faq.id}
                           id={`faq-item-${faq.id}`}
-                          className="overflow-hidden rounded-xl border border-border bg-card/60 backdrop-blur-sm"
+                          className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
                         >
                           <AccordionTrigger className="px-5 py-4 text-left transition-colors hover:bg-muted/40 data-[state=open]:bg-muted/40">
                             <span className="pr-4 text-base font-semibold text-foreground">
@@ -303,7 +303,7 @@ export default function FAQPage() {
             </div>
           )}
 
-          <div className="mt-12 rounded-xl border border-border bg-card/60 p-6 text-center backdrop-blur-sm">
+          <div className="mt-12 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
             <p className="text-sm text-muted-foreground">
               Did not find your answer? Try a deeper resource path.
             </p>

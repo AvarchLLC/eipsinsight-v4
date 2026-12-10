@@ -43,7 +43,7 @@ export default function EditVideoPage() {
 
   if (!video) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--paper)] flex items-center justify-center">
         <p className="text-slate-600 dark:text-slate-400">Video not found</p>
       </div>
     );

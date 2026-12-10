@@ -31,10 +31,10 @@ export function TokenList({ tokens, onRevoke, isLoading = false }: TokenListProp
 
   if (tokens.length === 0) {
     return (
-      <Card className="rounded-2xl border border-cyan-400/20 bg-slate-950/60 p-12 text-center shadow-[0_20px_70px_rgba(6,182,212,0.12)]">
-        <Lock className="mx-auto h-12 w-12 text-slate-400" />
-        <h3 className="mt-4 text-lg font-semibold text-slate-50">No tokens yet</h3>
-        <p className="mt-2 text-slate-400">Create your first token to get started with API access.</p>
+      <Card className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-12 text-center shadow-none">
+        <Lock className="mx-auto h-10 w-10 text-[var(--ink-faint)]" />
+        <h3 className="mt-4 dec-title text-lg font-semibold text-[var(--ink)]">No tokens yet</h3>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">Create your first token to get started with API access.</p>
       </Card>
     )
   }
@@ -48,19 +48,19 @@ export function TokenList({ tokens, onRevoke, isLoading = false }: TokenListProp
         return (
           <Card
             key={token.id}
-            className={`rounded-2xl border p-4 shadow-[0_20px_70px_rgba(6,182,212,0.12)] sm:p-6 ${
+            className={`rounded-xl border p-4 shadow-none sm:p-6 ${
               isExpired
-                ? 'border-red-400/20 bg-red-500/5'
-                : 'border-cyan-400/20 bg-slate-950/60'
+                ? 'border-rose-500/40 bg-rose-500/5'
+                : 'border-[var(--border)] bg-[var(--surface)]'
             }`}
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               {/* Token Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-semibold text-slate-50 truncate">{token.name}</h3>
+                  <h3 className="dec-title text-lg font-semibold text-[var(--ink)] truncate">{token.name}</h3>
                   {isExpired && (
-                    <span className="shrink-0 rounded-full border border-red-400/30 bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-300">
+                    <span className="shrink-0 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs font-mono font-medium text-rose-600 dark:text-rose-400">
                       Expired
                     </span>
                   )}
@@ -68,12 +68,12 @@ export function TokenList({ tokens, onRevoke, isLoading = false }: TokenListProp
 
                 {/* Scopes */}
                 <div className="mt-3">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Scopes</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <p className="text-[11px] font-mono font-medium uppercase tracking-wide text-[var(--ink-faint)]">Scopes</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
                     {token.scopes.map((scope) => (
                       <span
                         key={scope}
-                        className="rounded-full border border-slate-600 bg-slate-900/50 px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-cyan-400/50 hover:text-cyan-300 transition-colors"
+                        className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--ink-muted)]"
                         title={SCOPE_DESCRIPTIONS[scope as ApiScope]}
                       >
                         {scope}
@@ -83,7 +83,7 @@ export function TokenList({ tokens, onRevoke, isLoading = false }: TokenListProp
                 </div>
 
                 {/* Metadata */}
-                <div className="flex flex-col gap-1 text-xs text-slate-400 sm:flex-row sm:gap-4 mt-3">
+                <div className="flex flex-col gap-1 text-xs font-mono text-[var(--ink-muted)] sm:flex-row sm:gap-4 mt-3">
                   <div>
                     Created {getTokenAge(new Date(token.createdAt))}
                   </div>

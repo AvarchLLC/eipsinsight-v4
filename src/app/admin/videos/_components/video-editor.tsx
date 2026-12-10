@@ -125,8 +125,8 @@ export function VideoEditor({ mode, videoId, initialData }: VideoEditorProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <section className="border-b border-slate-200 dark:border-slate-800/50 bg-white dark:bg-slate-900/50">
+    <div className="min-h-screen bg-[var(--paper)]">
+      <section className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="container mx-auto px-4 py-8">
           <Link
             href="/admin?tab=videos"
@@ -158,7 +158,7 @@ export function VideoEditor({ mode, videoId, initialData }: VideoEditorProps) {
               value={youtubeUrl}
               onChange={(e) => setYoutubeUrl(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 font-mono text-sm"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)] font-mono text-sm"
             />
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-500">
               Paste the full YouTube video URL
@@ -173,7 +173,7 @@ export function VideoEditor({ mode, videoId, initialData }: VideoEditorProps) {
                   Preview
                 </label>
               </div>
-              <div className="relative w-full rounded-xl overflow-hidden bg-slate-900 shadow-lg">
+              <div className="relative w-full rounded-xl overflow-hidden bg-[var(--surface-2)] border border-[var(--border)]">
                 <div className="aspect-video">
                   <iframe
                     src={`https://www.youtube.com/embed/${previewVideoId}`}
@@ -196,7 +196,7 @@ export function VideoEditor({ mode, videoId, initialData }: VideoEditorProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Enter video title"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
             />
           </div>
 
@@ -209,7 +209,7 @@ export function VideoEditor({ mode, videoId, initialData }: VideoEditorProps) {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Add a description for this video"
               rows={4}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
             />
           </div>
 
@@ -225,12 +225,12 @@ export function VideoEditor({ mode, videoId, initialData }: VideoEditorProps) {
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={handleTagInputKeyDown}
                   placeholder="Enter tag and press Enter"
-                  className="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+                  className="flex-1 px-4 py-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                 />
                 <button
                   type="button"
                   onClick={addTag}
-                  className="px-4 py-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition-colors font-medium"
+                  className="px-4 py-3 rounded-xl bg-[var(--brand-soft)] border border-[var(--brand)] text-[var(--brand-strong)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)] transition-colors font-medium"
                 >
                   Add
                 </button>

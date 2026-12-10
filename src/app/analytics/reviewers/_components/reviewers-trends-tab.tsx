@@ -4,6 +4,7 @@ import React, { useState, useMemo, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 import { Download, TrendingUp, Calendar, BarChart2 } from "lucide-react";
 import { LastUpdated } from "@/components/analytics/LastUpdated";
+import { chartTooltip } from "@/lib/chart-theme";
 import { cn } from "@/lib/utils";
 import {
   MonthlyTrendPoint,
@@ -58,11 +59,8 @@ export function ReviewersTrendsTab({
   const reviewedTrendOption = useMemo(
     () => ({
       backgroundColor: "transparent",
-      tooltip: {
+      tooltip: chartTooltip({
         trigger: "axis",
-        backgroundColor: "rgba(15, 23, 42, 0.95)",
-        borderColor: "rgba(148, 163, 184, 0.2)",
-        textStyle: { color: "#f8fafc", fontSize: 11 },
         formatter: (params: Array<any>) => {
           if (!Array.isArray(params)) return "";
           const title = params[0]?.axisValue || "";
@@ -75,9 +73,9 @@ export function ReviewersTrendsTab({
             )
             .join("");
           const sum = params.reduce((acc, p) => acc + (Number(p.value) || 0), 0);
-          return `<div style="padding:6px; min-width:160px;"><div style="margin-bottom:4px; font-weight:600; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:3px;">${title} (${sum.toLocaleString()} total)</div>${items}</div>`;
+          return `<div style="min-width:160px;"><div style="margin-bottom:4px; font-weight:600; border-bottom:1px solid var(--border); padding-bottom:3px;">${title} (${sum.toLocaleString()} total)</div>${items}</div>`;
         },
-      },
+      }),
       legend: {
         top: 0,
         textStyle: { color: "var(--muted-foreground)", fontSize: 11 },
@@ -131,11 +129,8 @@ export function ReviewersTrendsTab({
   const allMonthlyTrendOption = useMemo(
     () => ({
       backgroundColor: "transparent",
-      tooltip: {
+      tooltip: chartTooltip({
         trigger: "axis",
-        backgroundColor: "rgba(15, 23, 42, 0.95)",
-        borderColor: "rgba(148, 163, 184, 0.2)",
-        textStyle: { color: "#f8fafc", fontSize: 11 },
         formatter: (params: Array<any>) => {
           if (!Array.isArray(params)) return "";
           const title = params[0]?.axisValue || "";
@@ -148,9 +143,9 @@ export function ReviewersTrendsTab({
             )
             .join("");
           const sum = params.reduce((acc, p) => acc + (Number(p.value) || 0), 0);
-          return `<div style="padding:6px; min-width:160px;"><div style="margin-bottom:4px; font-weight:600; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:3px;">${title} (${sum.toLocaleString()} total)</div>${items}</div>`;
+          return `<div style="min-width:160px;"><div style="margin-bottom:4px; font-weight:600; border-bottom:1px solid var(--border); padding-bottom:3px;">${title} (${sum.toLocaleString()} total)</div>${items}</div>`;
         },
-      },
+      }),
       legend: {
         top: 0,
         textStyle: { color: "var(--muted-foreground)", fontSize: 11 },
@@ -209,12 +204,9 @@ export function ReviewersTrendsTab({
 
     return {
       backgroundColor: "transparent",
-      tooltip: {
+      tooltip: chartTooltip({
         trigger: "axis",
         axisPointer: { type: "shadow" },
-        backgroundColor: "rgba(15, 23, 42, 0.95)",
-        borderColor: "rgba(148, 163, 184, 0.2)",
-        textStyle: { color: "#f8fafc", fontSize: 11 },
         formatter: (params: Array<any>) => {
           if (!Array.isArray(params)) return "";
           const date = params[0]?.axisValue || "";
@@ -226,9 +218,9 @@ export function ReviewersTrendsTab({
             )
             .join("");
           const total = params.reduce((sum, p) => sum + (Number(p.value) || 0), 0);
-          return `<div style="padding:6px; min-width:150px;"><div style="margin-bottom:4px; font-weight:600; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:3px;">${date}</div>${items}<div style="margin-top:4px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.2); font-weight:600;">Total: ${total.toLocaleString()}</div></div>`;
+          return `<div style="min-width:150px;"><div style="margin-bottom:4px; font-weight:600; border-bottom:1px solid var(--border); padding-bottom:3px;">${date}</div>${items}<div style="margin-top:4px; padding-top:4px; border-top:1px solid var(--border); font-weight:600;">Total: ${total.toLocaleString()}</div></div>`;
         },
-      },
+      }),
       legend: {
         top: 0,
         type: "scroll",

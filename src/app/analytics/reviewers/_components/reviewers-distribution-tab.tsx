@@ -12,6 +12,7 @@ import {
   AlertCircle,
   HelpCircle,
 } from "lucide-react";
+import { chartTooltip } from "@/lib/chart-theme";
 import { cn } from "@/lib/utils";
 import {
   RepoDistribution,
@@ -68,12 +69,9 @@ export function ReviewersDistributionTab({
 
     return {
       backgroundColor: "transparent",
-      tooltip: {
+      tooltip: chartTooltip({
         trigger: "axis",
         axisPointer: { type: "shadow" },
-        backgroundColor: "rgba(15, 23, 42, 0.95)",
-        borderColor: "rgba(148, 163, 184, 0.2)",
-        textStyle: { color: "#f8fafc", fontSize: 11 },
         formatter: (params: any[]) => {
           if (!params || params.length === 0) return "";
           const repoName = params[0].name;
@@ -106,7 +104,7 @@ export function ReviewersDistributionTab({
             </div>
           `;
         },
-      },
+      }),
       legend: {
         type: "scroll",
         bottom: 0,
@@ -143,23 +141,20 @@ export function ReviewersDistributionTab({
 
     return {
       backgroundColor: "transparent",
-      tooltip: {
+      tooltip: chartTooltip({
         trigger: "axis",
         axisPointer: { type: "shadow" },
-        backgroundColor: "rgba(15, 23, 42, 0.95)",
-        borderColor: "rgba(148, 163, 184, 0.2)",
-        textStyle: { color: "#f8fafc", fontSize: 11 },
         formatter: (params: any[]) => {
           if (!params || params.length === 0) return "";
           const p = params[0];
           return `
-            <div style="padding:6px;">
+            <div>
               <div style="font-weight:600;margin-bottom:2px;">${p.name} Reviewers</div>
               <div style="font-family:monospace;font-size:12px;"><strong>${Number(p.value).toLocaleString()}</strong> pull requests</div>
             </div>
           `;
         },
-      },
+      }),
       grid: { top: 20, left: 50, right: 25, bottom: 40, containLabel: true },
       xAxis: {
         type: "category",

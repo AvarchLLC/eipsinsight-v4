@@ -337,14 +337,14 @@ export default function GrantsPage() {
                 href="https://github.com/ethereum/eipsinsight"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200"
+                className="inline-flex items-center gap-2 rounded-lg bg-[var(--ink)] px-4 py-3 text-sm font-semibold text-[var(--paper)] transition-opacity hover:opacity-90"
               >
                 <Github className="h-4 w-4" />
                 Open a GitHub Issue
               </a>
               <a
                 href="mailto:contact@eipsinsight.com"
-                className="inline-flex items-center gap-2 rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-4 py-3 text-sm font-semibold text-cyan-700 transition-colors hover:bg-cyan-500/30 dark:text-cyan-300"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-3 text-sm font-semibold text-[var(--brand-strong)] transition-colors hover:bg-[var(--brand)] hover:text-[var(--brand-ink)]"
               >
                 Contact team
               </a>
