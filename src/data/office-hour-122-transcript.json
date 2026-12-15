@@ -1,0 +1,77 @@
+[
+  {
+    "start": "00:01:09",
+    "end": "00:01:47",
+    "text": "Pooja Ranjan: Welcome to EIP Editing Office Hour, meeting number 122. This is added on the Ethereum slash PM GitHub issues; the number is 2350. On the agenda we have ACD-related PRs and some of the post-quantum related EIPs plus PRs to be reviewed and merged. Other than that, we have the review queue, status changes, and some new proposals. We are joined by editor Sam Wilson. Sam, welcome."
+  },
+  {
+    "start": "00:01:47",
+    "end": "00:01:50",
+    "text": "Sam Wilson: Yep, we can get going."
+  },
+  {
+    "start": "00:01:50",
+    "end": "00:04:23",
+    "text": "Pooja Ranjan: Go ahead and share the screen so we can kick off. Thank you. Sam Wilson: All right, let me share and get these into splits."
+  },
+  {
+    "start": "00:04:23",
+    "end": "00:05:02",
+    "text": "Pooja Ranjan: Quick question here on license. Does it need to be any specific one, or can they use any? I just wonder if we need to let the author know about what they can use."
+  },
+  {
+    "start": "00:05:02",
+    "end": "00:06:40",
+    "text": "Sam Wilson: You can use most permissive licenses, so MIT, Apache, most of the CC licenses. You just can't use GPL or AGPL, because they restrict what you can do with the downstream code. So anything that is permissive but not copyleft. Pooja Ranjan: All right."
+  },
+  {
+    "start": "00:08:47",
+    "end": "00:09:30",
+    "text": "Pooja Ranjan: Sorry, I have another question here. Is it specific to 1930? EIP-1930, has it been withdrawn? Sam Wilson: Oh, no. Here the author is saying they are talking about another proposal. So it is best to not withdraw it or make a statement about it, because it could get merged in the future, we don't know."
+  },
+  {
+    "start": "00:09:30",
+    "end": "00:13:46",
+    "text": "Sam Wilson: Okay, moving on to send to the beneficiary and a halt. Let me make sure that is true before I say something like that. Okay, you do halt execution, but you don't delete the account right away, that is it. Yeah, I mean, this is fine."
+  },
+  {
+    "start": "00:13:46",
+    "end": "00:14:14",
+    "text": "Pooja Ranjan: Yeah, I think it is a good approach, because it would require both sides to approve anyway, authors and editors. So if audited, had a look, let's go. Sam Wilson: Yeah, exactly."
+  },
+  {
+    "start": "00:14:14",
+    "end": "00:15:29",
+    "text": "Sam Wilson: So this doesn't require anything from me. Okay."
+  },
+  {
+    "start": "00:15:29",
+    "end": "00:16:13",
+    "text": "Pooja Ranjan: Sam, it is showing a conflict. Sam Wilson: Yep, probably. What's conflicted here? That is fine, they just have to fix it. What is even different between these, entry point, improve scope, none? Yeah, so that is going to have to be fixed by the PR author here."
+  },
+  {
+    "start": "00:16:13",
+    "end": "00:17:10",
+    "text": "Sam Wilson: This is saying the scope operand rename. Let me get this one going, I think you are an author. You are not an author. So those will require an author to go and change those, and fix the data efficiency tables."
+  },
+  {
+    "start": "00:17:10",
+    "end": "00:17:26",
+    "text": "Pooja Ranjan: Sam, has the bot issue been resolved? I did not see a notification coming up even after you closed and opened it. So the author is not getting any notification to come and take a look here. Sam Wilson: Yeah, I'll go, so that was this one, this one, this one, and probably that one too."
+  },
+  {
+    "start": "00:17:26",
+    "end": "00:22:49",
+    "text": "Sam Wilson: This one's tagged people, that is good. This one is also tagged people. This one has not tagged people. And then we have treat set code. So that is all of those, and now moving on to the post-quantum related stuff. Lock to a delegation indicator. You don't actually need to read that."
+  },
+  {
+    "start": "00:22:49",
+    "end": "00:23:40",
+    "text": "Sam Wilson: I don't think they are done updating, for my last review here. Pooja Ranjan: Yeah, I think mostly they are from the previous week. Sam Wilson: Okay, so we can leave that one, and then remove the P256VERIFY. Yeah, okay, cool. So I have another call, unfortunately, so I am going to take off now. I'll see you all next week."
+  },
+  {
+    "start": "00:23:40",
+    "end": "00:23:46",
+    "text": "Pooja Ranjan: Thank you so much, Sam. Thank you, everyone. Sam Wilson: Take care. Pooja Ranjan: Thank you, bye-bye. See you next week."
+  }
+]

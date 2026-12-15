@@ -436,6 +436,20 @@ const OFFICE_HOURS_ATTENDANCE: AttendanceColumn[] = [
       lightclient: false,
     },
   },
+  {
+    meeting: 122,
+    dateLabel: "Dec 15",
+    fullDate: "December 15, 2026",
+    editorsPresent: 1,
+    highlight: true,
+    attendance: {
+      SamWilsn: true,
+      "jochem-brouwer": false,
+      xinbenlv: false,
+      g11tech: false,
+      lightclient: false,
+    },
+  },
 ];
 
 export function EditorAttendanceMatrix({ className }: { className?: string }) {
@@ -461,7 +475,7 @@ export function EditorAttendanceMatrix({ className }: { className?: string }) {
             Filled dot = attended · Dim dot = absent ·{" "}
             {series === "eipip"
               ? "EIPIP meetings 123 to 132, 2026 (Jan–Nov)."
-              : "Office Hour meetings 83 to 121, 2026 (Jan-Dec)."}
+              : "Office Hour meetings 83 to 122, 2026 (Jan-Dec)."}
           </p>
         </div>
 
@@ -487,7 +501,7 @@ export function EditorAttendanceMatrix({ className }: { className?: string }) {
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            Office Hours (83-121)
+            Office Hours (83-122)
           </button>
         </div>
       </div>
