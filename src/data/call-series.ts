@@ -131,6 +131,13 @@ export const CALL_SERIES: Record<string, CallSeriesMeta> = {
     token: 'review',
     badgeClass: 'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300',
   },
+  'one-off-2343': {
+    label: 'PQAI Community Call',
+    short: 'PQAI',
+    group: 'breakout',
+    token: 'review',
+    badgeClass: 'border-violet-500/30 bg-violet-500/15 text-violet-700 dark:text-violet-300',
+  },
   fcr: {
     label: 'Fast Confirmation Rule',
     short: 'FCR',
