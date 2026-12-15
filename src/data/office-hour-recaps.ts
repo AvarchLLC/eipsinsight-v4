@@ -53,6 +53,132 @@ export type OhRecap = {
 export const OFFICE_HOUR_RECAPS: OhRecap[] = [
   {
     series: "eipoh",
+    meeting: 122,
+    dateISO: "2026-12-15",
+    displayDate: "Dec 15, 2026",
+    title: "EIP Editing Office Hour (EIP + ERC) #122",
+    youtube: "https://www.youtube.com/watch?v=uuouAenm8GY",
+    issueUrl: "https://github.com/ethereum/pm/issues/2350",
+    summary:
+      "A short, PR-focused session with Sam Wilson reviewing solo before dropping for another call, so the review stopped at the EIP agenda and did not reach the ERC queue. The clearest takeaway was a license clarification: permissive licenses like MIT, Apache, and most Creative Commons licenses are fine, but copyleft licenses such as GPL or AGPL are not allowed, because they restrict what can be done with the downstream code. On the proposals, EIP-1930 was confirmed as not withdrawn: the author was referring to a different proposal, so the editors chose to leave it rather than make a statement, since it could still be merged later; the PR has since merged to Draft. The EIP-4758 change that halts execution without deleting the account right away was seen as a good approach, because it needs approval from both authors and editors. Several EIP-8141 PRs were held for author action with merge conflicts around the scope operand rename and SETCODEFROM handling, plus a fix to the data efficiency tables, all of which only the PR author can resolve. The editor bot was still misbehaving: Pooja reported that authors are not receiving notifications even after PRs are closed and reopened, and Sam will follow up. On the post-quantum PRs, Sam held his last review because the authors did not look done updating, noted most changes were carried over from the previous week, and flagged the Remove P256VERIFY PR to keep moving.",
+    prs: [
+      {
+        repo: "eips",
+        pr: 12791,
+        title: "Update EIP-1930: Move to Draft",
+        author: "wighawag",
+        status: "MERGED",
+        note: "Confirmed as not withdrawn: the author was referring to a different proposal, so the editors left it as is rather than making a statement, since it could get merged later. The PR has since merged to Draft.",
+      },
+      {
+        repo: "eips",
+        pr: 12823,
+        title: "Update EIP-4758: send to the beneficiary and halt",
+        author: "tcoratger",
+        status: "OPEN",
+        note: "Halts execution but does not delete the account right away. Viewed as a good approach because it requires approval from both authors and editors.",
+      },
+      {
+        repo: "eips",
+        pr: 12819,
+        title: "Update EIP-8141: treat SETCODEFROM code as mutable in the CALL trace rule",
+        author: "tcoratger",
+        status: "WAITING_ON_AUTHOR",
+        note: "Has a merge conflict around the scope operand rename (entry point, improve scope). The PR author needs to resolve it before it can move.",
+      },
+      {
+        repo: "eips",
+        pr: 12820,
+        title: "Update EIP-8141: fix the data efficiency tables",
+        author: "tcoratger",
+        status: "WAITING_ON_AUTHOR",
+        note: "The data efficiency tables need to be fixed by the author.",
+      },
+      {
+        repo: "eips",
+        pr: 12821,
+        title: "Update EIP-8141: use the defined APPROVE_NONE constant",
+        author: "tcoratger",
+        status: "WAITING_ON_AUTHOR",
+        note: "Part of the EIP-8141 batch waiting on the author to clear conflicts.",
+      },
+      {
+        repo: "eips",
+        pr: 12822,
+        title: "Update EIP-8272: place the recent root verifier frame after the proof frames",
+        author: "tcoratger",
+        status: "OPEN",
+        note: "On the agenda and carried forward with the rest of the EIP-8141 and related updates.",
+      },
+      {
+        repo: "eips",
+        pr: 12794,
+        title: "Update EIP-8298: lock to a delegation indicator with a key hash",
+        author: "nerolation",
+        status: "OPEN",
+        note: "Reviewed briefly. Left for now, with most changes carried over from the previous week.",
+      },
+      {
+        repo: "eips",
+        pr: 12812,
+        title: "Add EIP: Precompiles for SLH-DSA Verification",
+        author: "quantova-inc",
+        status: "OPEN",
+        note: "New post-quantum precompile proposal. Sam held his last review because the authors did not look done updating.",
+      },
+      {
+        repo: "eips",
+        pr: 12811,
+        title: "Add EIP: Remove P256VERIFY Precompile",
+        author: "nconsigny",
+        status: "OPEN",
+        note: "Flagged to keep moving along.",
+      },
+    ],
+    decisions: [
+      "License policy: EIPs and ERCs may use permissive licenses (MIT, Apache, most Creative Commons), but not copyleft licenses like GPL or AGPL, which restrict downstream use.",
+      "EIP-1930 (EIPs#12791) is not withdrawn; the author was referring to a different proposal, so it is left as is, and it has since merged to Draft.",
+      "The EIP-4758 approach (EIPs#12823) that halts execution without immediately deleting the account is sound because it requires approval from both authors and editors.",
+    ],
+    actionItems: [
+      "Sam: follow up on the editor bot that is not notifying authors, even after PRs are closed and reopened.",
+      "PR authors (tcoratger): resolve the EIP-8141 merge conflicts (scope operand rename, SETCODEFROM) and fix the data efficiency tables (EIPs#12819, EIPs#12820, EIPs#12821).",
+      "Pooja and Sam: follow up on the post-quantum EIPs and PRs where authors are still updating.",
+    ],
+    nextMeeting: "Meeting #123, Dec 22, 2026",
+    tldr: {
+      "Key outcomes": [
+        "License policy clarified: permissive licenses (MIT, Apache, most Creative Commons) are acceptable, but copyleft licenses like GPL or AGPL are not, because they restrict downstream use.",
+        "EIP-1930 (EIPs#12791) confirmed not withdrawn; the author was referring to a different proposal, and it has since merged to Draft.",
+        "The EIP-4758 halt approach (EIPs#12823), which stops execution without immediately deleting the account, was accepted in principle because it needs both author and editor approval.",
+        "Post-quantum PRs were left for now, with most changes carried over from the previous week and authors still updating.",
+      ],
+      Blockers: [
+        "The editor bot is still not notifying authors, even after PRs are closed and reopened; @SamWilsn will follow up.",
+        "Several EIP-8141 PRs (EIPs#12819, EIPs#12820, EIPs#12821) have merge conflicts and table fixes that only the PR author can resolve.",
+      ],
+      "Next meeting": "Meeting #123, December 22, 2026 at 16:00 UTC.",
+    },
+    keyDecisions: [
+      {
+        original_text:
+          "Permissive licenses (MIT, Apache, most Creative Commons) are acceptable; copyleft licenses like GPL or AGPL are not, because they restrict downstream use.",
+        timestamp: "00:05:02",
+      },
+      {
+        original_text:
+          "EIP-1930 (EIPs#12791) is not withdrawn; the author was referring to a different proposal, so it is left as is.",
+        timestamp: "00:08:47",
+      },
+      {
+        original_text:
+          "The EIP-4758 approach (EIPs#12823) that halts execution without immediately deleting the account is accepted in principle because it requires both author and editor approval.",
+        timestamp: "00:13:46",
+      },
+    ],
+  },
+  {
+    series: "eipoh",
     meeting: 121,
     dateISO: "2026-12-08",
     displayDate: "Dec 8, 2026",

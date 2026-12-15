@@ -34,8 +34,11 @@ export function getRemoteSeries(series: string): string {
     aa: 'nativeaa',
     p2p: 'p2pnetworking',
     ssz: 'sszengineapi',
+    // Pretty slug for a one-time call: artifacts stay under the manifest dir.
+    pqai: 'one-off-2343',
   };
-  if (series.startsWith('one-off-')) return series.slice(8);
+  if (map[series]) return map[series];
+  if (series.startsWith('one-off-')) return series;
   return map[series] ?? series;
 }
 

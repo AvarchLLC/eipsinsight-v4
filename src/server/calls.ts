@@ -2,12 +2,28 @@ import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
 import {
   CALL_SERIES,
+  CALL_SERIES_ALIASES,
   callDisplayName,
   callSeriesLabel,
   callSeriesShort,
+  canonicalCallSeries,
   isOneOffSeries,
   type CallSeriesMeta,
 } from "@/data/call-series";
+
+/**
+ * Every DB `series` value that should resolve to the same call as `slug`:
+ * the slug itself, its canonical pretty form, and any legacy slugs that
+ * alias to that canonical form. Lets `/calls/pqai/..` and the legacy
+ * `/calls/one-off-2343/..` both resolve regardless of what the row stores.
+ */
+function callSeriesCandidates(slug: string): string[] {
+  const canon = canonicalCallSeries(slug);
+  const legacy = Object.entries(CALL_SERIES_ALIASES)
+    .filter(([, v]) => v === canon)
+    .map(([k]) => k);
+  return [...new Set([slug, canon, ...legacy])];
+}
 
 export interface CallSummary {
   series: string;
@@ -312,15 +328,18 @@ export async function getCallDetail(
   series: string,
   number: string
 ): Promise<CallDetail | null> {
+  const candidates = callSeriesCandidates(series);
+  const seriesPlaceholders = candidates.map((_, i) => `$${i + 1}`).join(", ");
+  const numberParam = `$${candidates.length + 1}`;
   return unstable_cache(
     async () => {
       const rows = await prisma.$queryRawUnsafe<DbRow[]>(
         `SELECT call_id, series, call_number, display_name, occurred_on, video_url,
                 has_tldr, has_transcript, has_chat, issue_number, tldr, key_decisions
          FROM protocol_calls
-         WHERE series = $1 AND call_number = $2
+         WHERE series IN (${seriesPlaceholders}) AND call_number = ${numberParam}
          LIMIT 1`,
-        series,
+        ...candidates,
         number
       );
       const r = rows[0];
@@ -399,9 +418,9 @@ export async function getCallDetail(
           }>
         >(
           `SELECT eip_number, mentioned_by, snippet, source_url
-           FROM pm_agenda_eips WHERE series = $1 AND call_number = $2
+           FROM pm_agenda_eips WHERE series IN (${seriesPlaceholders}) AND call_number = ${numberParam}
            ORDER BY eip_number`,
-          series,
+          ...candidates,
           number
         ).catch(() => []),
       ]);

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +18,7 @@ import {
   callSeriesBadgeClass,
   callSeriesShort,
   callSeriesToken,
+  canonicalCallSeries,
 } from '@/data/call-series';
 import { LedgerBadge } from '@/components/ledger/badge';
 import { findOfficeHourRecap } from '@/data/office-hour-recaps';
@@ -76,6 +77,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProtocolCallPage({ params }: Props) {
   const { series, number } = await params;
+  // Canonicalize legacy auto slugs (e.g. one-off-2343 -> pqai) to the pretty URL.
+  const canonical = canonicalCallSeries(series);
+  if (canonical !== series) redirect(`/calls/${canonical}/${number}`);
   const call = await getCallDetail(series, number);
 
   if (!call) {

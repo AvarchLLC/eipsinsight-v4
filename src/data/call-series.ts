@@ -131,7 +131,7 @@ export const CALL_SERIES: Record<string, CallSeriesMeta> = {
     token: 'review',
     badgeClass: 'border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300',
   },
-  'one-off-2343': {
+  pqai: {
     label: 'PQAI Community Call',
     short: 'PQAI',
     group: 'breakout',
@@ -189,31 +189,50 @@ export const CALL_SERIES: Record<string, CallSeriesMeta> = {
   },
 };
 
+/**
+ * Pretty slugs for auto-generated `one-off-<issue>` series. Both the legacy
+ * slug and the pretty one resolve to the same call, so old links keep working.
+ * Keep in sync with the scheduler's SERIES_TO_TYPE mapping.
+ */
+export const CALL_SERIES_ALIASES: Record<string, string> = {
+  'one-off-2343': 'pqai',
+};
+
+/** Map a legacy/auto slug to its canonical (pretty) series; otherwise identity. */
+export function canonicalCallSeries(series: string): string {
+  return CALL_SERIES_ALIASES[series] ?? series;
+}
+
 export function isOneOffSeries(series: string): boolean {
-  return series.startsWith('one-off-') && !(series in CALL_SERIES);
+  const s = canonicalCallSeries(series);
+  return s.startsWith('one-off-') && !(s in CALL_SERIES);
 }
 
 export function callSeriesLabel(series: string): string {
-  if (CALL_SERIES[series]) return CALL_SERIES[series].label;
-  if (isOneOffSeries(series)) return 'One-off call';
-  return series.toUpperCase();
+  const s = canonicalCallSeries(series);
+  if (CALL_SERIES[s]) return CALL_SERIES[s].label;
+  if (isOneOffSeries(s)) return 'One-off call';
+  return s.toUpperCase();
 }
 
 export function callSeriesShort(series: string): string {
-  if (CALL_SERIES[series]) return CALL_SERIES[series].short;
-  if (isOneOffSeries(series)) return '1-OFF';
-  return series.toUpperCase();
+  const s = canonicalCallSeries(series);
+  if (CALL_SERIES[s]) return CALL_SERIES[s].short;
+  if (isOneOffSeries(s)) return '1-OFF';
+  return s.toUpperCase();
 }
 
 export function callSeriesToken(series: string | null | undefined): LedgerToken {
   if (!series) return 'standards';
-  if (isOneOffSeries(series)) return 'standards';
-  return CALL_SERIES[series]?.token ?? 'standards';
+  const s = canonicalCallSeries(series);
+  if (isOneOffSeries(s)) return 'standards';
+  return CALL_SERIES[s]?.token ?? 'standards';
 }
 
 export function callSeriesBadgeClass(series: string): string {
-  if (isOneOffSeries(series)) return DEFAULT_BADGE;
-  return CALL_SERIES[series]?.badgeClass ?? DEFAULT_BADGE;
+  const s = canonicalCallSeries(series);
+  if (isOneOffSeries(s)) return DEFAULT_BADGE;
+  return CALL_SERIES[s]?.badgeClass ?? DEFAULT_BADGE;
 }
 
 /** "AllCoreDevs — Execution #175" or the stored one-off name. */

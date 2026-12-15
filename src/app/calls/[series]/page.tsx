@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import {
   Activity,
   ArrowLeft,
@@ -14,7 +15,11 @@ import {
 import '@/lib/orpc.server';
 import { buildMetadata } from '@/lib/seo';
 import { getCachedRecentCalls } from '@/lib/upgrade-data.server';
-import { callSeriesLabel, callSeriesShort } from '@/data/call-series';
+import {
+  callSeriesLabel,
+  callSeriesShort,
+  canonicalCallSeries,
+} from '@/data/call-series';
 import { OFFICE_HOUR_SERIES, OFFICE_HOUR_RECAPS } from '@/data/office-hour-recaps';
 
 export const revalidate = 300;
@@ -88,6 +93,8 @@ function tldrMeetingName(tldr: unknown): string | null {
  */
 export default async function CallSeriesPage({ params }: Props) {
   const { series } = await params;
+  const canonical = canonicalCallSeries(series);
+  if (canonical !== series) redirect(`/calls/${canonical}`);
 
   const dbCards: CallCard[] = (await getCachedRecentCalls(300))
     .filter((c) => c.series === series)
