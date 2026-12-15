@@ -150,8 +150,8 @@ const EIPIP_ATTENDANCE: AttendanceColumn[] = [
   },
   {
     meeting: 130,
-    dateLabel: "Sep 9",
-    fullDate: "September 09, 2026",
+    dateLabel: "Sep 16",
+    fullDate: "September 16, 2026",
     editorsPresent: 3,
     attendance: {
       SamWilsn: true,
@@ -165,14 +165,14 @@ const EIPIP_ATTENDANCE: AttendanceColumn[] = [
     meeting: 131,
     dateLabel: "Oct 21",
     fullDate: "October 21, 2026",
-    editorsPresent: 2,
+    editorsPresent: 3,
     highlight: true,
     attendance: {
       SamWilsn: true,
       "jochem-brouwer": true,
       xinbenlv: false,
       g11tech: false,
-      lightclient: false,
+      lightclient: true,
     },
   },
   {
