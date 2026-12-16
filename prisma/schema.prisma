@@ -24,6 +24,13 @@ model User {
   stripeCustomerId         String?                  @unique
   stripePriceId            String?
   stripeSubscriptionId     String?                  @unique
+  githubUsername           String?                  @unique
+  bio                      String?
+  location                 String?
+  organization             String?
+  website                  String?
+  twitter                  String?
+  publicEmail              String?
   accounts                 Account[]
   apiTokens                ApiToken[]
   apiUsage                 ApiUsage[]

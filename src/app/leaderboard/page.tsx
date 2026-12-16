@@ -218,7 +218,7 @@ function LeaderboardContent() {
   // stacked Contribution Mix bar chart — split EIPs / ERCs / RIPs).
   const [mix, setMix] = useState<ActorMix | null>(null);
 
-  const [selectedActor, setSelectedActor] = useState<string | null>(null);
+  const [selectedActor, setSelectedActor] = useState<string | null>(searchParams.get('actor') || null);
   const [breakdownRows, setBreakdownRows] = useState<ActorBreakdownRow[]>([]);
   const [breakdownLoading, setBreakdownLoading] = useState<boolean>(false);
   const [breakdownPage, setBreakdownPage] = useState<number>(1);
@@ -418,6 +418,7 @@ function LeaderboardContent() {
   }, []);
 
   const [copied, setCopied] = useState(false);
+  const [copiedBreakdown, setCopiedBreakdown] = useState(false);
   const copyTableLink = useCallback(() => {
     try {
       const url = `${window.location.origin}${window.location.pathname}${window.location.search}#standings`;
@@ -429,6 +430,21 @@ function LeaderboardContent() {
       toast.error('Could not copy link');
     }
   }, []);
+
+  const copyBreakdownLink = useCallback(() => {
+    if (!selectedActor) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.set('actor', selectedActor);
+      const url = `${window.location.origin}${window.location.pathname}?${params.toString()}#action-breakdown`;
+      navigator.clipboard.writeText(url);
+      setCopiedBreakdown(true);
+      toast.success('Action breakdown link copied');
+      window.setTimeout(() => setCopiedBreakdown(false), 1500);
+    } catch {
+      toast.error('Could not copy link');
+    }
+  }, [selectedActor]);
 
   const trendChartOption = useMemo(() => {
     const fmt = (m: string) => {
@@ -1023,15 +1039,23 @@ function LeaderboardContent() {
 
         {/* Verified Action Log for selected contributor */}
         {selectedActor && (
-          <section ref={breakdownRef} className="space-y-4 border-t border-[var(--border)] pt-6">
+          <section id="action-breakdown" ref={breakdownRef} className="space-y-4 border-t border-[var(--border)] pt-6">
             <SectionHead
               index="01"
-              eyebrow="CONTRIBUTION MIX"
-              title={`@${selectedActor} — Contribution Mix`}
+              eyebrow="ACTION BREAKDOWN"
+              title={`Action Breakdown - ${selectedActor}`}
               action={
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={copyBreakdownLink}
+                    className="btn h-8 gap-1.5 px-2.5 text-xs"
+                  >
+                    {copiedBreakdown ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />}
+                    {copiedBreakdown ? 'Link copied' : 'Copy link'}
+                  </button>
                   <Link
-                    href={`/contributors/${encodeURIComponent(selectedActor)}`}
+                    href={`/${encodeURIComponent(selectedActor)}`}
                     className="btn h-8 gap-1.5 px-2.5 text-xs"
                   >
                     Profile
@@ -1058,20 +1082,16 @@ function LeaderboardContent() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-                      <th className="px-4 py-3 text-left eyebrow">#</th>
-                      <th className="px-4 py-3 text-left eyebrow">PR</th>
                       <th className="px-4 py-3 text-left eyebrow">Repo</th>
-                      <th className="px-4 py-3 text-left eyebrow">Role</th>
+                      <th className="px-4 py-3 text-left eyebrow">PR Number</th>
                       <th className="px-4 py-3 text-left eyebrow">Action</th>
                       <th className="px-4 py-3 text-right eyebrow">Date</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)]">
-                    {pagedBreakdown.map((row, bIdx) => (
+                    {pagedBreakdown.map((row) => (
                       <tr key={row.id} className="hover:bg-[var(--surface-2)]">
-                        <td className="px-4 py-2.5 font-mono text-[var(--ink-faint)]">
-                          {(breakdownPage - 1) * breakdownPageSize + bIdx + 1}
-                        </td>
+                        <td className="px-4 py-2.5 font-mono text-[var(--ink-muted)]">{row.repoName}</td>
                         <td className="px-4 py-2.5 font-mono">
                           <Link
                             href={`/pr/${repoSlugFromName(row.repoName)}/${row.prNumber}`}
@@ -1079,12 +1099,6 @@ function LeaderboardContent() {
                           >
                             #{row.prNumber}
                           </Link>
-                        </td>
-                        <td className="px-4 py-2.5 font-mono text-[var(--ink-muted)]">{row.repoName}</td>
-                        <td className="px-4 py-2.5">
-                          <LedgerBadge token={roleDisplay(row.role).token} className="text-[10px]">
-                            {roleDisplay(row.role).label}
-                          </LedgerBadge>
                         </td>
                         <td className="px-4 py-2.5 font-mono text-[var(--ink)]">{row.actionType}</td>
                         <td className="px-4 py-2.5 text-right font-mono tabular-nums text-[var(--ink-muted)]">
