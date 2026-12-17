@@ -152,6 +152,7 @@ const sidebarSections: SidebarSection[] = [
         items: [
           { title: "Overview", href: "/upgrade" },
           { title: "Upgrade EIP Directory", href: "/upgrade/eips" },
+          { title: "Izar", href: "/upgrade/izar" },
           { title: "Hegotá", href: "/upgrade/hegota" },
           { title: "Glamsterdam", href: "/upgrade/glamsterdam" },
           { title: "Fusaka", href: "/upgrade/fusaka" },

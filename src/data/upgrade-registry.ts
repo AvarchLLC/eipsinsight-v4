@@ -201,6 +201,19 @@ export const upgradeRegistry: Record<string, UpgradeRegistryEntry> = {
       },
     ],
   },
+  izar: {
+    slug: 'izar',
+    name: 'Izar',
+    status: 'Planning',
+    tagline: 'The consensus-layer upgrade after Hegotá and Ethereum\'s post-quantum milestone. The execution-layer half is not yet named.',
+    statusNote:
+      'Izar is the next consensus-layer fork after Heze (Hegotá). A beacon-chain spec already exists in consensus-specs (post-quantum XMSS signatures, VRF proposer selection, post-quantum material preregistration). The execution-layer half is not yet named and no EIPs are scheduled for inclusion yet.',
+    description:
+      'Izar is the consensus-layer upgrade following Heze (Hegotá) and Ethereum\'s first post-quantum milestone at the consensus layer. The current beacon-chain spec in consensus-specs replaces BLS validator signatures with XMSS hash-based (quantum-resistant) signatures, adds VRF-based proposer selection, and introduces validator and builder preregistration of post-quantum material, alongside execution-layer triggered voluntary-exit and sweep-threshold requests. The execution-layer half of the fork has not been named yet, and no EIPs are scheduled for inclusion.',
+    consensusName: 'Izar',
+    nameOrigin:
+      'Izar is a star (Epsilon Boötis), following the convention of naming consensus-layer upgrades after stars (EIP-8133). The execution-layer name, and the combined fork name, are not yet set.',
+  },
   fusaka: {
     slug: 'fusaka',
     name: 'Fusaka',
