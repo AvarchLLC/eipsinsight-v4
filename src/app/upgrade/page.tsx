@@ -135,7 +135,14 @@ export default async function UpgradeIndexPage() {
         }
         lead="What's shipping in each network upgrade, where every EIP stands, and how it got there, parsed automatically from meta-EIP commits."
       >
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/upgrade/acd-scope"
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--brand)] bg-[var(--brand-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--brand-strong)] transition-colors hover:bg-[var(--brand)] hover:text-[var(--brand-ink)]"
+          >
+            ACD-Confirmed Scope (Hegotá: 4, Izar: 3)
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
           <ShareButtons
             text="Ethereum upgrades, tracked live: what's shipping in each network upgrade and where every EIP stands, on EIPsInsight"
             hashtags={['Ethereum', 'EIPs']}
