@@ -150,5 +150,6 @@ export const ROUTE_SOURCES: RouteSource[] = [
   { pattern: "/aa", source: "src/app/aa/page.tsx" },
   { pattern: "/pq", source: "src/app/pq/page.tsx" },
   { pattern: "/:repo/:number", source: "src/app/(proposal)/[repo]/[number]/page.tsx" },
+  { pattern: "/:repo", source: "src/app/(proposal)/[repo]/page.tsx" },
   { pattern: "/", source: "src/app/(public)/page.tsx" },
 ];
