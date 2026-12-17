@@ -15,9 +15,9 @@ function isValidGithubHandle(raw: string): boolean {
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ username: string }>;
+  params: Promise<{ repo: string }>;
 }): Promise<Metadata> {
-  const { username } = await params;
+  const { repo: username } = await params;
   if (!isValidGithubHandle(username)) {
     return buildMetadata({ title: 'Profile Not Found', description: 'User not found', path: `/${username}`, noIndex: true });
   }
@@ -31,9 +31,9 @@ export async function generateMetadata({
 export default async function PublicUsernamePage({
   params,
 }: {
-  params: Promise<{ username: string }>;
+  params: Promise<{ repo: string }>;
 }) {
-  const { username } = await params;
+  const { repo: username } = await params;
   if (!isValidGithubHandle(username)) {
     notFound();
   }
