@@ -36,6 +36,7 @@ export const ROUTE_SOURCES: RouteSource[] = [
   { pattern: "/officehours/calls", source: "src/app/officehours/calls/page.tsx" },
   { pattern: "/pq/implementation", source: "src/app/pq/implementation/page.tsx" },
   { pattern: "/research/eip-7702", source: "src/app/research/eip-7702/page.tsx" },
+  { pattern: "/upgrade/acd-scope", source: "src/app/upgrade/acd-scope/page.tsx" },
   { pattern: "/admin/newsletter", source: "src/app/admin/newsletter/page.tsx" },
   { pattern: "/analytics/issues", source: "src/app/analytics/issues/page.tsx" },
   { pattern: "/explore/trending", source: "src/app/explore/trending/page.tsx" },
