@@ -289,14 +289,14 @@ export function AcdScopeView() {
           {
             slug: 'hegota' as const,
             name: hegota.name,
-            count: '4',
+            count: String(hegota.items.length),
             unit: 'Confirmed EIPs',
-            detail: 'EIP-8141 headliner + 8015, 8365, 8483 (FOCIL declined)',
+            detail: 'EIP-8141 headliner + 6 SFI (ACDE #251)',
           },
           {
             slug: 'izar' as const,
             name: izar.name,
-            count: '3',
+            count: String(izar.items.length),
             unit: 'CL Specs',
             detail: 'XMSS, VRF proposer selection, PQ preregistration',
           },
@@ -343,9 +343,9 @@ export function AcdScopeView() {
           {(
             [
               { id: 'active', label: 'Hegotá + Izar' },
-              { id: 'hegota', label: 'Hegotá (4)' },
-              { id: 'izar', label: 'Izar (3)' },
-              { id: 'glamsterdam', label: 'Glamsterdam (27)' },
+              { id: 'hegota', label: `Hegotá (${hegota.items.length})` },
+              { id: 'izar', label: `Izar (${izar.items.length})` },
+              { id: 'glamsterdam', label: `Glamsterdam (${glamsterdam.items.length})` },
               { id: 'all', label: 'All Forks' },
             ] as const
           ).map((tab) => (

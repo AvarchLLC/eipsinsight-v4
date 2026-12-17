@@ -179,7 +179,7 @@ export const upgradeRegistry: Record<string, UpgradeRegistryEntry> = {
     status: 'Planning',
     tagline: 'The network upgrade following Glamsterdam, now anchored by Frame Transaction (EIP-8141) with post-quantum work being scoped in.',
     statusNote:
-      'FOCIL (EIP-7805) was declined at ACDC #193 after its champions stepped back, leaving Frame Transaction (EIP-8141) as the sole headliner. Scope is being revisited to make room for post-quantum work, with final scope due at ACDE on 17 Dec 2026. Target 2027.',
+      'FOCIL (EIP-7805) was declined at ACDC #193 after its champions stepped back, leaving Frame Transaction (EIP-8141) as the sole headliner. At ACDE #251 (17 Dec 2026), EL scope was largely settled with 7 EIPs confirmed for inclusion (8141, 7851, 8015, 8151, 8163, 8365, 8483); DevNet-1 targets 21 Dec and spec freeze 29 Dec 2026.',
     description:
       'Hegotá is Ethereum\'s next planned hard fork following Glamsterdam. It combines consensus-layer Heze and execution-layer Bogotá. Frame Transaction (EIP-8141) is the headliner, adding a frame abstraction for transaction validation, execution, and gas payment. After FOCIL was declined at ACDC #193, scope is being reworked to make room for post-quantum work, including post-quantum material registration for validators and builders.',
     executionName: 'Bogotá',

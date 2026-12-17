@@ -9,6 +9,7 @@ import '@/lib/orpc.server';
 import { cn } from '@/lib/utils';
 import { statusBadgeClass } from '@/lib/proposal-status';
 import { getInProgressUpgrades, upgradeRegistry } from '@/data/upgrade-registry';
+import { ACD_FORK_SCOPES } from '@/data/acd-scope';
 import type { UpgradeRegistryEntry } from '@/data/upgrade-registry';
 import { rawData, pairedUpgradeNames, upgradeDescriptions, upgradeMetaEIPs } from '@/data/network-upgrades';
 import { STAGE_ORDER, stageDefinition, stageLabel } from '@/lib/upgrade-stages';
@@ -122,6 +123,8 @@ const liveUpgrades = buildLiveUpgrades();
 export default async function UpgradeIndexPage() {
   const today = new Date().toISOString().slice(0, 10);
   const inProgress = getInProgressUpgrades();
+  const hegotaCount = ACD_FORK_SCOPES.find((f) => f.slug === 'hegota')?.items.length ?? 7;
+  const izarCount = ACD_FORK_SCOPES.find((f) => f.slug === 'izar')?.items.length ?? 3;
   const activity = await getCachedRecentActivity(10);
 
   return (
@@ -140,7 +143,7 @@ export default async function UpgradeIndexPage() {
             href="/upgrade/acd-scope"
             className="inline-flex items-center gap-1.5 rounded border border-[var(--brand)] bg-[var(--brand-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--brand-strong)] transition-colors hover:bg-[var(--brand)] hover:text-[var(--brand-ink)]"
           >
-            ACD-Confirmed Scope (Hegotá: 4, Izar: 3)
+            ACD-Confirmed Scope (Hegotá: {hegotaCount}, Izar: {izarCount})
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <ShareButtons
