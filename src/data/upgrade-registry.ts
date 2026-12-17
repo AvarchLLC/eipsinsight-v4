@@ -177,11 +177,11 @@ export const upgradeRegistry: Record<string, UpgradeRegistryEntry> = {
     slug: 'hegota',
     name: 'Hegotá',
     status: 'Planning',
-    tagline: 'The network upgrade following Glamsterdam, anchored by FOCIL for consensus-layer censorship resistance and statelessness groundwork.',
+    tagline: 'The network upgrade following Glamsterdam, now anchored by Frame Transaction (EIP-8141) with post-quantum work being scoped in.',
     statusNote:
-      'FOCIL (EIP-7805) locked as CL headliner (ACDC #175); PFI proposal deadline Aug 6, 2026 (ACDE #240). Mainnet target H1/Q2 2027.',
+      'FOCIL (EIP-7805) was declined at ACDC #193 after its champions stepped back, leaving Frame Transaction (EIP-8141) as the sole headliner. Scope is being revisited to make room for post-quantum work, with final scope due at ACDE on 17 Dec 2026. Target 2027.',
     description:
-      'Hegotá is Ethereum\'s next planned hard fork following Glamsterdam. It combines consensus-layer Heze and execution-layer Bogotá. FOCIL (Fork-choice Enforced Inclusion Lists) is locked as the primary consensus headliner to strengthen censorship resistance, while execution-layer candidates focus on state efficiency (Verkle Trees) and advanced account abstraction.',
+      'Hegotá is Ethereum\'s next planned hard fork following Glamsterdam. It combines consensus-layer Heze and execution-layer Bogotá. Frame Transaction (EIP-8141) is the headliner, adding a frame abstraction for transaction validation, execution, and gas payment. After FOCIL was declined at ACDC #193, scope is being reworked to make room for post-quantum work, including post-quantum material registration for validators and builders.',
     executionName: 'Bogotá',
     consensusName: 'Heze',
     nameOrigin:
@@ -195,16 +195,24 @@ export const upgradeRegistry: Record<string, UpgradeRegistryEntry> = {
     },
     headliners: [
       {
-        eip: 7805,
-        title: 'Fork-choice Enforced Inclusion Lists (FOCIL)',
-        note: 'Confirmed CL headliner (ACDC #175): enables validators to enforce transaction inclusion to eliminate builder censorship.',
-      },
-      {
-        eip: 6800,
-        title: 'Verkle Trees & Statelessness',
-        note: 'Execution-layer candidate: replaces Merkle Patricia Tries to drastically lower node storage requirements.',
+        eip: 8141,
+        title: 'Frame Transaction',
+        note: 'Sole headliner after FOCIL was declined at ACDC #193: adds a frame abstraction for transaction validation, execution, and gas payment. Champions: Felix Lange & lightclient.',
       },
     ],
+  },
+  izar: {
+    slug: 'izar',
+    name: 'Izar',
+    status: 'Planning',
+    tagline: 'The consensus-layer upgrade after Hegotá and Ethereum\'s post-quantum milestone. The execution-layer half is not yet named.',
+    statusNote:
+      'Izar is the next consensus-layer fork after Heze (Hegotá). A beacon-chain spec already exists in consensus-specs (post-quantum XMSS signatures, VRF proposer selection, post-quantum material preregistration). The execution-layer half is not yet named and no EIPs are scheduled for inclusion yet.',
+    description:
+      'Izar is the consensus-layer upgrade following Heze (Hegotá) and Ethereum\'s first post-quantum milestone at the consensus layer. The current beacon-chain spec in consensus-specs replaces BLS validator signatures with XMSS hash-based (quantum-resistant) signatures, adds VRF-based proposer selection, and introduces validator and builder preregistration of post-quantum material, alongside execution-layer triggered voluntary-exit and sweep-threshold requests. The execution-layer half of the fork has not been named yet, and no EIPs are scheduled for inclusion.',
+    consensusName: 'Izar',
+    nameOrigin:
+      'Izar is a star (Epsilon Boötis), following the convention of naming consensus-layer upgrades after stars (EIP-8133). The execution-layer name, and the combined fork name, are not yet set.',
   },
   fusaka: {
     slug: 'fusaka',
