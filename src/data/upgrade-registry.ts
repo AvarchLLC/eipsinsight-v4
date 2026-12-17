@@ -177,11 +177,11 @@ export const upgradeRegistry: Record<string, UpgradeRegistryEntry> = {
     slug: 'hegota',
     name: 'Hegotá',
     status: 'Planning',
-    tagline: 'The network upgrade following Glamsterdam, anchored by FOCIL for consensus-layer censorship resistance and statelessness groundwork.',
+    tagline: 'The network upgrade following Glamsterdam, now anchored by Frame Transaction (EIP-8141) with post-quantum work being scoped in.',
     statusNote:
-      'FOCIL (EIP-7805) locked as CL headliner (ACDC #175); PFI proposal deadline Aug 6, 2026 (ACDE #240). Mainnet target H1/Q2 2027.',
+      'FOCIL (EIP-7805) was declined at ACDC #193 after its champions stepped back, leaving Frame Transaction (EIP-8141) as the sole headliner. Scope is being revisited to make room for post-quantum work, with final scope due at ACDE on 17 Dec 2026. Target 2027.',
     description:
-      'Hegotá is Ethereum\'s next planned hard fork following Glamsterdam. It combines consensus-layer Heze and execution-layer Bogotá. FOCIL (Fork-choice Enforced Inclusion Lists) is locked as the primary consensus headliner to strengthen censorship resistance, while execution-layer candidates focus on state efficiency (Verkle Trees) and advanced account abstraction.',
+      'Hegotá is Ethereum\'s next planned hard fork following Glamsterdam. It combines consensus-layer Heze and execution-layer Bogotá. Frame Transaction (EIP-8141) is the headliner, adding a frame abstraction for transaction validation, execution, and gas payment. After FOCIL was declined at ACDC #193, scope is being reworked to make room for post-quantum work, including post-quantum material registration for validators and builders.',
     executionName: 'Bogotá',
     consensusName: 'Heze',
     nameOrigin:
@@ -195,14 +195,9 @@ export const upgradeRegistry: Record<string, UpgradeRegistryEntry> = {
     },
     headliners: [
       {
-        eip: 7805,
-        title: 'Fork-choice Enforced Inclusion Lists (FOCIL)',
-        note: 'Confirmed CL headliner (ACDC #175): enables validators to enforce transaction inclusion to eliminate builder censorship.',
-      },
-      {
-        eip: 6800,
-        title: 'Verkle Trees & Statelessness',
-        note: 'Execution-layer candidate: replaces Merkle Patricia Tries to drastically lower node storage requirements.',
+        eip: 8141,
+        title: 'Frame Transaction',
+        note: 'Sole headliner after FOCIL was declined at ACDC #193: adds a frame abstraction for transaction validation, execution, and gas payment. Champions: Felix Lange & lightclient.',
       },
     ],
   },
