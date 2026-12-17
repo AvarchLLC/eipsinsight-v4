@@ -3,6 +3,7 @@
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
 import { TheDaoBanner } from '@/components/thedao-banner';
+import { GivethBanner } from '@/components/giveth-banner';
 import Navbar from '@/components/navbar';
 import Footer from '@/components/footer';
 import { GlobalPageFeedback } from '@/components/global-page-feedback';
@@ -21,6 +22,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <SidebarInset className="flex h-screen flex-col overflow-hidden">
         <div className="shrink-0">
+          <GivethBanner />
           <TheDaoBanner />
           <Navbar />
         </div>

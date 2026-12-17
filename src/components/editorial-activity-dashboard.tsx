@@ -196,12 +196,15 @@ export function EditorialActivityDashboard({
   meetingNoun = "Office Hour",
   meetingNounPlural,
   csvPrefix = "editorial",
+  showOfficeHoursBenchmark = true,
   footer,
 }: {
   meetings: MeetingLite[];
   meetingNoun?: string;
   meetingNounPlural?: string;
   csvPrefix?: string;
+  /** The hardcoded "Office Hours Editorial Benchmark" table is office-hours specific. Hide it on other series (e.g. EIPIP). */
+  showOfficeHoursBenchmark?: boolean;
   footer?: React.ReactNode;
 }) {
   const pluralNoun = meetingNounPlural ?? `${meetingNoun}s`;
@@ -215,6 +218,7 @@ export function EditorialActivityDashboard({
   const [to, setTo] = useState(today);
   const [repos, setRepos] = useState<Set<RepoKey>>(() => new Set<RepoKey>(["eips", "ercs"]));
   const [hydrated, setHydrated] = useState(false);
+  const [filterMode, setFilterMode] = useState<"custom" | "meeting">("custom");
   const toggleRepo = (r: RepoKey) => setRepos((prev) => {
     const next = new Set(prev);
     if (next.has(r)) { if (next.size > 1) next.delete(r); } else next.add(r);
@@ -260,6 +264,20 @@ export function EditorialActivityDashboard({
 
   useEffect(() => {
     if (!hydrated) return;
+    const repoList = [...repos].sort();
+    const reposAtDefault = repoList.length === 2 && repoList[0] === "eips" && repoList[1] === "ercs";
+    // Default view = custom "This month" range with the default repo set. Keep the
+    // URL clean (no query string) until the user actually changes something.
+    const atDefault =
+      filterMode === "custom" &&
+      mode === "range" &&
+      from === monthStart &&
+      to === today &&
+      reposAtDefault;
+    if (atDefault) {
+      window.history.replaceState(null, "", window.location.pathname);
+      return;
+    }
     const p = new URLSearchParams();
     p.set("mode", mode);
     if (mode === "day") p.set("day", day);
@@ -267,11 +285,10 @@ export function EditorialActivityDashboard({
       p.set("from", from);
       p.set("to", to);
     }
-    const repoList = [...repos].sort();
-    if (!(repoList.length === 2 && repoList[0] === "eips" && repoList[1] === "ercs")) p.set("repos", repoList.join(","));
+    if (!reposAtDefault) p.set("repos", repoList.join(","));
     const qs = p.toString();
     window.history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
-  }, [hydrated, mode, day, from, to, repos]);
+  }, [hydrated, mode, day, from, to, repos, filterMode, monthStart, today]);
 
   const winFrom = mode === "day" ? day : from;
   const winTo = mode === "day" ? day : to;
@@ -283,7 +300,6 @@ export function EditorialActivityDashboard({
     [mode, day, meetings],
   );
   const latestPastMeeting = useMemo(() => meetings.find((m) => m.dateISO <= today) ?? meetings[0] ?? null, [today, meetings]);
-  const [filterMode, setFilterMode] = useState<"custom" | "meeting">("custom");
   const goCustom = () => { setFilterMode("custom"); setMode("range"); setFrom(monthStart); setTo(today); setCustomOpen(false); setMeetingOpen(false); };
   const goMeeting = () => { setFilterMode("meeting"); setCustomOpen(false); setMeetingOpen(false); if (!selectedMeeting && latestPastMeeting) { setMode("day"); setDay(latestPastMeeting.dateISO); } };
   const ALL_TIME_START = "2015-01-01";
@@ -664,8 +680,8 @@ export function EditorialActivityDashboard({
       ) : (
         <>
           <section className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-            {/* Left: 4 KPI Cards in a 2x2 grid */}
-            <div className="grid grid-cols-2 gap-3 lg:col-span-5">
+            {/* Left: 4 KPI Cards in a 2x2 grid (full-width row when the OH benchmark is hidden) */}
+            <div className={cn("grid grid-cols-2 gap-3", showOfficeHoursBenchmark ? "lg:col-span-5" : "lg:col-span-12 lg:grid-cols-4")}>
               <Kpi
                 icon={Users}
                 accent="text-violet-500"
@@ -693,6 +709,7 @@ export function EditorialActivityDashboard({
             </div>
 
             {/* Right: Office Hours Canonical editor participation breakdown (OH only) */}
+            {showOfficeHoursBenchmark && (
             <div className="flex flex-col justify-between rounded-xl border border-border bg-card/60 p-3 sm:p-3.5 lg:col-span-7">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold text-foreground">
@@ -782,6 +799,7 @@ export function EditorialActivityDashboard({
                 <OfficeHourBenchmarkDrilldown filter={ohDrilldown} onClose={() => setOhDrilldown(null)} />
               )}
             </div>
+            )}
           </section>
 
           <div className="grid gap-3 lg:grid-cols-3">
