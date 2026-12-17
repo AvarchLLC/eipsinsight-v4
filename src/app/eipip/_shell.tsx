@@ -21,7 +21,7 @@ export function EipipShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="min-w-0">
           <h1 className="dec-title persona-title text-lg font-semibold tracking-tight sm:text-xl">EIPIP Meetings</h1>
-          <p className="text-[11px] text-muted-foreground sm:text-xs">EIP Improvement Process working group: editorial activity, pull requests, and recaps</p>
+          <p className="text-[11px] text-muted-foreground sm:text-xs">EIP Improvement Process working group: meeting attendance, decisions, and recaps</p>
         </div>
       </header>
 

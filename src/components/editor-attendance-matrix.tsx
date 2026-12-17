@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarClock, Users } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OfficeHourBenchmarkDrilldown, type DrilldownFilter } from "@/components/office-hour-benchmark-drilldown";
 
@@ -452,8 +452,15 @@ const OFFICE_HOURS_ATTENDANCE: AttendanceColumn[] = [
   },
 ];
 
-export function EditorAttendanceMatrix({ className }: { className?: string }) {
-  const [series, setSeries] = useState<"eipip" | "eipoh">("eipip");
+export function EditorAttendanceMatrix({
+  className,
+  lockedSeries,
+}: {
+  className?: string;
+  /** When set, pin the matrix to this series and hide the series toggle (e.g. EIPIP hub). */
+  lockedSeries?: "eipip" | "eipoh";
+}) {
+  const [series, setSeries] = useState<"eipip" | "eipoh">(lockedSeries ?? "eipip");
   const [drilldown, setDrilldown] = useState<DrilldownFilter | null>(null);
 
   const columns = series === "eipip" ? EIPIP_ATTENDANCE : OFFICE_HOURS_ATTENDANCE;
@@ -480,6 +487,7 @@ export function EditorAttendanceMatrix({ className }: { className?: string }) {
         </div>
 
         {/* Series Pill Toggle */}
+        {!lockedSeries && (
         <div className="inline-flex items-center rounded-lg border border-border bg-muted/50 p-0.5 text-xs">
           <button
             onClick={() => setSeries("eipip")}
@@ -504,6 +512,7 @@ export function EditorAttendanceMatrix({ className }: { className?: string }) {
             Office Hours (83-122)
           </button>
         </div>
+        )}
       </div>
 
       {/* Matrix Table */}
