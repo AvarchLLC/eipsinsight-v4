@@ -37,7 +37,7 @@ export interface AcdForkScope {
   markdownSummary: string;
 }
 
-export const ACD_SCOPE_LAST_VERIFIED = '2026-12-17';
+export const ACD_SCOPE_LAST_VERIFIED = '2026-12-18';
 
 export const ACD_FORK_SCOPES: AcdForkScope[] = [
   {
@@ -45,16 +45,12 @@ export const ACD_FORK_SCOPES: AcdForkScope[] = [
     name: 'Hegotá',
     subtitle: 'Heze (CL) + Bogotá (EL)',
     status: 'Active Scoping',
-    confirmedCountLabel: '4 confirmed',
+    confirmedCountLabel: '7 confirmed',
     metaEip: {
-      considered: 19,
-      proposed: 6,
-      declined: 40,
-      consideredList: [
-        3298, 4758, 5920, 7668, 7709, 7906, 7979, 8077, 8116, 8131,
-        8148, 8151, 8163, 8250, 8253, 8272, 8279, 8298, 8360,
-      ],
-      proposedList: [1930, 7907, 8368, 8372, 8455, 8456],
+      considered: 0,
+      proposed: 2,
+      declined: 62,
+      proposedList: [4758, 8116],
     },
     items: [
       {
@@ -68,12 +64,42 @@ export const ACD_FORK_SCOPES: AcdForkScope[] = [
         source: 'ACD',
       },
       {
+        id: 'eip-7851',
+        eip: 7851,
+        title: 'Code-Controlled EOA Delegation',
+        layer: 'EL',
+        role: 'SFI',
+        note: 'Moved to SFI at ACDE #251',
+        href: '/eip/7851',
+        source: 'ACD',
+      },
+      {
         id: 'eip-8015',
         eip: 8015,
         title: 'Remove deposit and eth1data fields',
         layer: 'CL',
         role: 'SFI',
         href: '/eip/8015',
+        source: 'ACD',
+      },
+      {
+        id: 'eip-8151',
+        eip: 8151,
+        title: 'Account Code Restricted ecRecover',
+        layer: 'EL',
+        role: 'SFI',
+        note: 'Moved to SFI at ACDE #251',
+        href: '/eip/8151',
+        source: 'ACD',
+      },
+      {
+        id: 'eip-8163',
+        eip: 8163,
+        title: 'Reserve EXTENSION (0xae) opcode',
+        layer: 'EL',
+        role: 'SFI',
+        note: 'Moved to SFI at ACDE #251',
+        href: '/eip/8163',
         source: 'ACD',
       },
       {
@@ -103,18 +129,21 @@ export const ACD_FORK_SCOPES: AcdForkScope[] = [
         href: '/calls/acdc',
       },
       {
-        call: 'ACD Scope',
-        date: 'Dec 2026',
-        summary: '4 EIPs confirmed for inclusion (8141, 8015, 8365, 8483). 19 Considered and 6 Proposed on the Meta EIP are candidates only.',
-        href: '/calls/acde',
+        call: 'ACDE #251',
+        date: 'Dec 17, 2026',
+        summary: 'Most of the EL scope settled: 7851, 8151 and 8163 moved to SFI (7 confirmed total). 20 EIPs declined, including 7709, 8253, 8298, plus 8455 (RESERVOIR) and 8456 (CALLSTATUS). DevNet-1 targets Dec 21; spec freeze Dec 29.',
+        href: '/calls/acde/251?tab=overview#notes',
       },
     ],
-    markdownSummary: `## Hegotá (4 confirmed)
+    markdownSummary: `## Hegotá (7 confirmed)
 - ★ EIP-8141 (EL): Frame Transaction (sole headliner)
+- EIP-7851 (EL): Code-Controlled EOA Delegation
 - EIP-8015 (CL): Remove deposit and eth1data fields
+- EIP-8151 (EL): Account Code Restricted ecRecover
+- EIP-8163 (EL): Reserve EXTENSION (0xae) opcode
 - EIP-8365 (CL): Disallow new 0x00 validators
 - EIP-8483 (CL): Post-Quantum Material Registration
-Note: FOCIL (EIP-7805) was declined at ACDC #193. Meta EIP still lists 19 Considered and 6 Proposed candidates.`,
+Note: FOCIL (EIP-7805) was declined at ACDC #193. ACDE #251 settled most of the EL scope. Meta EIP now lists 0 Considered and 2 Proposed (4758, 8116) candidates.`,
   },
   {
     slug: 'izar',
