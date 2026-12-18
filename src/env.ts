@@ -24,6 +24,8 @@ export const env = createEnv({
     EMAIL_USERNAME: z.string().min(1),
     EMAIL_PASSWORD: z.string().min(1),
     EMAIL_FROM: z.string().email(),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    RESEND_FROM: z.string().min(1).optional(),
     CLOUDINARY_URL: z.string().url(),
     CLOUDINARY_UPLOAD_PRESET: z.string().min(1).optional(),
     // Ghost CMS (optional)

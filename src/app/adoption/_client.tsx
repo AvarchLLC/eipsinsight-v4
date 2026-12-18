@@ -155,6 +155,15 @@ function ContractLookup() {
       setAddr(q);
       runAddress(q);
     }
+    const onLookup = (ev: Event) => {
+      const next = (ev as CustomEvent<string>).detail?.trim() ?? '';
+      if (ADDR_RE.test(next)) {
+        setAddr(next);
+        runAddress(next);
+      }
+    };
+    window.addEventListener('adoption:lookup', onLookup);
+    return () => window.removeEventListener('adoption:lookup', onLookup);
   }, []);
 
   return (
@@ -182,15 +191,9 @@ function ContractLookup() {
       {res && (
         <div className="mt-4 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-4">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-            <a
-              href={`https://etherscan.io/address/${res.address}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-strong)] hover:underline"
-            >
+            <span className="font-mono text-xs font-semibold text-[var(--ink)]" title={res.address}>
               {short(res.address)}
-              <ExternalLink className="h-3 w-3" />
-            </a>
+            </span>
             {res.available && res.isContract && (
               <span className="font-mono text-[11px] text-[var(--ink-muted)]">
                 {res.matches.length} standard{res.matches.length === 1 ? '' : 's'} detected
@@ -479,15 +482,18 @@ function UsdBreakdownChart({
               <tr key={r.address} className="transition-colors hover:bg-[var(--surface-2)]">
                 <td className="px-4 py-3 font-mono text-[var(--ink-faint)]">{i + 1}</td>
                 <td className="px-4 py-3">
-                  <a
-                    href={`https://etherscan.io/token/${r.address}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.history.replaceState(null, '', `/adoption?address=${r.address}#lookup`);
+                      window.dispatchEvent(new CustomEvent('adoption:lookup', { detail: r.address }));
+                      document.getElementById('lookup')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
                     className="inline-flex items-center gap-1.5 font-mono font-semibold text-[var(--brand-strong)] hover:underline"
                   >
                     {r.symbol}
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
                 </td>
                 <td className="px-4 py-3">
                   <LedgerBadge token={r.tier === 1 ? 'final' : 'interface'} className="text-[10px]">
