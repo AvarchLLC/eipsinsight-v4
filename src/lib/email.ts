@@ -35,7 +35,70 @@ interface SendEmailOptions {
   headers?: Record<string, string>;
 }
 
+async function sendViaResend({ to, subject, html, text, headers }: SendEmailOptions) {
+  const apiKey = env.RESEND_API_KEY;
+  if (!apiKey) {
+    throw new EmailDeliveryError("Resend API key is not configured.", "DELIVERY_FAILED");
+  }
+
+  const from = env.RESEND_FROM || env.EMAIL_FROM;
+  const payload = {
+    from,
+    to: [to],
+    subject,
+    html,
+    text: text || html.replace(/<[^>]*>/g, ""),
+    ...(headers ? { headers } : {}),
+  };
+
+  const attempt = async () =>
+    fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+  let res = await attempt();
+  // Resend defaults to 2 req/sec; wait briefly and retry once on 429 burst limits.
+  if (res.status === 429) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    res = await attempt();
+  }
+
+  if (!res.ok) {
+    const bodyText = await res.text().catch(() => "");
+    const lower = bodyText.toLowerCase();
+    if (
+      res.status === 429 ||
+      lower.includes("rate_limit") ||
+      lower.includes("daily_quota") ||
+      lower.includes("quota")
+    ) {
+      console.error("Resend rate/quota limit:", res.status, bodyText);
+      throw new EmailDeliveryError(
+        "Email delivery is temporarily limited by Resend. Please wait and try again.",
+        "PROVIDER_RATE_LIMIT",
+        res.status,
+      );
+    }
+
+    console.error("Resend delivery failed:", res.status, bodyText);
+    throw new EmailDeliveryError(
+      `Resend failed (${res.status}): ${bodyText || "Unknown error"}`,
+      "DELIVERY_FAILED",
+      res.status,
+    );
+  }
+}
+
 export async function sendEmail({ to, subject, html, text, headers }: SendEmailOptions) {
+  if (env.RESEND_API_KEY) {
+    return sendViaResend({ to, subject, html, text, headers });
+  }
+
   try {
     await transporter.sendMail({
       from: env.EMAIL_FROM,
