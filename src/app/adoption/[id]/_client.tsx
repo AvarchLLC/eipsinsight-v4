@@ -41,7 +41,7 @@ const compact = (n: number): string => {
   return `${n}`;
 };
 const short = (a: string) => `${a.slice(0, 8)}…${a.slice(-6)}`;
-const addrUrl = (a: string) => `https://etherscan.io/address/${a}`;
+const addrUrl = (a: string) => `/adoption?address=${a}#lookup`;
 const whenLabel = (s: string) => (s ? s.slice(0, 16).replace(' ', ' · ') : '—');
 
 const WINDOWS: { key: Window; label: string }[] = [
@@ -545,15 +545,12 @@ export function StandardDetailView({
                       <tr key={c.address} className="transition-colors hover:bg-[var(--surface-2)]">
                         <td className="px-4 py-3 font-mono text-[var(--ink-faint)]">#{i + 1}</td>
                         <td className="px-4 py-3">
-                          <a
+                          <Link
                             href={addrUrl(c.address)}
-                            target="_blank"
-                            rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 font-mono font-semibold text-[var(--brand-strong)] hover:underline"
                           >
                             {short(c.address)}
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
+                          </Link>
                         </td>
                         <td className="px-4 py-3">
                           <LedgerBadge token={isTx ? 'eip' : 'erc'} className="font-mono text-[10px]">
