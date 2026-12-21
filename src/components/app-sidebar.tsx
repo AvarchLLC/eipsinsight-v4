@@ -126,12 +126,6 @@ const sidebarSections: SidebarSection[] = [
         icon: Boxes,
         href: "/adoption",
       },
-    ],
-  },
-  {
-    id: "leaderboard",
-    label: "Leaderboard",
-    items: [
       {
         title: "Leaderboard",
         icon: Trophy,
@@ -141,24 +135,22 @@ const sidebarSections: SidebarSection[] = [
   },
   {
     id: "governance",
-    label: "Roadmap & Governance",
+    label: "Governance",
     items: [
       {
         title: "Upgrades",
         icon: Package,
         href: "/upgrade",
-        // Flattened to two levels — current forks sit alongside the other
-        // upgrade views instead of behind a "Current Upgrades" sub-tree.
         items: [
           { title: "Overview", href: "/upgrade" },
-          { title: "Upgrade EIP Directory", href: "/upgrade/eips" },
-          { title: "Izar", href: "/upgrade/izar" },
-          { title: "Hegotá", href: "/upgrade/hegota" },
+          { title: "ACD-Confirmed Scope", href: "/upgrade/acd-scope" },
           { title: "Glamsterdam", href: "/upgrade/glamsterdam" },
-          { title: "Fusaka", href: "/upgrade/fusaka" },
-          { title: "Previous Upgrades", href: "/upgrade/archive" },
-          { title: "Devnets", href: "/upgrade/devnets" },
+          { title: "Hegotá", href: "/upgrade/hegota" },
+          { title: "Izar", href: "/upgrade/izar" },
+          { title: "EIP Directory", href: "/upgrade/eips" },
           { title: "Schedule", href: "/upgrade/schedule" },
+          { title: "Devnets", href: "/upgrade/devnets" },
+          { title: "Archive", href: "/upgrade/archive" },
         ],
       },
       {
@@ -201,32 +193,15 @@ const sidebarSections: SidebarSection[] = [
   },
   {
     id: "featured",
-    label: "Featured Hubs",
+    label: "Research & Hubs",
     items: [
       {
-        title: "Account Abstraction",
-        icon: Boxes,
-        href: "/aa",
-        items: [
-          { title: "Overview", href: "/aa/overview" },
-          { title: "History & Timeline", href: "/aa/history" },
-          { title: "Breakout Calls", href: "/aa/calls" },
-        ],
+        title: "BN254 Live Tracker",
+        icon: Shield,
+        href: "/bn254",
       },
       {
-        title: "Lucid Encrypted Mempool",
-        icon: Lock,
-        href: "/lucid",
-        items: [
-          { title: "Dashboard & MEV", href: "/lucid" },
-          { title: "DEX Impact", href: "/lucid/dex" },
-          { title: "History & MEV Genealogy", href: "/lucid/history" },
-          { title: "Working Group Calls", href: "/lucid/calls" },
-          { title: "EIP-8184 Spec", href: "/eip/8184" },
-        ],
-      },
-      {
-        title: "Post-Quantum Readiness",
+        title: "Post-Quantum (PQAI)",
         icon: Shield,
         href: "/pq",
         items: [
@@ -238,6 +213,28 @@ const sidebarSections: SidebarSection[] = [
           { title: "Implementation", href: "/pq/implementation" },
           { title: "Migration", href: "/pq/migration" },
           { title: "Gaps & Blockers", href: "/pq/gaps" },
+        ],
+      },
+      {
+        title: "Account Abstraction",
+        icon: Boxes,
+        href: "/aa",
+        items: [
+          { title: "Overview", href: "/aa/overview" },
+          { title: "History & Timeline", href: "/aa/history" },
+          { title: "Breakout Calls", href: "/aa/calls" },
+        ],
+      },
+      {
+        title: "Lucid Mempool",
+        icon: Lock,
+        href: "/lucid",
+        items: [
+          { title: "Dashboard & MEV", href: "/lucid" },
+          { title: "DEX Impact", href: "/lucid/dex" },
+          { title: "History & MEV Genealogy", href: "/lucid/history" },
+          { title: "Working Group Calls", href: "/lucid/calls" },
+          { title: "EIP-8184 Spec", href: "/eip/8184" },
         ],
       },
       {
@@ -815,20 +812,19 @@ function AppSidebarContent() {
               <SidebarMenuSubButton
                 isActive={isActive}
                 className={cn(
-                  "rounded-md py-1.5 motion-safe:transition-all motion-safe:duration-300",
-                  "border border-transparent hover:border-border hover:bg-muted/60",
-                  "data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground",
-                  isActive && "bg-sidebar-accent text-sidebar-accent-foreground font-semibold border-sidebar-border"
+                  "rounded-[var(--l-radius-control)] py-1.5 transition-colors",
+                  "border border-transparent hover:bg-[var(--surface-2)]",
+                  isActive && "border-[var(--border)] bg-[var(--surface-2)] font-semibold text-[var(--brand-strong)]"
                 )}
               >
                 <span className="inline-flex w-full items-center justify-between text-xs">
                   <span>{subItem.title}</span>
-                  <ChevronRight className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform", nestedOpen && "rotate-90 text-primary")} />
+                  <ChevronRight className={cn("h-3.5 w-3.5 text-[var(--ink-faint)] transition-transform", nestedOpen && "rotate-90 text-[var(--brand-strong)]")} />
                 </span>
               </SidebarMenuSubButton>
             </CollapsibleTrigger>
             <CollapsibleContent className="overflow-hidden data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up">
-              <SidebarMenuSub className="ml-0 border-l border-border/70 pl-3 pt-1">
+              <SidebarMenuSub className="ml-0 border-l border-[var(--border)] pl-3 pt-1">
                 {subItem.items?.map((child, idx) => renderSubItem(child, `${keyPath}.${idx}`))}
               </SidebarMenuSub>
             </CollapsibleContent>
@@ -843,12 +839,10 @@ function AppSidebarContent() {
           asChild
           isActive={isActive}
           className={cn(
-            "rounded-md py-1.5 motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
-            "hover:bg-muted/60 hover:text-foreground motion-safe:hover:translate-x-0.5",
-            "border border-transparent hover:border-border",
-            "data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground",
+            "rounded-[var(--l-radius-control)] py-1.5 transition-colors",
+            "border border-transparent text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]",
             isActive &&
-              "bg-sidebar-accent text-sidebar-accent-foreground font-semibold border-sidebar-border"
+              "border-[var(--border)] bg-[var(--surface-2)] font-semibold text-[var(--brand-strong)]"
           )}
         >
           <Link
@@ -874,14 +868,14 @@ function AppSidebarContent() {
 
         {/* ON THIS PAGE TOC nested directly under the current proposal item */}
         {isCurrentProposalItem && pageSectionItems.length > 0 && (
-          <div className="mt-2 mb-1.5 rounded-lg border border-primary/20 bg-primary/[0.04] p-2">
+          <div className="mt-2 mb-1.5 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] p-2">
             <div className="mb-1.5 flex items-center gap-1.5 px-1">
-              <ListTree className="h-3.5 w-3.5 text-primary" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-primary/90">
+              <ListTree className="h-3.5 w-3.5 text-[var(--brand-strong)]" />
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-faint)]">
                 On this page
               </span>
             </div>
-            <ul className="relative ml-1 space-y-0.5 border-l border-border/60">
+            <ul className="relative ml-1 space-y-0.5 border-l border-[var(--border)]">
               {pageSectionItems.map((pageSub, idx) =>
                 renderPageTocItem(pageSub, `${keyPath}.page.${idx}`)
               )}
@@ -922,10 +916,10 @@ function AppSidebarContent() {
             }
           }}
           className={cn(
-            "group relative flex items-center rounded-md py-1 pl-4 pr-2 text-xs transition-colors",
+            "group relative flex items-center rounded py-1 pl-3.5 pr-2 text-xs transition-colors",
             isActive
-              ? "font-medium text-primary"
-              : "text-muted-foreground/80 hover:text-foreground"
+              ? "font-medium text-[var(--brand-strong)]"
+              : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
           )}
         >
           {/* Rail marker: filled accent dot when the section is in view, a small
@@ -933,10 +927,10 @@ function AppSidebarContent() {
           <span
             aria-hidden
             className={cn(
-              "absolute top-1/2 -translate-y-1/2 rounded-full transition-all",
+              "absolute top-1/2 -translate-y-1/2 rounded-full transition-colors",
               isActive
-                ? "-left-[4px] h-2 w-2 bg-primary ring-2 ring-background"
-                : "left-[-1px] h-1 w-1 bg-border group-hover:bg-primary/60"
+                ? "-left-[4px] h-2 w-2 bg-[var(--brand)] ring-2 ring-[var(--surface-2)]"
+                : "left-[-1px] h-1 w-1 bg-[var(--border-strong)] group-hover:bg-[var(--ink-muted)]"
             )}
           />
           <span className="truncate">{subItem.title}</span>
@@ -1022,23 +1016,20 @@ function AppSidebarContent() {
                 onClick={handleRowClick}
                 tooltip={state === "collapsed" ? item.title : undefined}
                 className={cn(
-                  "group relative overflow-hidden rounded-lg motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
-                  "hover:bg-muted/60 motion-safe:hover:translate-x-0.5",
-                  "border border-transparent",
-                  "data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground",
+                  "group relative h-8.5 rounded-[var(--l-radius-control)] border border-transparent transition-colors",
+                  "hover:bg-[var(--surface-2)]",
                   (isItemOpen || isHighlighted) &&
-                    "bg-sidebar-accent border-sidebar-border font-medium text-sidebar-accent-foreground",
+                    "border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)] font-medium",
                   state === "collapsed" &&
-                    "w-11 h-11 p-0 flex items-center justify-center"
+                    "w-10 h-10 p-0 flex items-center justify-center"
                 )}
               >
                 <item.icon
                   className={cn(
-                    "h-5 w-5 transition-all duration-300",
+                    "h-4 w-4 shrink-0 transition-colors",
                     isHighlighted
-                      ? "text-primary dark:drop-shadow-[0_0_8px_rgb(var(--persona-accent-rgb)/0.8)]"
-                      : "text-muted-foreground group-hover:text-primary",
-                    state === "collapsed" && "shrink-0"
+                      ? "text-[var(--brand-strong)]"
+                      : "text-[var(--ink-muted)] group-hover:text-[var(--ink)]"
                   )}
                 />
                 {state === "expanded" && (
@@ -1046,12 +1037,10 @@ function AppSidebarContent() {
                     <span
                       title={item.title}
                       className={cn(
-                        // min-w-0 + truncate: long labels ellipsise instead of wrapping and
-                        // overflowing the fixed-height row.
-                        "min-w-0 flex-1 truncate text-sm font-medium transition-colors",
+                        "min-w-0 flex-1 truncate text-[13px] transition-colors",
                         isHighlighted
-                          ? "text-foreground"
-                          : "text-muted-foreground group-hover:text-foreground"
+                          ? "font-semibold text-[var(--ink)]"
+                          : "font-medium text-[var(--ink-muted)] group-hover:text-[var(--ink)]"
                       )}
                     >
                       {item.title}
@@ -1060,17 +1049,16 @@ function AppSidebarContent() {
                       role="button"
                       aria-label={isItemOpen ? `Collapse ${item.title}` : `Expand ${item.title}`}
                       onClick={(e) => {
-                        // Chevron is a pure toggle: never navigate, just open/close.
                         e.preventDefault();
                         e.stopPropagation();
                         toggleItem(item.title);
                       }}
-                      className="-mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-muted"
+                      className="-mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-[var(--surface-3)]"
                     >
                       <ChevronRight
                         className={cn(
-                          "h-3.5 w-3.5 text-muted-foreground transition-all duration-300",
-                          isItemOpen && "rotate-90 text-primary"
+                          "h-3.5 w-3.5 text-[var(--ink-faint)] transition-transform duration-200",
+                          isItemOpen && "rotate-90 text-[var(--brand-strong)]"
                         )}
                       />
                     </span>
@@ -1084,20 +1072,20 @@ function AppSidebarContent() {
                   "data-[state=open]:animate-accordion-down data-[state=closed]:animate-accordion-up"
                 )}
               >
-                <SidebarMenuSub className="ml-0 border-l-2 border-border/80 pl-6 pt-2">
+                <SidebarMenuSub className="ml-3.5 mr-0 border-l border-[var(--border)] pl-3 pt-1 pb-1">
                   {staticItems.map((sub, idx) => renderSubItem(sub, `${item.title}.${idx}`))}
 
                   {/* "On this page" — for non-proposal pages (on proposal pages it is nested under the proposal item) */}
                   {hasPageSections && !activeProposalTitle && (
-                    <li className="mt-2.5 list-none">
-                      <div className="rounded-lg border border-primary/15 bg-primary/[0.04] px-2 py-2">
+                    <li className="mt-2 list-none">
+                      <div className="rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-2 py-2">
                         <div className="mb-1.5 flex items-center gap-1.5 px-1">
-                          <ListTree className="h-3.5 w-3.5 text-primary" />
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-primary/90">
+                          <ListTree className="h-3.5 w-3.5 text-[var(--brand-strong)]" />
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-faint)]">
                             On this page
                           </span>
                         </div>
-                        <ul className="relative ml-1 space-y-0.5 border-l border-border/60">
+                        <ul className="relative ml-1 space-y-0.5 border-l border-[var(--border)]">
                           {contextualSectionItems.map((sub, idx) =>
                             renderPageTocItem(sub, `${item.title}.page.${idx}`)
                           )}
@@ -1121,14 +1109,12 @@ function AppSidebarContent() {
           isActive={isActive}
           tooltip={state === "collapsed" ? item.title : undefined}
           className={cn(
-            "group relative overflow-hidden rounded-lg motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
-            "hover:bg-muted/60 motion-safe:hover:translate-x-0.5",
-            "border border-transparent",
-            "data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground",
+            "group relative h-8.5 rounded-[var(--l-radius-control)] border border-transparent transition-colors",
+            "hover:bg-[var(--surface-2)]",
             isActive &&
-              "bg-sidebar-accent border-sidebar-border font-medium text-sidebar-accent-foreground",
+              "border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink)] font-semibold",
             state === "collapsed" &&
-              "w-11 h-11 p-0 flex items-center justify-center"
+              "w-10 h-10 p-0 flex items-center justify-center"
           )}
         >
           <Link
@@ -1140,20 +1126,19 @@ function AppSidebarContent() {
           >
             <item.icon
               className={cn(
-                "h-5 w-5 transition-all duration-300",
+                "h-4 w-4 shrink-0 transition-colors",
                 isActive
-                  ? "text-primary dark:drop-shadow-[0_0_8px_rgb(var(--persona-accent-rgb)/0.8)]"
-                  : "text-muted-foreground group-hover:text-primary",
-                state === "collapsed" && "shrink-0"
+                  ? "text-[var(--brand-strong)]"
+                  : "text-[var(--ink-muted)] group-hover:text-[var(--ink)]"
               )}
             />
             {state === "expanded" && (
               <span
                 className={cn(
-                  "text-sm transition-colors",
+                  "truncate text-[13px] transition-colors",
                   isActive
-                    ? "text-foreground font-semibold"
-                    : "text-muted-foreground font-medium group-hover:text-foreground"
+                    ? "font-semibold text-[var(--ink)]"
+                    : "font-medium text-[var(--ink-muted)] group-hover:text-[var(--ink)]"
                 )}
               >
                 {item.title}
@@ -1169,65 +1154,68 @@ function AppSidebarContent() {
     <Sidebar
       data-tour="sidebar"
       collapsible="icon"
-      className="border-r border-border bg-background/95 backdrop-blur-xl"
+      className="border-r border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]"
     >
       {/* Header with Toggle Button — matches navbar h-14 */}
       <SidebarHeader
         className={cn(
-          "h-14 border-b border-border bg-background/95 transition-all duration-300 flex items-center",
-          state === "expanded" ? "px-2" : "justify-center px-1"
+          "flex h-14 items-center border-b border-[var(--border)] bg-[var(--surface)] transition-colors",
+          state === "expanded" ? "px-3" : "justify-center px-1"
         )}
       >
         <button
           onClick={handleToggle}
           className={cn(
-            "group flex items-center justify-center gap-2 rounded-lg motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
-            "hover:bg-muted/60 motion-safe:hover:scale-[1.01]",
-            "border border-border hover:border-primary/30",
-            "bg-muted/40",
-            state === "expanded" ? "w-full h-10 px-3" : "w-10 h-10"
+            "group flex items-center justify-center gap-2 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] transition-colors hover:border-[var(--ink)]",
+            state === "expanded" ? "h-9 w-full px-3" : "h-9 w-9"
           )}
           title={state === "expanded" ? "Collapse sidebar" : "Expand sidebar"}
         >
           {state === "expanded" ? (
             <>
-              <PanelLeft className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
-              <span className="text-sm font-medium text-foreground transition-colors">
+              <PanelLeft className="h-4 w-4 shrink-0 text-[var(--ink-muted)] transition-colors group-hover:text-[var(--ink)]" />
+              <span className="font-mono text-xs font-medium text-[var(--ink)]">
                 Collapse
               </span>
             </>
           ) : (
-            <PanelLeftOpen className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+            <PanelLeftOpen className="h-4 w-4 text-[var(--ink-muted)] transition-colors group-hover:text-[var(--ink)]" />
           )}
         </button>
       </SidebarHeader>
 
       <SidebarContent
         className={cn(
-          "gap-0 py-2 overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-primary/30",
-          state === "collapsed" && "px-0 items-center"
+          "gap-0 overflow-y-auto py-3",
+          state === "collapsed" && "items-center px-0"
         )}
       >
-        {visibleSections.map((section) => (
-          <SidebarGroup key={section.id} className="py-0">
+        {visibleSections.map((section, idx) => (
+          <SidebarGroup
+            key={section.id}
+            className={cn(
+              "py-0",
+              idx > 0 && state === "expanded" && "mt-3 border-t border-[var(--border)] pt-3"
+            )}
+          >
             {/* Section label (expanded) or separator line (collapsed) */}
             {state === "expanded" && section.label && (
-              <SidebarGroupLabel className="px-4 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <SidebarGroupLabel className="h-auto px-3 pb-1.5 pt-0 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-faint)]">
                 {section.label}
               </SidebarGroupLabel>
             )}
             {state === "collapsed" && section.label && (
-              <div className="my-2 h-px w-6 bg-border" />
+              <div className="my-2 h-px w-6 bg-[var(--border)]" />
             )}
             <SidebarGroupContent
               className={cn(
-                "px-3",
-                state === "collapsed" && "px-2 w-full flex flex-col items-center"
+                "px-2.5",
+                state === "collapsed" && "flex w-full flex-col items-center px-2"
               )}
             >
               <SidebarMenu
                 className={cn(
-                  "gap-1.5",
+                  "gap-0.5",
                   state === "collapsed" && "items-center"
                 )}
               >
