@@ -98,6 +98,9 @@ export type AdoptionMarket = {
   window: Window
   rows: MarketRow[]
   tokens: MarketToken[]
+  /** ERC-20 net settled USD per token symbol over time (daily for short windows, monthly otherwise) */
+  settlementSeries: { t: string; tokens: Record<string, number> }[]
+  settlementGranularity: 'day' | 'month'
   totals: {
     usdTracked: number // sum of usd across rows that have one
     erc20Settlement: number | null
@@ -107,6 +110,8 @@ export type AdoptionMarket = {
     activeAccounts: number
   }
   countsExact: boolean // true when counts were recomputed with dedup for this window
+  /** false when some components failed (ClickHouse busy); clients should retry shortly */
+  complete: boolean
   coverage: typeof COVERAGE
   generatedAt: string
 }
@@ -150,42 +155,69 @@ async function readSnapshot<T>(key: string, maxAgeMs = 36 * 3_600_000): Promise<
 }
 
 // ── USD components ──────────────────────────────────────────────────────────
-type Settlement = { total: number; settlements: number; tokens: MarketToken[] }
+type Settlement = { total: number; settlements: number; tokens: MarketToken[]; series?: { t: string; tokens: Record<string, number> }[] }
+
+async function monthlySettlement(w: Window): Promise<{ t: string; tokens: Record<string, number> }[]> {
+  try {
+    const rows = await prisma.$queryRaw<{ key: string; payload: Settlement }[]>`
+      SELECT key, payload FROM adoption_snapshots WHERE key LIKE 'usd_settlement_month:%' ORDER BY key`
+    const out = rows
+      .filter((r) => Array.isArray(r.payload?.tokens))
+      .map((r) => ({
+        t: r.key.slice('usd_settlement_month:'.length),
+        tokens: Object.fromEntries(r.payload.tokens.map((t) => [t.symbol, t.usd])),
+      }))
+    return w === '365d' ? out.slice(-12) : out
+  } catch {
+    return []
+  }
+}
 
 async function erc20Settlement(w: Window): Promise<Settlement | null> {
   if (!SHORT(w)) {
     // 365d / all are too heavy for a request; the scheduler builds them from monthly chunks.
     const snap = await readSnapshot<Settlement>(`usd_settlement:${w}`)
-    return snap && Array.isArray(snap.tokens) ? snap : null
+    if (!snap || !Array.isArray(snap.tokens)) return null
+    return { ...snap, series: await monthlySettlement(w) }
   }
   const leg = (side: 'from' | 'to', sign: string) => `
-    SELECT t.tx_hash, t.token_address, t.${side}_address AS addr, ${sign}t.amt AS delta, p.price_usd AS px
-    FROM (SELECT tx_hash, token_address, from_address, to_address, toDate(block_timestamp) AS d, ${AMT} AS amt
+    SELECT t.ts AS ts, t.tx_hash, t.token_address, t.${side}_address AS addr, ${sign}t.amt AS delta, p.price_usd AS px
+    FROM (SELECT block_timestamp AS ts, tx_hash, token_address, from_address, to_address, toDate(block_timestamp) AS d, ${AMT} AS amt
           FROM ethereum.erc20_transfers FINAL
           WHERE ${ts('block_timestamp', w)} AND token_address IN (${TOKEN_LIST})
             AND from_address != ${ZERO} AND to_address != ${ZERO}) t
     LEFT JOIN blob_lens.eth_daily_price p ON p.date = t.d`
-  const rows = await clickhouseQuery<{ token: string; usd: string; settlements: string }>(
-    `SELECT token_address AS token, sum(${usdOf('net', 'token_address', 'px')}) AS usd, count() AS settlements
+  const bucket = w === '24h' ? 'toStartOfHour(tsx)' : 'toDate(tsx)'
+  const rows = await clickhouseQuery<{ token: string; b: string; usd: string; settlements: string }>(
+    `SELECT token_address AS token, ${bucket} AS b, sum(${usdOf('net', 'token_address', 'px')}) AS usd, count() AS settlements
      FROM (
-       SELECT tx_hash, token_address, addr, sum(delta) AS net, any(px) AS px
+       SELECT tx_hash, token_address, addr, sum(delta) AS net, any(px) AS px, any(ts) AS tsx
        FROM (${leg('from', '-')} UNION ALL ${leg('to', '')})
        GROUP BY tx_hash, token_address, addr
        HAVING net > 0
      )
-     GROUP BY token`,
+     GROUP BY token, b ORDER BY b`,
     { timeoutMs: 60_000 },
   )
-  const tokens = rows
-    .map((r) => {
-      const meta = PRICED_TOKENS.find((t) => t.address === r.token)
-      return { address: r.token, symbol: meta?.symbol ?? r.token.slice(0, 8), usd: N(r.usd), settlements: N(r.settlements) }
-    })
-    .sort((a, b) => b.usd - a.usd)
+  const sym = (a: string) => PRICED_TOKENS.find((t) => t.address === a)?.symbol ?? a.slice(0, 8)
+  const agg = new Map<string, MarketToken>()
+  const byT = new Map<string, Record<string, number>>()
+  for (const r of rows) {
+    const cur = agg.get(r.token) ?? { address: r.token, symbol: sym(r.token), usd: 0, settlements: 0 }
+    cur.usd += N(r.usd)
+    cur.settlements += N(r.settlements)
+    agg.set(r.token, cur)
+    const t = String(r.b).slice(0, w === '24h' ? 16 : 10)
+    const rec = byT.get(t) ?? {}
+    rec[sym(r.token)] = (rec[sym(r.token)] ?? 0) + N(r.usd)
+    byT.set(t, rec)
+  }
+  const tokens = [...agg.values()].sort((a, b) => b.usd - a.usd)
   return {
     total: tokens.reduce((s, t) => s + t.usd, 0),
     settlements: tokens.reduce((s, t) => s + t.settlements, 0),
     tokens,
+    series: [...byT.entries()].map(([t, tk]) => ({ t, tokens: tk })),
   }
 }
 
@@ -432,7 +464,7 @@ async function computeMarket(w: Window): Promise<{ data: AdoptionMarket; complet
     return {
       complete: false,
       data: {
-        available: false, window: w, rows: [], tokens: [], countsExact: false, coverage: COVERAGE, generatedAt,
+        available: false, window: w, rows: [], tokens: [], countsExact: false, complete: true, settlementSeries: [], settlementGranularity: 'day', coverage: COVERAGE, generatedAt,
         totals: { usdTracked: 0, erc20Settlement: null, settlements: 0, activeContracts: 0, implementations: 0, activeAccounts: 0 },
       },
     }
@@ -532,6 +564,8 @@ async function computeMarket(w: Window): Promise<{ data: AdoptionMarket; complet
     window: w,
     rows: ranked.slice(0, 25),
     tokens: settlement?.tokens ?? [],
+    settlementSeries: settlement?.series ?? [],
+    settlementGranularity: SHORT(w) ? 'day' : 'month',
     totals: {
       usdTracked: rows.reduce((s, r) => s + (r.usd ?? 0), 0),
       erc20Settlement: settlement ? settlement.total : null,
@@ -541,11 +575,13 @@ async function computeMarket(w: Window): Promise<{ data: AdoptionMarket; complet
       activeAccounts: featureRows.find((r) => r.id === 'eip-1559')?.active ?? 0,
     },
     countsExact,
+    complete: false,
     coverage: COVERAGE,
     generatedAt,
   }
   // complete = every component that should exist for this window came back
   const complete = !exact || (countsRes !== null && settlement !== null)
+  data.complete = complete
   return { data, complete }
 }
 
