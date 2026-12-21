@@ -1,5 +1,6 @@
 import { clickhouseConfigured, clickhouseQuery } from '@/lib/clickhouse'
 import { prisma } from '@/lib/prisma'
+import { persistentCache } from './adoption-cache'
 import { STANDARDS, COVERAGE, SIG, type Standard } from '@/data/adoption-standards'
 import { getLeaderboard, type Window } from './adoption'
 
@@ -445,18 +446,12 @@ async function longCounts(w: Window): Promise<{ counts: Counts; peak: Set<string
 
 // ── assemble ────────────────────────────────────────────────────────────────
 const MARKET_TTL_MS = 30 * 60_000
-const marketCache = new Map<Window, { at: number; ttl: number; data: AdoptionMarket }>()
-const marketInFlight = new Map<Window, Promise<AdoptionMarket>>()
 
 const safe = <T>(p: Promise<T>, fallback: T, label = ''): Promise<T> =>
   p.catch((e) => {
     if (label) console.warn(`[adoption.market] ${label} failed:`, e instanceof Error ? e.message.slice(0, 200) : e)
     return fallback
   })
-
-// Partial results (a component timed out) are served but cached only briefly,
-// so a transient ClickHouse timeout does not stick for half an hour.
-const PARTIAL_TTL_MS = 90_000
 
 async function computeMarket(w: Window): Promise<{ data: AdoptionMarket; complete: boolean }> {
   const generatedAt = new Date().toISOString()
@@ -585,25 +580,6 @@ async function computeMarket(w: Window): Promise<{ data: AdoptionMarket; complet
   return { data, complete }
 }
 
-export async function getMarket(w: Window): Promise<AdoptionMarket> {
-  const hit = marketCache.get(w)
-  if (hit && Date.now() - hit.at < hit.ttl) return hit.data
-  const pending = marketInFlight.get(w)
-  if (pending) return pending
-  const run = computeMarket(w)
-    .then(({ data, complete }) => {
-      if (data.available) {
-        const prev = marketCache.get(w)
-        // never replace a complete result with a partial one
-        if (complete || !prev) marketCache.set(w, { at: Date.now(), ttl: complete ? MARKET_TTL_MS : PARTIAL_TTL_MS, data })
-        else marketCache.set(w, { ...prev, at: Date.now() - prev.ttl + PARTIAL_TTL_MS })
-        if (!complete && prev) return prev.data
-      }
-      return data
-    })
-    .finally(() => marketInFlight.delete(w))
-  marketInFlight.set(w, run)
-  // Serve a stale copy instantly while the refresh runs.
-  if (hit) return hit.data
-  return run
-}
+export const getMarket = persistentCache<Window, AdoptionMarket>('market', MARKET_TTL_MS, (w) =>
+  computeMarket(w).then((r) => r.data),
+)

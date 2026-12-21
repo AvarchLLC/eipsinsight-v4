@@ -1,5 +1,6 @@
 import { clickhouseConfigured, clickhouseQuery } from '@/lib/clickhouse'
 import { prisma } from '@/lib/prisma'
+import { persistentCache } from './adoption-cache'
 import { STANDARDS, SIG, type Standard } from '@/data/adoption-standards'
 import { CONTRACT_LABELS, type ContractCategory, type InferredCategory } from '@/data/contract-labels'
 import type { Window } from './adoption'
@@ -507,8 +508,6 @@ async function usage(w: Window): Promise<AdoptionInsights['usage']> {
 
 // ── assemble + cache ────────────────────────────────────────────────────────
 const TTL = 30 * 60_000
-const cache = new Map<Window, { at: number; data: AdoptionInsights }>()
-const inflight = new Map<Window, Promise<AdoptionInsights>>()
 const safe = <T>(p: Promise<T>, fb: T, label: string): Promise<T> =>
   p.catch((e) => {
     console.warn(`[adoption.insights] ${label} failed:`, e instanceof Error ? e.message.slice(0, 200) : e)
@@ -557,21 +556,7 @@ async function compute(w: Window): Promise<AdoptionInsights> {
   }
 }
 
-export async function getInsights(w: Window): Promise<AdoptionInsights> {
-  const hit = cache.get(w)
-  if (hit && Date.now() - hit.at < TTL) return hit.data
-  const pending = inflight.get(w)
-  if (pending) return hit?.data ?? pending
-  const run = compute(w)
-    .then((data) => {
-      const complete = data.complete
-      if (data.available && (complete || !hit)) cache.set(w, { at: complete ? Date.now() : Date.now() - TTL + 90_000, data })
-      return complete || !hit ? data : hit.data
-    })
-    .finally(() => inflight.delete(w))
-  inflight.set(w, run)
-  return hit?.data ?? run
-}
+export const getInsights = persistentCache<Window, AdoptionInsights>('insights', TTL, compute)
 
 // ── single-contract transaction profile (inline lookup) ────────────────────
 export type ContractProfile = {
