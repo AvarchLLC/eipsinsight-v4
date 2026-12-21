@@ -3,6 +3,7 @@ import { optionalAuthProcedure } from './types'
 import { clickhouseConfigured, clickhouseQuery } from '@/lib/clickhouse'
 import { prisma } from '@/lib/prisma'
 import { STANDARDS, DEFERRED, COVERAGE, SIG, type Standard, type Detect } from '@/data/adoption-standards'
+import { getMarket, type AdoptionMarket } from './adoption-market'
 
 // Max age of a scheduler-precomputed snapshot we will still trust before falling
 // back to a live (expensive) ClickHouse compute. The scheduler refreshes every
@@ -555,7 +556,7 @@ async function buildLeaderboardFromSnapshots(window: Window): Promise<AdoptionLe
   }
 }
 
-async function getLeaderboard(window: Window): Promise<AdoptionLeaderboard> {
+export async function getLeaderboard(window: Window): Promise<AdoptionLeaderboard> {
   const hit = leaderboardCache.get(window)
   if (hit && Date.now() - hit.at < LEADERBOARD_TTL_MS) return hit.data
 
@@ -1050,7 +1051,7 @@ const emptyAddress = (address: string, available: boolean): AddressLookup => ({
   generatedAt: new Date().toISOString(),
 })
 
-async function getAddressLookup(addressRaw: string): Promise<AddressLookup> {
+export async function getAddressLookup(addressRaw: string): Promise<AddressLookup> {
   const address = addressRaw.trim().toLowerCase()
   if (!clickhouseConfigured()) return emptyAddress(address, false)
 
@@ -1353,6 +1354,10 @@ export const adoptionProcedures = {
   directory: optionalAuthProcedure
     .input(z.object({ id: z.string().min(1), window: z.enum(['24h', '7d', '30d', '365d', 'all']).default('30d'), limit: z.number().int().min(1).max(1000).default(500) }))
     .handler(async ({ input }): Promise<DirectoryExport> => getDirectory(input.id, input.window, input.limit)),
+
+  market: optionalAuthProcedure
+    .input(z.object({ window: z.enum(['24h', '7d', '30d', '365d', 'all']).default('30d') }).optional())
+    .handler(async ({ input }): Promise<AdoptionMarket> => getMarket(input?.window ?? '30d')),
 
   leaderboard: optionalAuthProcedure
     .input(z.object({ window: z.enum(['24h', '7d', '30d', '365d', 'all']).default('30d') }).optional())

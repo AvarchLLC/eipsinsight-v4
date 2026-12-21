@@ -41,7 +41,7 @@ const compact = (n: number): string => {
   return `${n}`;
 };
 const short = (a: string) => `${a.slice(0, 8)}…${a.slice(-6)}`;
-const addrUrl = (a: string) => `/adoption?address=${a}#lookup`;
+const addrUrl = (a: string) => `/adoption/contract/${a.toLowerCase()}`;
 const whenLabel = (s: string) => (s ? s.slice(0, 16).replace(' ', ' · ') : '—');
 
 const WINDOWS: { key: Window; label: string }[] = [
