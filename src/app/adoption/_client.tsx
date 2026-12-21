@@ -2,41 +2,35 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import ReactECharts from 'echarts-for-react';
 import {
   Activity,
   ArrowRight,
-  ArrowUpRight,
   Download,
   FileSearch,
-  Info,
   Layers,
   Loader2,
   Search,
-  Wallet,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ThemedLogoGif } from '@/components/themed-logo-gif';
-import { ChartWatermark } from '@/components/chart-watermark';
-import { ChartFooter } from '@/components/chart-footer';
-import { chartTooltip } from '@/lib/chart-theme';
 import { client } from '@/lib/orpc';
 import { cn } from '@/lib/utils';
 import type { AdoptionOverview, Window } from '@/server/orpc/procedures/adoption';
 import type { AdoptionMarket, MarketRow, UsdMetric } from '@/server/orpc/procedures/adoption-market';
+import type { AdoptionInsights, TxMix } from '@/server/orpc/procedures/adoption-insights';
+import {
+  Card,
+  CombosChart,
+  FamilySparklines,
+  InlineContractResult,
+  InlineStandardPreview,
+  Skeleton,
+  TopContractsPanel,
+} from './_charts';
+import { AppsBoard, CostPerTx, PrivacySpotlight, StatCard, TokenBoard, ValueFlowChart, VolumeChart, fmtUsd, inWindow, settlementPoints, tokenLogo } from './_visuals';
 
 // ── formatting ──────────────────────────────────────────────────────────────
-function fmtUsd(v: number | null | undefined): string {
-  if (v == null || !Number.isFinite(v)) return '—';
-  const a = Math.abs(v);
-  if (a >= 1e12) return `$${(v / 1e12).toFixed(2)}T`;
-  if (a >= 1e9) return `$${(v / 1e9).toFixed(2)}B`;
-  if (a >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
-  if (a >= 1e3) return `$${(v / 1e3).toFixed(1)}K`;
-  return `$${v.toFixed(0)}`;
-}
 function fmtNum(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return '—';
   const a = Math.abs(v);
@@ -73,36 +67,20 @@ const SORTS: { key: SortKey; label: string }[] = [
 type KindFilter = 'all' | 'contract' | 'feature';
 
 const NAV_SECTIONS = [
+  { id: 'stats', label: 'Overview' },
+  { id: 'value', label: 'Value' },
+  { id: 'volume', label: 'Volume & Fees' },
+  { id: 'apps', label: 'Apps' },
+  { id: 'contracts', label: 'Top Contracts' },
+  { id: 'standards', label: 'Standards' },
   { id: 'lookup', label: 'Lookup' },
-  { id: 'top25', label: 'Top 25' },
-  { id: 'value', label: 'USD Value' },
-  { id: 'explore', label: 'Explore Standards' },
+  { id: 'top25', label: 'Leaderboard' },
   { id: 'methodology', label: 'Methodology' },
 ];
 
-const CONF_STYLE: Record<string, string> = {
-  high: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  medium: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  low: 'border-slate-500/30 bg-slate-500/10 text-slate-600 dark:text-slate-400',
-};
 
-const TOKEN_COLORS: Record<string, string> = {
-  USDC: '#2775ca',
-  USDT: '#26a17b',
-  DAI: '#f5ac37',
-  WETH: '#627eea',
-  USDS: '#f4b731',
-  crvUSD: '#ef4444',
-  PYUSD: '#0ea5e9',
-  USDe: '#64748b',
-  stETH: '#00a3ff',
-  GHO: '#8b5cf6',
-  FDUSD: '#10b981',
-  TUSD: '#1e3a8a',
-};
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
-const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 const FEATURED: { name: string; category: string; address: string; logo: string }[] = [
   { name: 'USDC', category: 'Stablecoin', address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', logo: 'https://icons.llamao.fi/icons/pegged/usd-coin' },
@@ -116,27 +94,6 @@ const FEATURED: { name: string; category: string; address: string; logo: string 
 const QUICK_STANDARDS = ['erc-20', 'erc-4626', 'erc-4337', 'eip-7702', 'erc-721', 'erc-1155'];
 
 // ── small pieces ────────────────────────────────────────────────────────────
-function Logo({ name, logo }: { name: string; logo: string }) {
-  const [broken, setBroken] = useState(false);
-  if (broken || !logo) {
-    return (
-      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-mono text-[10px] font-bold text-muted-foreground">
-        {name.charAt(0)}
-      </span>
-    );
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={logo}
-      alt={name}
-      width={28}
-      height={28}
-      onError={() => setBroken(true)}
-      className="h-7 w-7 shrink-0 rounded-full border border-border bg-muted object-cover"
-    />
-  );
-}
 
 function Pill({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -151,45 +108,7 @@ function Pill({ children, className }: { children: React.ReactNode; className?: 
   );
 }
 
-function Trend({ pct }: { pct: number }) {
-  if (!pct) return <span className="font-mono text-[11px] text-muted-foreground">—</span>;
-  const up = pct > 0;
-  return (
-    <span
-      className={cn(
-        'font-mono text-[11px] font-semibold',
-        up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
-      )}
-    >
-      {up ? '+' : ''}
-      {pct}%
-    </span>
-  );
-}
 
-function KpiCard({
-  label,
-  value,
-  sub,
-  accent,
-  loading,
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  accent: string;
-  loading?: boolean;
-}) {
-  return (
-    <div className={cn('rounded-2xl border border-border border-t-2 bg-card p-4 shadow-sm', accent)}>
-      <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-1.5 text-xl font-bold font-mono text-foreground sm:text-2xl">
-        {loading ? <span className="inline-block h-7 w-24 animate-pulse rounded-md bg-muted" /> : value}
-      </div>
-      <div className="mt-1 truncate text-[11px] font-mono text-muted-foreground">{sub}</div>
-    </div>
-  );
-}
 
 function Segmented<T extends string>({
   options,
@@ -221,17 +140,17 @@ function Segmented<T extends string>({
 
 // ── lookup cards ────────────────────────────────────────────────────────────
 function ContractSearchCard() {
-  const router = useRouter();
   const [addr, setAddr] = useState('');
+  const [active, setActive] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const go = (raw: string) => {
+  const run = (raw: string) => {
     const a = raw.trim();
     if (!ADDR_RE.test(a)) {
       setErr('Enter a full 0x address (42 characters).');
       return;
     }
     setErr(null);
-    router.push(`/adoption/contract/${a.toLowerCase()}`);
+    setActive(a.toLowerCase());
   };
   return (
     <div className="flex flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
@@ -241,52 +160,69 @@ function ContractSearchCard() {
         </span>
         <div>
           <h2 className="text-sm font-semibold text-foreground">Search by contract address</h2>
-          <p className="text-[11px] text-muted-foreground">Paste a contract, see which EIPs and ERCs it implements</p>
+          <p className="text-[11px] text-muted-foreground">Paste an address. Standards and transaction mix show up right here.</p>
         </div>
       </div>
-      <form
-        className="mt-3.5 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          go(addr);
-        }}
-      >
+      <div className="relative mt-3.5">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
           value={addr}
-          onChange={(e) => setAddr(e.target.value)}
-          placeholder="0x…"
+          onChange={(e) => {
+            const v = e.target.value;
+            setAddr(v);
+            if (ADDR_RE.test(v.trim())) run(v);
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && run(addr)}
+          placeholder="0x… (results load as soon as the address is complete)"
           spellCheck={false}
-          className="h-10 w-full min-w-0 rounded-xl border border-border bg-background px-3.5 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-sky-500/60"
+          className="h-10 w-full min-w-0 rounded-xl border border-border bg-background pl-9 pr-8 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-sky-500/60"
         />
-        <button
-          type="submit"
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-foreground px-4 text-xs font-semibold text-background transition-opacity hover:opacity-90"
-        >
-          Detect
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
-      </form>
+        {addr && (
+          <button
+            type="button"
+            aria-label="Clear"
+            onClick={() => {
+              setAddr('');
+              setActive(null);
+              setErr(null);
+            }}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
       {err && <p className="mt-2 font-mono text-[11px] text-rose-600 dark:text-rose-400">{err}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Try</span>
-        {FEATURED.slice(0, 4).map((f) => (
-          <Link
+        {FEATURED.map((f) => (
+          <button
             key={f.address}
-            href={`/adoption/contract/${f.address}`}
-            className="rounded-full border border-border/70 bg-muted/30 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+            type="button"
+            onClick={() => {
+              setAddr(f.address);
+              run(f.address);
+            }}
+            className={cn(
+              'cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+              active === f.address
+                ? 'border-sky-500/40 bg-sky-500/15 text-foreground'
+                : 'border-border/70 bg-muted/30 text-muted-foreground hover:bg-muted/80 hover:text-foreground',
+            )}
           >
             {f.name}
-          </Link>
+          </button>
         ))}
       </div>
+      {active && <InlineContractResult key={active} address={active} />}
     </div>
   );
 }
 
-function StandardSearchCard({ catalog }: { catalog: AdoptionOverview['catalog'] }) {
-  const router = useRouter();
+function StandardSearchCard({ catalog, window }: { catalog: AdoptionOverview['catalog']; window: Window }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<{ id: string; eip: string } | null>(null);
   const matches = useMemo(() => {
     const t = q.trim().toLowerCase().replace(/^(eip|erc)[-\s]?/, '');
     if (!t) return [];
@@ -295,6 +231,11 @@ function StandardSearchCard({ catalog }: { catalog: AdoptionOverview['catalog'] 
       .slice(0, 6);
   }, [q, catalog]);
   const ranked = catalog.filter((c) => c.ranked);
+  const pick = (c: { id: string; eip: string }) => {
+    setPicked({ id: c.id, eip: c.eip });
+    setQ(c.eip);
+    setOpen(false);
+  };
 
   return (
     <div className="flex flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
@@ -304,7 +245,7 @@ function StandardSearchCard({ catalog }: { catalog: AdoptionOverview['catalog'] 
         </span>
         <div>
           <h2 className="text-sm font-semibold text-foreground">Search by EIP / ERC</h2>
-          <p className="text-[11px] text-muted-foreground">Pick a standard, see the contracts that implement it</p>
+          <p className="text-[11px] text-muted-foreground">Pick a standard. Its most active contracts show up right here.</p>
         </div>
       </div>
       <div className="relative mt-3.5">
@@ -318,7 +259,8 @@ function StandardSearchCard({ catalog }: { catalog: AdoptionOverview['catalog'] 
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && matches[0]) router.push(`/adoption/${matches[0].id}`);
+            const first = matches.find((m) => m.ranked);
+            if (e.key === 'Enter' && first) pick(first);
           }}
           placeholder="4626, 7702, NFT, account abstraction…"
           className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-8 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-emerald-500/60"
@@ -327,7 +269,10 @@ function StandardSearchCard({ catalog }: { catalog: AdoptionOverview['catalog'] 
           <button
             type="button"
             aria-label="Clear"
-            onClick={() => setQ('')}
+            onClick={() => {
+              setQ('');
+              setPicked(null);
+            }}
             className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" />
@@ -335,24 +280,37 @@ function StandardSearchCard({ catalog }: { catalog: AdoptionOverview['catalog'] 
         )}
         {open && matches.length > 0 && (
           <div className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
-            {matches.map((m) => (
-              <Link
-                key={m.id}
-                href={m.ranked ? `/adoption/${m.id}` : m.specUrl}
-                target={m.ranked ? undefined : '_blank'}
-                className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-2.5 text-xs last:border-0 hover:bg-muted/60"
-              >
-                <span className="min-w-0 truncate">
-                  <span className="font-mono font-semibold text-foreground">{m.eip}</span>{' '}
-                  <span className="text-muted-foreground">{m.name}</span>
-                </span>
-                {m.ranked ? (
+            {matches.map((m) =>
+              m.ranked ? (
+                <button
+                  key={m.id}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pick(m)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 border-b border-border px-3.5 py-2.5 text-left text-xs last:border-0 hover:bg-muted/60"
+                >
+                  <span className="min-w-0 truncate">
+                    <span className="font-mono font-semibold text-foreground">{m.eip}</span>{' '}
+                    <span className="text-muted-foreground">{m.name}</span>
+                  </span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                ) : (
+                </button>
+              ) : (
+                <a
+                  key={m.id}
+                  href={m.specUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-2.5 text-xs last:border-0 hover:bg-muted/60"
+                >
+                  <span className="min-w-0 truncate">
+                    <span className="font-mono font-semibold text-foreground">{m.eip}</span>{' '}
+                    <span className="text-muted-foreground">{m.name}</span>
+                  </span>
                   <span className="shrink-0 font-mono text-[10px] uppercase text-muted-foreground">not on-chain</span>
-                )}
-              </Link>
-            ))}
+                </a>
+              ),
+            )}
           </div>
         )}
       </div>
@@ -362,16 +320,23 @@ function StandardSearchCard({ catalog }: { catalog: AdoptionOverview['catalog'] 
           const c = ranked.find((x) => x.id === id);
           if (!c) return null;
           return (
-            <Link
+            <button
               key={id}
-              href={`/adoption/${id}`}
-              className="rounded-full border border-border/70 bg-muted/30 px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+              type="button"
+              onClick={() => pick(c)}
+              className={cn(
+                'cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors',
+                picked?.id === id
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-foreground'
+                  : 'border-border/70 bg-muted/30 text-muted-foreground hover:bg-muted/80 hover:text-foreground',
+              )}
             >
               {c.eip}
-            </Link>
+            </button>
           );
         })}
       </div>
+      {picked && <InlineStandardPreview key={picked.id} id={picked.id} eip={picked.eip} window={window} />}
     </div>
   );
 }
@@ -394,7 +359,7 @@ export function AdoptionDashboard({
   const cache = useRef(new Map<Window, AdoptionMarket>());
 
   useEffect(() => {
-    if (initialMarket?.available) cache.current.set(initialMarket.window, initialMarket);
+    if (initialMarket?.available && initialMarket.complete) cache.current.set(initialMarket.window, initialMarket);
   }, [initialMarket]);
 
   useEffect(() => {
@@ -407,18 +372,59 @@ export function AdoptionDashboard({
     }
     setLoading(true);
     setFailed(false);
-    client.adoption
-      .market({ window })
-      .then((res) => {
-        if (cancelled) return;
-        if (res.available) cache.current.set(window, res);
-        setMarket(res);
-        if (!res.available) setFailed(true);
-      })
-      .catch(() => !cancelled && setFailed(true))
-      .finally(() => !cancelled && setLoading(false));
+    // ClickHouse is shared and sometimes busy; a partial result is shown right
+    // away and quietly re-fetched until the server has the full picture.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = (attempt: number) =>
+      client.adoption
+        .market({ window })
+        .then((res) => {
+          if (cancelled) return;
+          if (res.available && res.complete) cache.current.set(window, res);
+          setMarket(res);
+          if (!res.available) setFailed(true);
+          if (res.available && !res.complete && attempt < 5) timer = setTimeout(() => load(attempt + 1), 15_000);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          if (attempt < 5) timer = setTimeout(() => load(attempt + 1), 15_000);
+          else setFailed(true);
+        })
+        .finally(() => !cancelled && setLoading(false));
+    load(0);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [window]);
+
+  const [insights, setInsights] = useState<AdoptionInsights | null>(null);
+  const insightsCache = useRef(new Map<Window, AdoptionInsights>());
+  useEffect(() => {
+    let cancelled = false;
+    const hit = insightsCache.current.get(window);
+    if (hit) {
+      setInsights(hit);
+      return;
+    }
+    setInsights(null);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = (attempt: number) =>
+      client.adoption
+        .insights({ window })
+        .then((res) => {
+          if (cancelled) return;
+          if (res.available && res.complete) insightsCache.current.set(window, res);
+          setInsights(res);
+          if (!res.complete && attempt < 5) timer = setTimeout(() => load(attempt + 1), 15_000);
+        })
+        .catch(() => {
+          if (!cancelled && attempt < 5) timer = setTimeout(() => load(attempt + 1), 15_000);
+        });
+    load(0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
   }, [window]);
 
@@ -438,69 +444,28 @@ export function AdoptionDashboard({
   );
 
   const erc4626 = showing?.rows.find((r) => r.id === 'erc-4626');
+  const erc4337 = showing?.rows.find((r) => r.id === 'erc-4337');
 
-  const chartRows = useMemo(() => {
-    const key: SortKey = sort;
-    return rows
-      .filter((r) => {
-        const v = key === 'usd' ? r.usd : key === 'implementations' ? r.implementations : r[key];
-        return v != null && v > 0;
-      })
-      .slice(0, 12);
-  }, [rows, sort]);
-
-  const chartOption = useMemo(() => {
-    const vals = (r: MarketRow) =>
-      sort === 'usd' ? (r.usd ?? 0) : sort === 'implementations' ? (r.implementations ?? 0) : r[sort];
-    const reversed = [...chartRows].reverse();
+  const settleSpark = useMemo(
+    () => settlementPoints(showing).map((p) => Object.values(p.tokens).reduce((a, b) => a + b, 0)),
+    [showing],
+  );
+  const txStats = useMemo(() => {
+    const all = insights?.txTypeSeries ?? [];
+    const pts = insights ? inWindow(all, insights.txTypeGranularity, window) : [];
+    const tot = (m: TxMix) => m.legacy + m.accessList + m.dynamicFee + m.blob + m.setCode;
     return {
-      animationDuration: 450,
-      grid: { top: 8, right: 64, bottom: 24, left: 86 },
-      tooltip: chartTooltip({
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        valueFormatter: (v: number) => (sort === 'usd' ? fmtUsd(v) : fmtNum(v)),
-      }),
-      xAxis: {
-        type: 'log',
-        logBase: 10,
-        splitLine: { lineStyle: { color: 'rgba(100, 116, 139, 0.14)' } },
-        axisLabel: { color: '#64748b', fontSize: 10, formatter: (v: number) => (sort === 'usd' ? fmtUsd(v) : fmtNum(v)) },
-      },
-      yAxis: {
-        type: 'category',
-        data: reversed.map((r) => r.eip),
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: { color: '#64748b', fontSize: 11, fontFamily: 'monospace' },
-      },
-      series: [
-        {
-          type: 'bar',
-          barWidth: 14,
-          name: SORTS.find((s) => s.key === sort)?.label,
-          data: reversed.map((r) => ({
-            value: Math.max(1, vals(r)),
-            itemStyle: {
-              color: r.kind === 'feature' ? '#8b5cf6' : r.usd ? '#10b981' : '#0ea5e9',
-              borderRadius: [0, 4, 4, 0],
-            },
-          })),
-          label: {
-            show: true,
-            position: 'right',
-            color: '#64748b',
-            fontSize: 10,
-            fontFamily: 'monospace',
-            formatter: (p: { value: number }) => (sort === 'usd' ? fmtUsd(p.value) : fmtNum(p.value)),
-          },
-        },
-      ],
+      txs: pts.reduce((a, p) => a + tot(p.mix), 0),
+      typed: pts.reduce((a, p) => a + tot(p.mix) - p.mix.legacy, 0),
+      fees: pts.reduce((a, p) => a + tot(p.fees), 0),
+      setCode: pts.reduce((a, p) => a + p.mix.setCode, 0),
+      spark: all.map((p) => tot(p.mix)),
+      feeSpark: all.map((p) => tot(p.fees)),
+      setCodeSpark: all.map((p) => p.mix.setCode),
     };
-  }, [chartRows, sort]);
+  }, [insights, window]);
 
-  const tokenTotal = Math.max(1, (showing?.tokens ?? []).reduce((s, t) => s + t.usd, 0));
-
+  
   const catalogFiltered = useMemo(() => {
     const t = exploreQ.trim().toLowerCase();
     return overview.catalog.filter(
@@ -573,69 +538,153 @@ export function AdoptionDashboard({
           </nav>
         </header>
 
-        {/* KPI strip */}
-        <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-          <KpiCard
-            label={`ERC-20 net settled · ${winMeta.label}`}
+        {/* stat cards */}
+        <section id="stats" className="grid scroll-mt-16 grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <StatCard
+            label={`Value settled · ${winMeta.label}`}
             value={fmtUsd(showing?.totals.erc20Settlement)}
             sub={
               showing?.totals.erc20Settlement != null
-                ? `${fmtNum(showing.totals.settlements)} settlements · 12 priced tokens`
+                ? `${fmtNum(showing.totals.settlements)} settlements`
                 : showing
-                  ? 'Long-window history is being backfilled'
-                  : 'Computing…'
+                  ? 'Long-window history is being built'
+                  : ''
             }
-            accent="border-t-emerald-500"
+            color="#10b981"
+            spark={settleSpark}
+            icons={(showing?.tokens ?? []).slice(0, 4).map((t) => ({ src: tokenLogo(t.address), label: t.symbol }))}
             loading={loading && !showing}
           />
-          <KpiCard
-            label={`ERC-4626 deposits · ${winMeta.label}`}
+          <StatCard
+            label={`Vault deposits · ${winMeta.label}`}
             value={fmtUsd(erc4626?.usd)}
-            sub={erc4626?.usd != null ? `${fmtNum(erc4626.active)} vaults took deposits` : (erc4626?.usdNote ?? 'Computing…')}
-            accent="border-t-sky-500"
+            sub={erc4626?.usd != null ? `${fmtNum(erc4626.active)} ERC-4626 vaults took deposits` : (erc4626?.usdNote ?? '')}
+            color="#0ea5e9"
             loading={loading && !showing}
           />
-          <KpiCard
+          <StatCard
+            label={`Transactions · ${winMeta.label}`}
+            value={fmtNum(txStats.txs)}
+            sub={txStats.txs ? `${((txStats.typed / txStats.txs) * 100).toFixed(1)}% use a typed envelope` : ''}
+            color="#6366f1"
+            spark={txStats.spark}
+            loading={!insights?.txTypeSeries.length}
+          />
+          <StatCard
+            label={`Fees paid · ${winMeta.label}`}
+            value={fmtUsd(txStats.fees)}
+            sub={txStats.txs ? `${fmtUsd(txStats.fees / txStats.txs, 3)} per transaction` : ''}
+            color="#f59e0b"
+            spark={txStats.feeSpark}
+            loading={!insights?.txTypeSeries.length}
+          />
+          <StatCard
             label={`Active contracts · ${winMeta.label}`}
-            value={fmtNum(showing?.totals.activeContracts)}
-            sub="Emitting a tracked standard's events"
-            accent="border-t-amber-500"
-            loading={loading && !showing}
+            value={fmtNum(insights?.usage.distinctActive)}
+            sub={
+              insights?.usage.withRealUsage != null
+                ? `${fmtNum(insights.usage.withRealUsage)} with real usage (100+ events)`
+                : 'Each contract counted once'
+            }
+            color="#ec4899"
+            loading={!insights?.usage.distinctActive}
           />
-          <KpiCard
-            label="Implementations detected"
-            value={fmtNum(showing?.totals.implementations)}
-            sub={`Contracts since ${overview.coverage.fromDate}, all standards`}
-            accent="border-t-violet-500"
+          <StatCard
+            label="Contracts on a standard"
+            value={fmtNum(insights?.usage.distinctAllTime)}
+            sub={`Since Dencun (${overview.coverage.fromDate})`}
+            color="#8b5cf6"
+            loading={!insights?.usage.distinctAllTime}
+          />
+          <StatCard
+            label={`EIP-7702 delegations · ${winMeta.label}`}
+            value={fmtNum(txStats.setCode)}
+            sub={txStats.txs ? `${((txStats.setCode / txStats.txs) * 100).toFixed(2)}% of all transactions` : ''}
+            color="#a855f7"
+            spark={txStats.setCodeSpark}
+            loading={!insights?.txTypeSeries.length}
+          />
+          <StatCard
+            label={`Smart account gas · ${winMeta.label}`}
+            value={fmtUsd(erc4337?.usd)}
+            sub={erc4337 ? `${fmtNum(erc4337.activity)} ERC-4337 UserOperations` : ''}
+            color="#14b8a6"
             loading={loading && !showing}
           />
         </section>
 
-        {/* callout */}
-        <div className="flex flex-wrap items-start gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-900 dark:text-sky-200">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-          <span>
-            <span className="font-mono font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">How to read USD</span>{' '}
-            Each standard reports the value metric that fits it. ERC-20 is net settled value, so flash loans and router
-            hops cancel out instead of inflating volume. Vaults count deposits, account abstraction counts gas paid, and
-            transaction types count fees paid.{' '}
-            <a href="#methodology" className="font-medium underline-offset-2 hover:underline">
-              Methodology
-            </a>
-          </span>
-        </div>
+        {/* value */}
+        <section id="value" className="grid scroll-mt-16 grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <ValueFlowChart market={showing} windowLabel={winMeta.long} />
+          </div>
+          <div className="lg:col-span-4">
+            <TokenBoard market={showing} />
+          </div>
+        </section>
+
+        {/* volume */}
+        <section id="volume" className="grid scroll-mt-16 grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <VolumeChart data={insights} window={window} />
+          </div>
+          <div className="lg:col-span-4">
+            <CostPerTx data={insights} window={window} windowLabel={winMeta.long} />
+          </div>
+        </section>
+
+        {/* apps */}
+        <section id="apps" className="grid scroll-mt-16 grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <AppsBoard data={insights} windowLabel={winMeta.long} />
+          </div>
+          <div className="lg:col-span-4">
+            <PrivacySpotlight data={insights} windowLabel={winMeta.long} />
+          </div>
+        </section>
+
+        {/* busiest contracts */}
+        <section id="contracts" className="scroll-mt-16">
+          <TopContractsPanel data={insights} windowLabel={winMeta.long} />
+        </section>
+
+        {/* standards */}
+        <section id="standards" className="scroll-mt-16 space-y-4">
+          <FamilySparklines data={insights} />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <CombosChart data={insights} windowLabel={winMeta.long} />
+            <Card title="Value by standard" sub={`Each standard in the unit that fits it, ${winMeta.long}`}>
+              <div className="divide-y divide-border">
+                {valueRows.map((r) => (
+                  <Link key={r.id} href={`/adoption/${r.id}`} className="flex items-center justify-between gap-3 py-2 text-xs hover:opacity-80">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="inline-flex min-w-[70px] justify-center rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-bold text-foreground">
+                        {r.eip}
+                      </span>
+                      <span className="truncate text-muted-foreground">{r.usdMetric ? USD_LABEL[r.usdMetric] : ''}</span>
+                    </span>
+                    <span className={cn('shrink-0 font-mono font-semibold', r.usd != null ? 'text-foreground' : 'text-muted-foreground')}>
+                      {r.usd != null ? fmtUsd(r.usd) : 'n/a'}
+                    </span>
+                  </Link>
+                ))}
+                {!valueRows.length && <Skeleton h={220} />}
+              </div>
+            </Card>
+          </div>
+        </section>
 
         {/* lookup */}
         <section id="lookup" className="grid scroll-mt-16 grid-cols-1 gap-4 lg:grid-cols-2">
           <ContractSearchCard />
-          <StandardSearchCard catalog={overview.catalog} />
+          <StandardSearchCard catalog={overview.catalog} window={window} />
         </section>
 
         {/* top 25 */}
         <section id="top25" className="scroll-mt-16 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">Top 25 leaderboard · {winMeta.long}</h2>
+              <h2 className="text-sm font-semibold text-foreground">Leaderboard · {winMeta.long}</h2>
               <p className="text-[11px] text-muted-foreground">
                 {showing ? `All ${showing.rows.length} standards we can measure on-chain today` : 'Every standard we can measure on-chain'}, contract standards and protocol features ranked together. Click a row for its contract directory.
               </p>
@@ -662,12 +711,6 @@ export function AdoptionDashboard({
             </div>
           </div>
 
-          {showing && !showing.countsExact && (
-            <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[11px] text-amber-800 dark:text-amber-200">
-              For {winMeta.label} windows, implementations and active contracts are exact. Event and transaction volume
-              come from monthly snapshots, and protocol features show their busiest month (marked “peak”).
-            </p>
-          )}
 
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             <div className="overflow-x-auto">
@@ -680,15 +723,13 @@ export function AdoptionDashboard({
                     <th className="px-3 py-2.5 text-right font-medium">Active</th>
                     <th className="px-3 py-2.5 text-right font-medium">Activity</th>
                     <th className="px-3 py-2.5 text-right font-medium">USD value</th>
-                    <th className="hidden px-3 py-2.5 text-right font-medium xl:table-cell">3m trend</th>
-                    <th className="hidden px-4 py-2.5 text-right font-medium xl:table-cell">Confidence</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {loading && !showing
                     ? Array.from({ length: 8 }).map((_, i) => (
                         <tr key={i}>
-                          <td colSpan={8} className="px-4 py-3">
+                          <td colSpan={6} className="px-4 py-3">
                             <div className="h-5 w-full animate-pulse rounded-md bg-muted/60" />
                           </td>
                         </tr>
@@ -730,7 +771,6 @@ export function AdoptionDashboard({
                             <div className="font-mono text-foreground">{fmtNum(r.activity)}</div>
                             <div className="text-[10px] text-muted-foreground">
                               {r.activityUnit}
-                              {r.activityApprox ? ' · approx' : ''}
                             </div>
                           </td>
                           <td className="px-3 py-3 text-right" title={r.usdNote ?? undefined}>
@@ -740,28 +780,21 @@ export function AdoptionDashboard({
                                 <div className="text-[10px] text-muted-foreground">{r.usdMetric ? USD_LABEL[r.usdMetric] : ''}</div>
                               </>
                             ) : (
-                              <>
-                                <div className="font-mono text-muted-foreground">—</div>
-                                <div className="ml-auto max-w-[160px] truncate text-[10px] text-muted-foreground">{r.usdNote ?? ''}</div>
-                              </>
+                              <div className="font-mono text-muted-foreground">—</div>
                             )}
-                          </td>
-                          <td className="hidden px-3 py-3 text-right xl:table-cell">{r.kind === 'contract' ? <Trend pct={r.growthPct} /> : <span className="text-muted-foreground">—</span>}</td>
-                          <td className="hidden px-4 py-3 text-right xl:table-cell">
-                            <Pill className={CONF_STYLE[r.confidence]}>{r.confidence}</Pill>
                           </td>
                         </tr>
                       ))}
                   {!loading && showing && rows.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-sm text-muted-foreground">
+                      <td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">
                         No standards in this view.
                       </td>
                     </tr>
                   )}
                   {failed && !showing && (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-sm text-muted-foreground">
+                      <td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">
                         On-chain index is warming up. Try another window or come back in a minute.
                       </td>
                     </tr>
@@ -774,130 +807,6 @@ export function AdoptionDashboard({
                 <Loader2 className="h-3 w-3 animate-spin" /> Refreshing {winMeta.label}…
               </div>
             )}
-          </div>
-        </section>
-
-        {/* charts: ranking + value */}
-        <section id="value" className="grid scroll-mt-16 grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="relative flex flex-col rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5 lg:col-span-7">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
-                Top 12 by {SORTS.find((s) => s.key === sort)?.label.toLowerCase()} · {winMeta.label}
-              </h2>
-              <span className="flex items-center gap-3 font-mono text-[10px] text-muted-foreground">
-                <span><span className="text-emerald-500">■</span> priced</span>
-                <span><span className="text-sky-500">■</span> contract</span>
-                <span><span className="text-violet-500">■</span> feature</span>
-                <span>log scale</span>
-              </span>
-            </div>
-            <div className="relative min-h-[340px] flex-1">
-              <ChartWatermark position="center" />
-              {chartRows.length > 0 && (
-                <ReactECharts option={chartOption} style={{ position: 'absolute', inset: 0 }} notMerge />
-              )}
-            </div>
-            <ChartFooter />
-          </div>
-
-          <div className="flex flex-col gap-4 lg:col-span-5">
-            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
-              <div className="mb-2.5 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-foreground">USD by standard · {winMeta.label}</h2>
-                <span className="font-mono text-[11px] text-muted-foreground">metric per row</span>
-              </div>
-              <div className="divide-y divide-border">
-                {valueRows.map((r) => (
-                  <Link
-                    key={r.id}
-                    href={`/adoption/${r.id}`}
-                    className="flex items-center justify-between gap-3 py-2 text-xs hover:opacity-80"
-                    title={r.usdNote ?? undefined}
-                  >
-                    <span className="min-w-0">
-                      <span className="font-mono font-semibold text-foreground">{r.eip}</span>{' '}
-                      <span className="text-muted-foreground">{r.usdMetric ? USD_LABEL[r.usdMetric] : ''}</span>
-                    </span>
-                    <span
-                      className={cn(
-                        'shrink-0 font-mono font-semibold',
-                        r.usd != null ? 'text-foreground' : 'text-muted-foreground',
-                      )}
-                    >
-                      {r.usd != null ? fmtUsd(r.usd) : 'n/a'}
-                    </span>
-                  </Link>
-                ))}
-                {!valueRows.length && <div className="py-6 text-center text-xs text-muted-foreground">Computing…</div>}
-              </div>
-            </div>
-
-            <div className="flex-1 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
-              <div className="mb-2.5 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-foreground">Where ERC-20 value settles</h2>
-                <span className="font-mono text-[11px] text-muted-foreground">net settled · {winMeta.label}</span>
-              </div>
-              {showing && showing.tokens.length > 0 ? (
-                <div className="space-y-2">
-                  {showing.tokens.slice(0, 8).map((t) => {
-                    const pct = (t.usd / tokenTotal) * 100;
-                    return (
-                      <Link key={t.address} href={`/adoption/contract/${t.address}`} className="block text-[11px] hover:opacity-80">
-                        <div className="mb-1 flex items-center justify-between font-mono">
-                          <span className="font-semibold text-foreground">{t.symbol}</span>
-                          <span className="text-muted-foreground">
-                            {fmtUsd(t.usd)} · {pct.toFixed(1)}%
-                          </span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full"
-                            style={{ width: `${Math.max(1, pct)}%`, background: TOKEN_COLORS[t.symbol] ?? '#10b981' }}
-                          />
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  {showing ? 'Token breakdown for this window is still being backfilled.' : 'Computing…'}
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* featured contracts */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-foreground">Well-known contracts</h2>
-            <span className="font-mono text-[11px] text-muted-foreground">open to see detected standards</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-            {FEATURED.map((f) => (
-              <Link
-                key={f.address}
-                href={`/adoption/contract/${f.address}`}
-                className="group rounded-2xl border border-border bg-card p-3.5 shadow-sm transition-colors hover:border-foreground/30"
-              >
-                <div className="flex items-center gap-2">
-                  {f.logo ? <Logo name={f.name} logo={f.logo} /> : (
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-muted">
-                      <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold text-foreground">{f.name}</div>
-                    <div className="truncate text-[10px] text-muted-foreground">{f.category}</div>
-                  </div>
-                </div>
-                <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] text-muted-foreground">
-                  <span>{short(f.address)}</span>
-                  <ArrowUpRight className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                </div>
-              </Link>
-            ))}
           </div>
         </section>
 
@@ -928,11 +837,7 @@ export function AdoptionDashboard({
                 <>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-sm font-bold text-foreground">{c.eip}</span>
-                    {c.ranked ? (
-                      <Pill className={CONF_STYLE[c.confidence]}>{c.confidence}</Pill>
-                    ) : (
-                      <Pill className="border-border bg-muted text-muted-foreground">{c.deferredReason ?? 'queued'}</Pill>
-                    )}
+                    {!c.ranked && <Pill className="border-border bg-muted text-muted-foreground">not on-chain</Pill>}
                   </div>
                   <div className="mt-1 text-xs font-semibold text-foreground">{c.name}</div>
                   <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">{c.blurb}</p>
@@ -994,8 +899,7 @@ export function AdoptionDashboard({
             <div className="rounded-2xl border border-border bg-card p-4 text-xs leading-relaxed text-muted-foreground shadow-sm">
               <div className="mb-1.5 font-semibold text-foreground">Coverage &amp; caveats</div>
               Mainnet only, from the Dencun block ({overview.coverage.fromDate}). Counts are deduplicated per log and per
-              transaction. Confidence is high when a signature is unique to the standard, medium when it can be shared,
-              low when evidence is indirect. Blob fees are shown only for short windows because the index has a blob
+              transaction. Blob fees are shown only for short windows because the index has a blob
               price gap from Dec 2025 to Apr 2026. Value for NFTs and proxies is left blank rather than guessed.
             </div>
           </div>

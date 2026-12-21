@@ -4,6 +4,7 @@ import { clickhouseConfigured, clickhouseQuery } from '@/lib/clickhouse'
 import { prisma } from '@/lib/prisma'
 import { STANDARDS, DEFERRED, COVERAGE, SIG, type Standard, type Detect } from '@/data/adoption-standards'
 import { getMarket, type AdoptionMarket } from './adoption-market'
+import { getInsights, getContractProfile, type AdoptionInsights, type ContractProfile } from './adoption-insights'
 
 // Max age of a scheduler-precomputed snapshot we will still trust before falling
 // back to a live (expensive) ClickHouse compute. The scheduler refreshes every
@@ -1358,6 +1359,14 @@ export const adoptionProcedures = {
   market: optionalAuthProcedure
     .input(z.object({ window: z.enum(['24h', '7d', '30d', '365d', 'all']).default('30d') }).optional())
     .handler(async ({ input }): Promise<AdoptionMarket> => getMarket(input?.window ?? '30d')),
+
+  insights: optionalAuthProcedure
+    .input(z.object({ window: z.enum(['24h', '7d', '30d', '365d', 'all']).default('30d') }).optional())
+    .handler(async ({ input }): Promise<AdoptionInsights> => getInsights(input?.window ?? '30d')),
+
+  contractProfile: optionalAuthProcedure
+    .input(z.object({ address: z.string().regex(/^0x[0-9a-fA-F]{40}$/) }))
+    .handler(async ({ input }): Promise<ContractProfile> => getContractProfile(input.address)),
 
   leaderboard: optionalAuthProcedure
     .input(z.object({ window: z.enum(['24h', '7d', '30d', '365d', 'all']).default('30d') }).optional())
