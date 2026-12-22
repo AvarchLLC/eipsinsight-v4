@@ -12,6 +12,83 @@ export type OfficeHourMeeting = {
 
 export const OFFICE_HOUR_MEETINGS: OfficeHourMeeting[] = [
   {
+    "meeting": 123,
+    "dateISO": "2026-12-22",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #123, December 22, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2355"
+  },
+  {
+    "meeting": 122,
+    "dateISO": "2026-12-15",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #122, December 15, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2350"
+  },
+  {
+    "meeting": 121,
+    "dateISO": "2026-12-08",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #121, December 8, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2325"
+  },
+  {
+    "meeting": 120,
+    "dateISO": "2026-11-24",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #120, November 24, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2307"
+  },
+  {
+    "meeting": 119,
+    "dateISO": "2026-11-10",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #119, November 10, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2297"
+  },
+  {
+    "meeting": 118,
+    "dateISO": "2026-10-27",
+    "timeUTC": "15:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #118, October 27, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2287"
+  },
+  {
+    "meeting": 117,
+    "dateISO": "2026-10-20",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #117, October 20, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2278"
+  },
+  {
+    "meeting": 116,
+    "dateISO": "2026-10-14",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #116, October 14, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2270"
+  },
+  {
+    "meeting": 115,
+    "dateISO": "2026-10-07",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #115, October 07, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2259"
+  },
+  {
+    "meeting": 114,
+    "dateISO": "2026-09-29",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #114, September 29, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2229"
+  },
+  {
+    "meeting": 113,
+    "dateISO": "2026-09-15",
+    "timeUTC": "16:00",
+    "title": "EIP Editing Office Hour (EIP + ERC ) Meeting #113, Sep 15, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2216"
+  },
+  {
     "meeting": 112,
     "dateISO": "2026-09-01",
     "timeUTC": "16:00",
