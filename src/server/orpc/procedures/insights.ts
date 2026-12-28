@@ -33,14 +33,28 @@ export const insightsProcedures = {
       const startDate = new Date(Date.UTC(input.year, 0, 1));
       const endDate = new Date(Date.UTC(input.year + 1, 0, 1));
 
-      // 1. Total EIPs proposed
+      // 1. Total proposals created in year
       const proposedCount = await prisma.eips.count({
         where: { created_at: { gte: startDate, lt: endDate } },
       });
 
-      // 2. Total finalized/accepted
+      // 2. Total finalized & status transitions breakdown
+      const statusRows = await prisma.$queryRaw<Array<{ status: string; count: bigint }>>`
+        SELECT to_status AS status, COUNT(*)::bigint AS count
+        FROM eip_status_events
+        WHERE changed_at >= ${startDate}::date
+          AND changed_at < ${endDate}::date
+        GROUP BY to_status
+        ORDER BY count DESC
+      `;
+      const statusBreakdown = statusRows.map((r) => ({
+        status: r.status,
+        count: Number(r.count),
+      }));
+      const totalStatusTransitions = statusBreakdown.reduce((acc, r) => acc + r.count, 0);
+
       const finalizedRows = await prisma.$queryRaw<Array<{ count: bigint }>>`
-        SELECT COUNT(DISTINCT eip_id) as count
+        SELECT COUNT(DISTINCT eip_id)::bigint AS count
         FROM eip_status_events
         WHERE to_status = 'Final'
           AND changed_at >= ${startDate}::date
@@ -48,56 +62,244 @@ export const insightsProcedures = {
       `;
       const finalizedCount = Number(finalizedRows[0]?.count || 0);
 
-      // 3. Month-by-month activity (proposals created)
-      const activityRows = await prisma.$queryRaw<Array<{ month: number, count: bigint }>>`
-        SELECT EXTRACT(MONTH FROM created_at) as month, COUNT(*) as count
+      // 3. Month-by-month lifecycle activity (created + status transitions)
+      const createdMonthlyRows = await prisma.$queryRaw<Array<{ month: number; count: bigint }>>`
+        SELECT EXTRACT(MONTH FROM created_at)::int AS month, COUNT(*)::bigint AS count
         FROM eips
         WHERE created_at >= ${startDate}::date AND created_at < ${endDate}::date
         GROUP BY 1
       `;
-      
-      const activityMap = new Map(activityRows.map(r => [Number(r.month), Number(r.count)]));
-      const monthlyActivity = Array.from({ length: 12 }, (_, i) => ({
-        month: new Date(Date.UTC(2000, i, 1)).toLocaleString('default', { month: 'short' }),
-        count: activityMap.get(i + 1) || 0,
-      }));
+      const statusMonthlyRows = await prisma.$queryRaw<
+        Array<{ month: number; to_status: string; count: bigint }>
+      >`
+        SELECT EXTRACT(MONTH FROM changed_at)::int AS month, to_status, COUNT(*)::bigint AS count
+        FROM eip_status_events
+        WHERE changed_at >= ${startDate}::date AND changed_at < ${endDate}::date
+        GROUP BY 1, 2
+      `;
 
-      // 4. Category breakdown
-      const categoryRows = await prisma.$queryRaw<Array<{ category: string, count: bigint }>>`
-        SELECT COALESCE(NULLIF(s.category, ''), NULLIF(s.type, ''), 'Other') as category, COUNT(*) as count
+      const createdMap = new Map(createdMonthlyRows.map((r) => [Number(r.month), Number(r.count)]));
+      const statusMonthMap = new Map<string, number>();
+      for (const r of statusMonthlyRows) {
+        statusMonthMap.set(`${Number(r.month)}:${r.to_status}`, Number(r.count));
+      }
+
+      const monthlyActivity = Array.from({ length: 12 }, (_, i) => {
+        const m = i + 1;
+        return {
+          month: new Date(Date.UTC(2000, i, 1)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }),
+          count: createdMap.get(m) || 0,
+          draft: statusMonthMap.get(`${m}:Draft`) || 0,
+          review: statusMonthMap.get(`${m}:Review`) || 0,
+          lastCall: statusMonthMap.get(`${m}:Last Call`) || 0,
+          final: statusMonthMap.get(`${m}:Final`) || 0,
+          stagnant: statusMonthMap.get(`${m}:Stagnant`) || 0,
+          withdrawn: statusMonthMap.get(`${m}:Withdrawn`) || 0,
+        };
+      });
+
+      // 4. Category breakdown (proposals created in year)
+      const categoryRows = await prisma.$queryRaw<Array<{ category: string; count: bigint }>>`
+        SELECT COALESCE(NULLIF(s.category, ''), NULLIF(s.type, ''), 'Other') AS category, COUNT(*)::bigint AS count
         FROM eips e
         JOIN eip_snapshots s ON s.eip_id = e.id
         WHERE e.created_at >= ${startDate}::date AND e.created_at < ${endDate}::date
         GROUP BY 1
+        ORDER BY count DESC
       `;
-      
-      const categoryBreakdown = categoryRows.map(r => ({
+      const categoryBreakdown = categoryRows.map((r) => ({
         category: r.category,
         count: Number(r.count),
       }));
 
-      // 5. Top 5 most active authors (by activity in that year)
-      const topAuthorsRows = await prisma.$queryRaw<Array<{ actor: string, count: bigint }>>`
-        SELECT actor, COUNT(*) as count
-        FROM contributor_activity
-        WHERE occurred_at >= ${startDate}::date AND occurred_at < ${endDate}::date
-          AND action_type IN ('pr_created', 'pr_merged', 'review_submitted', 'issue_opened')
-        GROUP BY actor
-        ORDER BY count DESC
-        LIMIT 5
+      // 5. Repo breakdown (proposals created + PRs opened/merged/open)
+      const repoProposalRows = await prisma.$queryRaw<Array<{ repo: string; created: bigint }>>`
+        SELECT
+          LOWER(SPLIT_PART(r.name, '/', 2)) AS repo,
+          COUNT(DISTINCT e.id)::bigint AS created
+        FROM eips e
+        JOIN eip_snapshots s ON s.eip_id = e.id
+        JOIN repositories r ON r.id = s.repository_id
+        WHERE e.created_at >= ${startDate}::date AND e.created_at < ${endDate}::date
+        GROUP BY 1
       `;
-      
-      const topAuthors = topAuthorsRows.map(r => ({
+      const repoPrRows = await prisma.$queryRaw<
+        Array<{ repo: string; opened: bigint; merged: bigint; closed_unmerged: bigint; open_now: bigint }>
+      >`
+        SELECT
+          LOWER(SPLIT_PART(r.name, '/', 2)) AS repo,
+          COUNT(*) FILTER (WHERE p.created_at >= ${startDate}::date AND p.created_at < ${endDate}::date)::bigint AS opened,
+          COUNT(*) FILTER (WHERE p.merged_at >= ${startDate}::date AND p.merged_at < ${endDate}::date)::bigint AS merged,
+          COUNT(*) FILTER (WHERE p.closed_at >= ${startDate}::date AND p.closed_at < ${endDate}::date AND p.merged_at IS NULL)::bigint AS closed_unmerged,
+          COUNT(*) FILTER (WHERE LOWER(COALESCE(p.state, '')) = 'open')::bigint AS open_now
+        FROM pull_requests p
+        JOIN repositories r ON r.id = p.repository_id
+        GROUP BY 1
+      `;
+
+      const repoNames = ['eips', 'ercs', 'rips'] as const;
+      const repoCreatedMap = new Map(repoProposalRows.map((r) => [r.repo, Number(r.created)]));
+      const repoPrMap = new Map(repoPrRows.map((r) => [r.repo, r]));
+      const repoBreakdown = repoNames.map((repo) => {
+        const pr = repoPrMap.get(repo);
+        return {
+          repo,
+          label: repo === 'eips' ? 'ethereum/EIPs' : repo === 'ercs' ? 'ethereum/ERCs' : 'ethereum/RIPs',
+          proposalsCreated: repoCreatedMap.get(repo) || 0,
+          prsOpened: Number(pr?.opened || 0),
+          prsMerged: Number(pr?.merged || 0),
+          prsClosedUnmerged: Number(pr?.closed_unmerged || 0),
+          prsOpenNow: Number(pr?.open_now || 0),
+        };
+      });
+
+      const prsOpened = repoBreakdown.reduce((acc, r) => acc + r.prsOpened, 0);
+      const prsMerged = repoBreakdown.reduce((acc, r) => acc + r.prsMerged, 0);
+      const prsClosedUnmerged = repoBreakdown.reduce((acc, r) => acc + r.prsClosedUnmerged, 0);
+
+      // 6. Finalized proposals list
+      const finalizedListRows = await prisma.$queryRaw<
+        Array<{
+          eip_number: number;
+          title: string | null;
+          category: string | null;
+          repo: string | null;
+          finalized_at: Date;
+        }>
+      >`
+        SELECT DISTINCT ON (e.eip_number)
+          e.eip_number,
+          e.title,
+          COALESCE(NULLIF(s.category, ''), NULLIF(s.type, ''), 'Other') AS category,
+          LOWER(SPLIT_PART(r.name, '/', 2)) AS repo,
+          se.changed_at AS finalized_at
+        FROM eip_status_events se
+        JOIN eips e ON e.id = se.eip_id
+        LEFT JOIN eip_snapshots s ON s.eip_id = e.id
+        LEFT JOIN repositories r ON r.id = COALESCE(se.repository_id, s.repository_id)
+        WHERE se.to_status = 'Final'
+          AND se.changed_at >= ${startDate}::date
+          AND se.changed_at < ${endDate}::date
+        ORDER BY e.eip_number, se.changed_at DESC
+      `;
+      const finalizedProposals = finalizedListRows
+        .map((r) => ({
+          eipNumber: r.eip_number,
+          title: r.title || `Proposal #${r.eip_number}`,
+          category: r.category || 'Other',
+          repo: r.repo || (r.category === 'ERC' ? 'ercs' : 'eips'),
+          finalizedAt: r.finalized_at.toISOString().slice(0, 10),
+        }))
+        .sort((a, b) => b.finalizedAt.localeCompare(a.finalizedAt));
+
+      // 7. Active contributors count & top active contributors (excluding bots and passive notifications)
+      const activeContributorCountRows = await prisma.$queryRaw<Array<{ count: bigint }>>`
+        SELECT COUNT(DISTINCT actor)::bigint AS count
+        FROM contributor_activity
+        WHERE occurred_at >= ${startDate}::date
+          AND occurred_at < ${endDate}::date
+          AND actor IS NOT NULL
+          AND actor != ''
+          AND actor NOT ILIKE '%[bot]%'
+          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot')
+      `;
+      const activeContributors = Number(activeContributorCountRows[0]?.count || 0);
+
+      const topAuthorsRows = await prisma.$queryRaw<
+        Array<{
+          actor: string;
+          total: bigint;
+          reviewed: bigint;
+          commented: bigint;
+          committed: bigint;
+          merged: bigint;
+          role: string | null;
+        }>
+      >`
+        SELECT
+          actor,
+          COUNT(*)::bigint AS total,
+          COUNT(*) FILTER (WHERE action_type = 'reviewed')::bigint AS reviewed,
+          COUNT(*) FILTER (WHERE action_type IN ('commented', 'issue_commented'))::bigint AS commented,
+          COUNT(*) FILTER (WHERE action_type = 'committed')::bigint AS committed,
+          COUNT(*) FILTER (WHERE action_type = 'merged')::bigint AS merged,
+          MAX(role) FILTER (WHERE role IN ('EDITOR', 'ASSOCIATE_EDITOR', 'REVIEWER')) AS role
+        FROM contributor_activity
+        WHERE occurred_at >= ${startDate}::date
+          AND occurred_at < ${endDate}::date
+          AND action_type IN ('reviewed', 'commented', 'issue_commented', 'committed', 'merged', 'closed')
+          AND actor IS NOT NULL
+          AND actor != ''
+          AND actor NOT ILIKE '%[bot]%'
+          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot')
+        GROUP BY actor
+        ORDER BY total DESC
+        LIMIT 15
+      `;
+      const topAuthors = topAuthorsRows.map((r) => ({
         actor: r.actor,
-        activity: Number(r.count),
+        activity: Number(r.total),
+        reviewed: Number(r.reviewed),
+        commented: Number(r.commented),
+        committed: Number(r.committed),
+        merged: Number(r.merged),
+        role: r.role || 'CONTRIBUTOR',
+      }));
+
+      // 8. Canonical Editor activity in year
+      const editorRows = await prisma.$queryRaw<
+        Array<{
+          actor: string;
+          role: string;
+          reviewed: bigint;
+          commented: bigint;
+          committed: bigint;
+          closed: bigint;
+        }>
+      >`
+        SELECT
+          actor,
+          MAX(role) AS role,
+          COUNT(*) FILTER (WHERE action_type = 'reviewed')::bigint AS reviewed,
+          COUNT(*) FILTER (WHERE action_type IN ('commented', 'issue_commented'))::bigint AS commented,
+          COUNT(*) FILTER (WHERE action_type = 'committed')::bigint AS committed,
+          COUNT(*) FILTER (WHERE action_type IN ('closed', 'issue_closed'))::bigint AS closed
+        FROM contributor_activity
+        WHERE occurred_at >= ${startDate}::date
+          AND occurred_at < ${endDate}::date
+          AND role IN ('EDITOR', 'ASSOCIATE_EDITOR')
+          AND actor IS NOT NULL
+          AND actor NOT ILIKE '%[bot]%'
+          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot')
+        GROUP BY actor
+        ORDER BY reviewed DESC, commented DESC
+        LIMIT 15
+      `;
+      const editorActivity = editorRows.map((r) => ({
+        actor: r.actor,
+        role: r.role,
+        reviewed: Number(r.reviewed),
+        commented: Number(r.commented),
+        committed: Number(r.committed),
+        closed: Number(r.closed),
       }));
 
       return {
+        year: input.year,
         proposedCount,
         finalizedCount,
+        totalStatusTransitions,
+        activeContributors,
+        prsOpened,
+        prsMerged,
+        prsClosedUnmerged,
         monthlyActivity,
+        statusBreakdown,
         categoryBreakdown,
+        repoBreakdown,
+        finalizedProposals,
         topAuthors,
+        editorActivity,
       };
     }),
 
