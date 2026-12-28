@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ReactECharts from 'echarts-for-react';
-import { Download, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Search, X } from 'lucide-react';
 import { client } from '@/lib/orpc';
 import { LedgerBadge } from '@/components/ledger/badge';
 import { SectionHead } from '@/components/ledger/section-head';
@@ -56,6 +56,8 @@ export function ExploreTrendingTab() {
   const [debouncedQuery, setDebouncedQuery] = useState<string>(query);
 
   const [proposals, setProposals] = useState<TrendingProposalRow[]>([]);
+  const [page, setPage] = useState<number>(1);
+  const pageSize = 5;
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -75,6 +77,7 @@ export function ExploreTrendingTab() {
   }, [windowDays, repo, status, sort, debouncedQuery, router]);
 
   useEffect(() => {
+    setPage(1);
     let cancelled = false;
     setLoading(true);
     client.explore
@@ -282,7 +285,8 @@ export function ExploreTrendingTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {proposals.map((p, idx) => {
+                {proposals.slice((page - 1) * pageSize, page * pageSize).map((p, idx) => {
+                  const rank = (page - 1) * pageSize + idx + 1;
                   const slug = p.repo.toLowerCase().includes('erc')
                     ? 'ercs'
                     : p.repo.toLowerCase().includes('rip')
@@ -291,7 +295,7 @@ export function ExploreTrendingTab() {
                   const pfx = slug === 'ercs' ? 'ERC' : slug === 'rips' ? 'RIP' : 'EIP';
                   return (
                     <tr key={`${p.repo}-${p.number}`} className="hover:bg-[var(--surface-2)]">
-                      <td className="px-4 py-3 font-mono text-[var(--ink-faint)]">#{idx + 1}</td>
+                      <td className="px-4 py-3 font-mono text-[var(--ink-faint)]">#{rank}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <Link
                           href={`/standards/${slug}/${p.number}`}
@@ -326,6 +330,36 @@ export function ExploreTrendingTab() {
             </table>
           )}
         </div>
+        {proposals.length > pageSize && (
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
+            <span className="font-mono">
+              Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, proposals.length)} of {proposals.length}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className="btn h-7 px-2 text-xs disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Prev
+              </button>
+              <span className="px-2 font-mono">
+                {page} / {Math.max(1, Math.ceil(proposals.length / pageSize))}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(Math.ceil(proposals.length / pageSize), p + 1))}
+                disabled={page >= Math.ceil(proposals.length / pageSize)}
+                className="btn h-7 px-2 text-xs disabled:opacity-40"
+              >
+                Next
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

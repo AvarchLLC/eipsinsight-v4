@@ -105,11 +105,11 @@ export function HomeProtocolCalls({
     <section className="mb-12 pt-6" id="calls">
       <SectionHead
         index="08"
-        eyebrow="AllCoreDevs & breakouts"
-        title="Protocol Calls"
-        description="AllCoreDevs, testing, and breakout meetings where Ethereum decisions happen in real time."
+        eyebrow="Meetings & office hours"
+        title="Protocol Calls & Office Hours"
+        description="AllCoreDevs, EIPIP, and EIP Editing Office Hours in one consolidated feed."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('upcoming')}
@@ -126,6 +126,18 @@ export function HomeProtocolCalls({
             >
               Recent Recordings
             </button>
+            <Link
+              href="/officehours"
+              className="btn btn-outline h-[1.9rem] px-3 text-xs font-mono"
+            >
+              Office Hours
+            </Link>
+            <Link
+              href="/eipip"
+              className="btn btn-outline h-[1.9rem] px-3 text-xs font-mono"
+            >
+              EIPIP
+            </Link>
             <Link
               href="/calls"
               className="btn btn-outline h-[1.9rem] px-3 text-xs font-mono"

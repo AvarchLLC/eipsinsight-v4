@@ -136,7 +136,13 @@ async function enrich(
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const repo = ((searchParams.get("repo") || "eip").toLowerCase()) as RepoKey;
+  const rawRepo = (searchParams.get("repo") || "eip").trim().toLowerCase();
+  const repo: RepoKey =
+    rawRepo === "erc" || rawRepo === "ercs" || rawRepo === "ethereum/ercs"
+      ? "erc"
+      : rawRepo === "rip" || rawRepo === "rips" || rawRepo === "ethereum/rips"
+      ? "rip"
+      : "eip";
   const prNumber = searchParams.get("pr")?.replace(/[^0-9]/g, "");
 
   if (!prNumber) {

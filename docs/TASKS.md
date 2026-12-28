@@ -7,10 +7,7 @@
 
 ## 1. Technical Debt & Modularization (Optional Refactor)
 
-| No. | Task | Priority | Est. | Where | Notes |
-|-----|------|----------|------|-------|-------|
-| 2.1 | Refactor `analytics.ts` procedure | P1 | 6h | `src/server/orpc/procedures/analytics.ts` | File is ~280KB. Split into `contributor-analytics.ts`, `editor-analytics.ts`, etc. |
-| 2.2 | Refactor `explore.ts` procedure | P1 | 4h | `src/server/orpc/procedures/explore.ts` | File is ~130KB; needs better domain isolation. |
+_No open items — all December 2026 tasks completed._
 
 ---
 
@@ -42,3 +39,5 @@
 | Core oRPC procedure unit tests (`proposals`, `standards`, `analytics`) (`3.3`) | ✅ Implemented (`bun run test`) |
 | Lifecycle-first mapping doc (`docs/lifecycle-mapping.md`) (`4.1`) | ✅ Implemented |
 | Align `docs/architecture.md` & `docs/sitemap.md` with live routing (`4.3`) | ✅ Implemented |
+| Modularize `analytics.ts` into domain modules (`src/server/orpc/procedures/analytics/*.ts`) (`2.1`) | ✅ Implemented |
+| Modularize `explore.ts` into domain modules (`src/server/orpc/procedures/explore/*.ts`) (`2.2`) | ✅ Implemented |

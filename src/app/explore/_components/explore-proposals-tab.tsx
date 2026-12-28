@@ -3,18 +3,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Loader2,
-  RotateCcw,
-  Search,
-  X,
-} from 'lucide-react';
+import { Download, Loader2, RotateCcw, Search, X, ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import ReactECharts from 'echarts-for-react';
+import { ChartWatermark } from '@/components/chart-watermark';
+import { ChartFooter } from '@/components/chart-footer';
 import { client } from '@/lib/orpc';
 import { cn } from '@/lib/utils';
 import { LedgerBadge } from '@/components/ledger/badge';
@@ -88,10 +80,16 @@ export function ExploreProposalsTab() {
   const [sortBy, setSortBy] = useState<SortBy>(initialSortBy);
   const [sortDir, setSortDir] = useState<SortDir>(initialSortDir);
   const [page, setPage] = useState<number>(1);
-  const pageSize = 25;
+  const pageSize = 5;
 
   const [kpis, setKpis] = useState<{ total: number; inReview: number; finalized: number; newThisYear: number } | null>(null);
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+  const [repoCounts, setRepoCounts] = useState<{ all: number; eips: number; ercs: number; rips: number }>({
+    all: 0,
+    eips: 0,
+    ercs: 0,
+    rips: 0,
+  });
   const [rows, setRows] = useState<TableRow[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -121,20 +119,32 @@ export function ExploreProposalsTab() {
     router.replace(`/explore?${params.toString()}`, { scroll: false });
   }, [repo, statusFilter, categoryFilter, typeFilter, debouncedSearch, sortBy, sortDir, router]);
 
-  // Fetch KPIs & status distribution for the current repo scope
+  // Fetch KPIs, status distribution, & repository distribution
   useEffect(() => {
     const repoArg = repo === 'all' ? undefined : repo;
     Promise.all([
       client.standards.getKPIs({ repo: repoArg }),
       client.standards.getStatusDistribution({ repo: repoArg }),
+      client.standards.getRepoDistribution(),
     ])
-      .then(([kpiRes, distRes]) => {
+      .then(([kpiRes, distRes, repoRes]) => {
         setKpis(kpiRes as { total: number; inReview: number; finalized: number; newThisYear: number });
         const map: Record<string, number> = {};
         (distRes as Array<{ status: string; count: number }>).forEach((d) => {
           map[d.status] = (map[d.status] || 0) + d.count;
         });
         setStatusCounts(map);
+        const rRows = repoRes as Array<{ repo: string; proposals: number; activePRs: number; finals: number }>;
+        let eips = 0;
+        let ercs = 0;
+        let rips = 0;
+        for (const r of rRows) {
+          const lower = r.repo.toLowerCase();
+          if (lower.includes('erc')) ercs = r.proposals;
+          else if (lower.includes('rip')) rips = r.proposals;
+          else eips = r.proposals;
+        }
+        setRepoCounts({ all: eips + ercs + rips, eips, ercs, rips });
       })
       .catch((err) => console.error('Failed to load standards KPIs:', err));
   }, [repo]);
@@ -250,54 +260,219 @@ export function ExploreProposalsTab() {
     );
   };
 
+  const quickRepos = useMemo<Array<{ label: string; value: RepoFilter; count: number }>>(
+    () => [
+      { label: 'EIPs', value: 'eips', count: repoCounts.eips },
+      { label: 'ERCs', value: 'ercs', count: repoCounts.ercs },
+      { label: 'RIPs', value: 'rips', count: repoCounts.rips },
+    ],
+    [repoCounts],
+  );
+
   const quickStatuses = useMemo(
     () => [
-      { label: 'All', value: '', count: kpis?.total ?? total },
       { label: 'Draft', value: 'Draft', count: statusCounts.Draft ?? 0 },
       { label: 'Review', value: 'Review', count: statusCounts.Review ?? 0 },
       { label: 'Last Call', value: 'Last Call', count: statusCounts['Last Call'] ?? 0 },
       { label: 'Final', value: 'Final', count: statusCounts.Final ?? 0 },
     ],
-    [kpis?.total, statusCounts, total],
+    [statusCounts],
   );
+
+  const allCount = repoCounts.all || kpis?.total || total;
+  const isAllActive = repo === 'all' && !statusFilter;
+
+  const STATUS_COLOR: Record<string, string> = {
+    Draft: '#475569',
+    Review: '#b45309',
+    'Last Call': '#c2410c',
+    Final: '#15803d',
+    Living: '#0f766e',
+    Stagnant: '#be123c',
+    Withdrawn: '#b91c1c',
+  };
+
+  const statusChartOption = useMemo(() => {
+    const order = ['Draft', 'Review', 'Last Call', 'Final', 'Living', 'Stagnant', 'Withdrawn'];
+    const data = order
+      .map((s) => ({ name: s, value: statusCounts[s] ?? 0 }))
+      .filter((d) => d.value > 0);
+    if (!data.length) return null;
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        backgroundColor: 'var(--overlay)',
+        borderColor: 'var(--border)',
+        textStyle: { color: 'var(--ink)', fontSize: 12 },
+      },
+      grid: { left: 48, right: 20, top: 20, bottom: 32 },
+      xAxis: {
+        type: 'category',
+        data: data.map((d) => d.name),
+        axisLine: { lineStyle: { color: 'var(--border)' } },
+        axisLabel: { color: 'var(--ink-muted)', fontSize: 11 },
+      },
+      yAxis: {
+        type: 'value',
+        splitLine: { lineStyle: { color: 'var(--border)', type: 'dashed' } },
+        axisLabel: { color: 'var(--ink-faint)', fontSize: 11 },
+      },
+      series: [
+        {
+          type: 'bar',
+          barMaxWidth: 42,
+          data: data.map((d) => ({
+            value: d.value,
+            itemStyle: {
+              color: STATUS_COLOR[d.name] ?? '#475569',
+              borderRadius: [4, 4, 0, 0],
+            },
+          })),
+        },
+      ],
+    };
+  }, [statusCounts]);
 
   return (
     <div className="space-y-8">
-      {/* Ruled KPI Strip — every number directly filters the table below */}
-      <div className="grid grid-cols-2 divide-y divide-[var(--border)] border-y border-[var(--border)] bg-[var(--surface)] sm:grid-cols-5 sm:divide-x sm:divide-y-0">
-        {quickStatuses.map((item) => {
-          const active = statusFilter === item.value;
-          return (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => {
-                setStatusFilter(item.value);
-                setPage(1);
-              }}
-              className={cn(
-                'flex flex-col items-start px-5 py-4 text-left transition-colors hover:bg-[var(--surface-2)]',
-                active && 'bg-[var(--surface-2)]',
-              )}
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="eyebrow">{item.label}</span>
-                {active && <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />}
-              </div>
-              <span className="t-figure mt-2 text-2xl sm:text-3xl">{item.count.toLocaleString()}</span>
-            </button>
-          );
-        })}
+      {/* Ruled KPI Strip — All on left, Repo (top row) + Status (bottom row) merged */}
+      <div className="grid grid-cols-1 border-y border-[var(--border)] bg-[var(--surface)] lg:grid-cols-5 lg:divide-x lg:divide-[var(--border)]">
+        <button
+          type="button"
+          onClick={() => {
+            setRepo('all');
+            setStatusFilter('');
+            setPage(1);
+          }}
+          className={cn(
+            'flex flex-col justify-center px-5 py-4 text-left transition-colors hover:bg-[var(--surface-2)]',
+            isAllActive && 'bg-[var(--surface-2)]',
+          )}
+        >
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="eyebrow">All Proposals</span>
+            {isAllActive && <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />}
+          </div>
+          <span className="t-figure mt-2 text-2xl sm:text-3xl">{allCount.toLocaleString()}</span>
+        </button>
+
+        <div className="divide-y divide-[var(--border)] border-t border-[var(--border)] lg:col-span-4 lg:border-t-0">
+          {/* Row 1: By Repo */}
+          <div className="grid grid-cols-3 divide-x divide-[var(--border)]">
+            {quickRepos.map((item) => {
+              const active = repo === item.value;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setRepo(active ? 'all' : item.value);
+                    setPage(1);
+                  }}
+                  className={cn(
+                    'flex flex-col items-start px-4 py-2.5 text-left transition-colors hover:bg-[var(--surface-2)]',
+                    active && 'bg-[var(--surface-2)]',
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="eyebrow">{item.label}</span>
+                    {active && <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />}
+                  </div>
+                  <span className="t-figure mt-1 text-lg sm:text-xl">{item.count.toLocaleString()}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Row 2: By Status */}
+          <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border)] sm:grid-cols-4 sm:divide-y-0">
+            {quickStatuses.map((item) => {
+              const active = statusFilter === item.value;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(active ? '' : item.value);
+                    setPage(1);
+                  }}
+                  className={cn(
+                    'flex flex-col items-start px-4 py-2.5 text-left transition-colors hover:bg-[var(--surface-2)]',
+                    active && 'bg-[var(--surface-2)]',
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="eyebrow">{item.label}</span>
+                    {active && <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />}
+                  </div>
+                  <span className="t-figure mt-1 text-lg sm:text-xl">{item.count.toLocaleString()}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
+
+      {/* Distribution Chart */}
+      {statusChartOption && (
+        <section className="space-y-4">
+          <SectionHead
+            index="01"
+            eyebrow="DISTRIBUTION"
+            title="Proposals by Status"
+            description="Click any status bar or use the controls below to filter the registry."
+          />
+          <div className="rounded-[var(--l-radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="relative h-[220px] w-full">
+              <ReactECharts
+                option={statusChartOption}
+                style={{ height: '100%', width: '100%' }}
+                opts={{ renderer: 'svg' }}
+                onEvents={{
+                  click: (params: { name?: string }) => {
+                    if (params?.name) {
+                      setStatusFilter((prev) => (prev === params.name ? '' : params.name!));
+                      setPage(1);
+                    }
+                  },
+                }}
+              />
+              <ChartWatermark position="center" />
+            </div>
+            <ChartFooter />
+          </div>
+        </section>
+      )}
 
       {/* Filter & Sort Controls */}
       <section className="space-y-4">
         <SectionHead
-          index="01"
+          index="02"
           eyebrow="REGISTRY"
           title="All Proposals"
           action={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-52 sm:w-64">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-faint)]" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Filter #, title, author..."
+                  className="h-8 w-full rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] pl-8 pr-7 text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
               {hasActiveFilters && (
                 <button type="button" onClick={resetFilters} className="btn h-8 px-2.5 text-xs">
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -392,28 +567,6 @@ export function ExploreProposalsTab() {
               </option>
             ))}
           </select>
-
-          {/* Search input */}
-          <div className="relative ml-auto min-w-[200px] flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-faint)]" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Filter #, title, author..."
-              className="h-8 w-full rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] pl-8 pr-7 text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => setSearchInput('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-faint)] hover:text-[var(--ink)]"
-                aria-label="Clear search"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
         </div>
 
         {/* Table */}

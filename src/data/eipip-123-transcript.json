@@ -1,0 +1,187 @@
+[
+  {
+    "start": "00:03:16",
+    "end": "00:04:18",
+    "text": "Pooja Ranjan: Welcome to EIPIP meeting number 123. This is the first meeting for the year 2026. I'm sharing the link on chat right here. This is issue number 1886 on the ethereum/pm GitHub repository. On the agenda we have a few items for discussion and review, starting from Call for Input, editors' discussion, some PRs which might need attention of editors, as well as updates from topics discussed in earlier meetings. Kicking off with Call for Input, I would like to invite Sam to talk about these Calls for Input and see if we can close some of them today."
+  },
+  {
+    "start": "00:04:18",
+    "end": "00:04:41",
+    "text": "SamWilsn: Sure. Probably the most important one is number 400, force merge Fusaka status changes. Some of the authors haven't been replying and I just want to close out Fusaka, so please leave a comment on there. If we get everybody's comments, we don't need to wait until the deadline."
+  },
+  {
+    "start": "00:04:41",
+    "end": "00:04:57",
+    "text": "Pooja Ranjan: Sam, there is an update on that. I managed to get to all editors and this PR is now closed, so I think we can perhaps close this Call for Input."
+  },
+  {
+    "start": "00:05:01",
+    "end": "00:05:29",
+    "text": "SamWilsn: Next up we have Matt's Call for Input for adding an associate editor role — people who can merge PRs but aren't counted for Calls for Input. The deadline for that is February 10th. If there's any discussion on that, we can talk about it."
+  },
+  {
+    "start": "00:05:30",
+    "end": "00:05:44",
+    "text": "Pooja Ranjan: I can see Jochem on the call here today. I wonder if you have any thoughts; I do not see your comment added here, so you can perhaps add it later or share here as well."
+  },
+  {
+    "start": "00:05:44",
+    "end": "00:05:57",
+    "text": "jochem-brouwer: This looks reasonable to me. I will read this today and then also leave a comment on this today."
+  },
+  {
+    "start": "00:05:59",
+    "end": "00:07:07",
+    "text": "Pooja Ranjan: I appreciate the idea of having associate editor, but I want clarity on whether we are continuing two different roles — EIP reviewer and EIP associate editor — or merging them together so we can let the tooling team know. From my understanding, associate editor was one who helps allocate EIP numbers, whereas EIP reviewers (like Jochem was before becoming an editor) are the people actually reviewing proposals. My recommendation was that we should use EIP reviewer instead of associate editor, or clarify if we're merging the two terms."
+  },
+  {
+    "start": "00:07:07",
+    "end": "00:07:25",
+    "text": "jochem-brouwer: The idea here is that people can add EIP numbers or help out, but they do not participate in the governance process, right?"
+  },
+  {
+    "start": "00:07:25",
+    "end": "00:07:43",
+    "text": "Pooja Ranjan: Allocation of EIP numbers is not a problem — reviewing the EIPs is the challenge we are trying to address because there are close to 400 open PRs."
+  },
+  {
+    "start": "00:07:43",
+    "end": "00:08:14",
+    "text": "jochem-brouwer: Okay, reading the background again, that's exactly what I meant: they just won't be eligible for formally voting on governance matters, but they can edit/merge EIPs. This looks fine to me. If we accept this, do we already have some candidates for it?"
+  },
+  {
+    "start": "00:08:14",
+    "end": "00:09:42",
+    "text": "Pooja Ranjan: As of now we have one individual who acts as associate editor allocating numbers and providing editorial feedback, though not a formal reviewer. I'm not sure about other candidates and whether the process will differ from reviewers. Since the due date is February 10, we can bring it to Fellowship of Ethereum Magicians for broader discussion. I do not see Matt on the call today, so I'm open to moving forward unless anyone has a final thought."
+  },
+  {
+    "start": "00:09:42",
+    "end": "00:09:57",
+    "text": "SamWilsn: We can call them EIP ballerinas, it doesn't matter really what we call them — they just get their names added in eip-editors.yml and can approve pull requests, which is the meat of this proposal."
+  },
+  {
+    "start": "00:09:57",
+    "end": "00:10:36",
+    "text": "Pooja Ranjan: Since we already established a process of onboarding reviewers who can eventually become editors, and we are already tracking reviewers on the dashboard, I wanted to know if we should rename this or if a new set of people are joining as associate editors."
+  },
+  {
+    "start": "00:10:36",
+    "end": "00:10:47",
+    "text": "SamWilsn: Is your intent that the people in that reviewer list be added as whatever this title is called?"
+  },
+  {
+    "start": "00:10:47",
+    "end": "00:11:19",
+    "text": "Pooja Ranjan: I'd love to hear if there is a way of selection. Most people on that reviewer list are client devs except one individual, and I would not mind if editors agree to move people who are already doing reviews into a role where they can also merge them."
+  },
+  {
+    "start": "00:11:19",
+    "end": "00:12:04",
+    "text": "Pooja Ranjan: My suggestion was to use EIP reviewer (or add the associate editor as reviewer) so terms stay consistent and don't create confusion in the community."
+  },
+  {
+    "start": "00:12:04",
+    "end": "00:13:11",
+    "text": "Pooja Ranjan: We don't have to make a decision today, though I am pro giving more people the ability to merge PRs. Next is Call for Input on the best place for CFIs: only Sam responded, and he is not in favor of moving it to the ethereum/pm repo. I agree and I'm fine keeping it in the ethcatherders/EIPIP repo. If any other editor has a different thought, please add it; otherwise we should be good to decide by the next meeting."
+  },
+  {
+    "start": "00:13:13",
+    "end": "00:13:23",
+    "text": "SamWilsn: The last one is just if somebody wants to make the pull request changes, go for it — otherwise I'm just leaving it open so I don't forget to do it eventually."
+  },
+  {
+    "start": "00:13:23",
+    "end": "00:14:09",
+    "text": "Pooja Ranjan: That's 100565, already passed the deadline and closed. Sam confirmed it also needs to be added to EIP-1 and EIPW."
+  },
+  {
+    "start": "00:14:10",
+    "end": "00:16:43",
+    "text": "Pooja Ranjan: Next big thing is the Fusaka Meta EIP, which is dependent on EIP-7723. For EIP-7607 there are two open PRs (one space-to-dash farming PR and one redundant PR adding 'declined for inclusion' which is already present). For EIP-7723, I opened a PR changing 'statuses' to 'stages' because network inclusion uses stages while EIPs use statuses (Draft, Review, Last Call, Final); this needs editor and author attention."
+  },
+  {
+    "start": "00:16:43",
+    "end": "00:18:42",
+    "text": "Pooja Ranjan: For EIP-7910, we have author approval on the PR to move it to Final and just need editor approval, while two other EIP-7910 PRs should be closed per the author's comment. Similarly, EIP-7935's move to Final has both authors' approval and awaits editor approval. With those merged, we'd still be waiting on three additional Fusaka EIPs where we're awaiting author responses."
+  },
+  {
+    "start": "00:18:42",
+    "end": "00:19:49",
+    "text": "Pooja Ranjan: From this week's EIP Editing Office Hour, Gajinder noted some authors write TBD instead of TODO and asked whether TBD can also be flagged by the bot like TODO when moving to Review."
+  },
+  {
+    "start": "00:19:49",
+    "end": "00:20:20",
+    "text": "SamWilsn: It's not that TODO blocks going into Review — it's HTML comments. Anything inside an HTML comment blocks it; neither TODO nor TBD is specially read by the bot."
+  },
+  {
+    "start": "00:20:20",
+    "end": "00:21:01",
+    "text": "Pooja Ranjan: Next suggestion from Gajinder was having a force-merge or typo label so he can flag PRs he's reviewed without manually tagging Sam. Sam agreed we can definitely do that."
+  },
+  {
+    "start": "00:21:03",
+    "end": "00:22:26",
+    "text": "Pooja Ranjan: Next, an asset-only PR pinged editors instead of letting the original author merge. Sam confirmed the review bot can't handle asset-only edits and hasn't had a maintainer since PandaPip left, and agreed to open an issue so community contributors can look at it."
+  },
+  {
+    "start": "00:22:26",
+    "end": "00:23:48",
+    "text": "Pooja Ranjan: Next, Sam confirmed a lint issue PR is non-blocking. Also, the citation section on rendered EIPs currently says 'in draft' regardless of whether the EIP is Final or Living; Sam agreed to open a bug about updating the tool to remove/fix that."
+  },
+  {
+    "start": "00:23:48",
+    "end": "00:26:07",
+    "text": "Pooja Ranjan: On updates from earlier meetings: granting more editors force-merge permission was deferred to next week (Sam noted he forgot). On network upgrade names, Sam is working on fetching them directly from the Meta EIP in the new eipw without adding a new field."
+  },
+  {
+    "start": "00:26:07",
+    "end": "00:27:19",
+    "text": "Pooja Ranjan: On restructuring and renaming EIPIP to ACDG, there is not strong editor support for rebranding, so we will continue EIPIP meetings and bring action items/inferences to ACD as needed."
+  },
+  {
+    "start": "00:27:19",
+    "end": "00:31:09",
+    "text": "Pooja Ranjan: From an earlier Office Hour, I created contributor.md (drawing on Sam's author guidelines) covering dos and don'ts for authors, assets, non-authors/champions, and editors/reviewers, along with an associated PR referencing it from EIP-1 so we don't have to update EIP-1 frequently. Jochem reviewed the comments and said it looks great."
+  },
+  {
+    "start": "00:31:09",
+    "end": "00:32:49",
+    "text": "Pooja Ranjan: Moving to analytics, we have 93 typo fixes out of ~400 open PRs (e.g. replacing a space with a hyphen). We should make some clear rules around typo fixes."
+  },
+  {
+    "start": "00:32:49",
+    "end": "00:34:30",
+    "text": "jochem-brouwer: I know a lot of this is airdrop farming. We can't really block valid spelling fixes, so we basically need a linter and spell checker. Sam noted the new version of EIPW has a built-in spell checker that just hasn't been deployed yet."
+  },
+  {
+    "start": "00:34:30",
+    "end": "00:38:36",
+    "text": "xinbenlv: Two aspects here: one is running a one-time spell/trivial fix pass; the second is recognizing meaningful non-author contributions (like fixing a formula error) without granting formal EIP authorship. Maybe we could add a 'contributor' metadata header or an Acknowledgements section so authors can credit contributors explicitly."
+  },
+  {
+    "start": "00:38:36",
+    "end": "00:41:54",
+    "text": "Carson & jochem-brouwer: Agreed that distinguishing formal EIP authors from contributors/acknowledgements is a fair balance, though Jochem noted airdrop bots scrape git commit history."
+  },
+  {
+    "start": "00:41:54",
+    "end": "00:43:09",
+    "text": "SamWilsn: We should not care about airdrops and airdrop farmers or change our workflows or commit authors for them. We split typo fixes per-proposal because combining 10 proposals in one PR requires 10 different author approvals and stalls forever."
+  },
+  {
+    "start": "00:43:09",
+    "end": "00:45:29",
+    "text": "Pooja Ranjan: Another source of open PRs is grammar/typo fixes on already-Final EIPs like EIP-5 where authors don't respond. With the new force-merge/typo label and clearer rules in contributor.md, editors with merge rights can batch-handle them."
+  },
+  {
+    "start": "00:45:29",
+    "end": "00:47:26",
+    "text": "Pooja Ranjan: I'll also list the Gemfile/website dependency PRs requiring 2+ editor approvals for Sam after the call (Sam noted editors lack Jekyll knowledge). Please also fill in the Office Hours scheduling sheet in advance."
+  },
+  {
+    "start": "00:47:26",
+    "end": "00:49:20",
+    "text": "Pooja Ranjan: For January insights: 9 new EIPs, 3 new ERCs, 5 moved proposals, and 44 EIPs reviewed by Sam in January. Jochem noted he's catching up on reviews and is slated for next week's Office Hours. Next EIPIP meeting is February 17 at 16:00 UTC. Thank you everyone!"
+  }
+]

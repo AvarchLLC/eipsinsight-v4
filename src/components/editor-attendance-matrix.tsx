@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OfficeHourBenchmarkDrilldown, type DrilldownFilter } from "@/components/office-hour-benchmark-drilldown";
+import { EIPIP_ALL_ATTENDANCE } from "@/data/eipip-attendance.generated";
 
 export interface AttendanceColumn {
   meeting: number;
@@ -461,9 +462,15 @@ export function EditorAttendanceMatrix({
   lockedSeries?: "eipip" | "eipoh";
 }) {
   const [series, setSeries] = useState<"eipip" | "eipoh">(lockedSeries ?? "eipip");
+  const [eipipYear, setEipipYear] = useState<"all" | number>(2026);
   const [drilldown, setDrilldown] = useState<DrilldownFilter | null>(null);
 
-  const columns = series === "eipip" ? EIPIP_ATTENDANCE : OFFICE_HOURS_ATTENDANCE;
+  const eipipYears = Array.from(new Set(EIPIP_ALL_ATTENDANCE.map((c) => c.year))).sort((a, b) => b - a);
+  const eipipColumns =
+    eipipYear === "all"
+      ? EIPIP_ALL_ATTENDANCE
+      : EIPIP_ALL_ATTENDANCE.filter((c) => c.year === eipipYear);
+  const columns = series === "eipip" ? eipipColumns : OFFICE_HOURS_ATTENDANCE;
 
   return (
     <section className={cn("rounded-xl border border-border bg-card/60 p-4 sm:p-5", className)}>
@@ -481,38 +488,72 @@ export function EditorAttendanceMatrix({
           <p className="mt-1 text-xs text-muted-foreground">
             Filled dot = attended · Dim dot = absent ·{" "}
             {series === "eipip"
-              ? "EIPIP meetings 123 to 132, 2026 (Jan–Nov)."
+              ? eipipYear === "all"
+                ? `EIPIP meetings #${EIPIP_ALL_ATTENDANCE[0]?.meeting ?? 1} to #${EIPIP_ALL_ATTENDANCE[EIPIP_ALL_ATTENDANCE.length - 1]?.meeting ?? 132} (2020–2026).`
+                : `EIPIP meetings in ${eipipYear} (${columns.length} sessions · #${columns[0]?.meeting ?? ""}–#${columns[columns.length - 1]?.meeting ?? ""}).`
               : "Office Hour meetings 83 to 122, 2026 (Jan-Dec)."}
           </p>
         </div>
 
-        {/* Series Pill Toggle */}
-        {!lockedSeries && (
-        <div className="inline-flex items-center rounded-lg border border-border bg-muted/50 p-0.5 text-xs">
-          <button
-            onClick={() => setSeries("eipip")}
-            className={cn(
-              "rounded-md px-2.5 py-1 font-medium transition-colors",
-              series === "eipip"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            EIPIP (123–132)
-          </button>
-          <button
-            onClick={() => setSeries("eipoh")}
-            className={cn(
-              "rounded-md px-2.5 py-1 font-medium transition-colors",
-              series === "eipoh"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Office Hours (83-122)
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {series === "eipip" && (
+            <div className="inline-flex flex-wrap items-center rounded-lg border border-border bg-muted/50 p-0.5 text-[11px]">
+              <button
+                onClick={() => setEipipYear("all")}
+                className={cn(
+                  "rounded-md px-2 py-1 font-medium transition-colors",
+                  eipipYear === "all"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                All ({EIPIP_ALL_ATTENDANCE.length})
+              </button>
+              {eipipYears.map((y) => (
+                <button
+                  key={y}
+                  onClick={() => setEipipYear(y)}
+                  className={cn(
+                    "rounded-md px-2 py-1 font-medium transition-colors tabular-nums",
+                    eipipYear === y
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {y}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Series Pill Toggle */}
+          {!lockedSeries && (
+          <div className="inline-flex items-center rounded-lg border border-border bg-muted/50 p-0.5 text-xs">
+            <button
+              onClick={() => setSeries("eipip")}
+              className={cn(
+                "rounded-md px-2.5 py-1 font-medium transition-colors",
+                series === "eipip"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              EIPIP (1–132)
+            </button>
+            <button
+              onClick={() => setSeries("eipoh")}
+              className={cn(
+                "rounded-md px-2.5 py-1 font-medium transition-colors",
+                series === "eipoh"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Office Hours (83-122)
+            </button>
+          </div>
+          )}
         </div>
-        )}
       </div>
 
       {/* Matrix Table */}

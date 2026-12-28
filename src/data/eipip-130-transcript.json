@@ -1,0 +1,92 @@
+[
+  {
+    "start": "00:09:40",
+    "end": "00:10:35",
+    "text": "Pooja Ranjan: Welcome to EIPIP meeting number 130 on September 16, ethereum/pm issue 2190. On the agenda we have Calls for Input, editors' discussion, updates from previous meetings, EIPsInsight updates and dev demo, and community feedback. Sam, over to you for Calls for Input."
+  },
+  {
+    "start": "00:10:35",
+    "end": "00:11:37",
+    "text": "SamWilsn & Pooja Ranjan: On Unicode technical standards, one PR is merged and the remaining EIPs PR has enough approvals with a merge conflict — Sam agreed to fix the conflict and force-merge it so we can close the CFI."
+  },
+  {
+    "start": "00:11:37",
+    "end": "00:12:37",
+    "text": "Pooja Ranjan & SamWilsn: On Add Associate EIP Editors, Pooja noted Gajinder hadn't added input past the deadline. Sam confirmed non-responding editors are removed per CFI rules, closed it as affirmed, and merged it."
+  },
+  {
+    "start": "00:12:37",
+    "end": "00:13:44",
+    "text": "SamWilsn & Pooja Ranjan: On CFI #409 (strict rules for changing authors), Sam is opposed and Jochem is in favor; waiting on responses from other editors."
+  },
+  {
+    "start": "00:13:44",
+    "end": "00:17:18",
+    "text": "SamWilsn, jochem-brouwer & Pooja Ranjan: On CFI #413 (EIP Coordinator, deadline Sep 26), Jochem explained it recognizes people/organizations guiding authors on the process as a social role (unlike Associate Editors who allocate numbers). Sam said he is in favor."
+  },
+  {
+    "start": "00:17:18",
+    "end": "00:19:36",
+    "text": "Pooja Ranjan & SamWilsn: Pooja asked whether to move CFIs from ethcatherders/EIPIP to ethereum/EIPs for visibility and entity-continuity reasons. Sam opposed splitting EIP/ERC CFIs or duplicating issues, saying EIPs repo is fine if moved as long as all CFIs stay in one place."
+  },
+  {
+    "start": "00:19:36",
+    "end": "00:24:34",
+    "text": "Pooja Ranjan, g11tech, jochem-brouwer & SamWilsn: Welcomed Gajinder (g11tech) and asked him to review CFI #409 (he already voted on #413). On #413 (EIP Coordinator), Sam, Jochem, and Gajinder are in favor while lightclient (Matt) is opposed; waiting on xinbenlv's final comment."
+  },
+  {
+    "start": "00:24:34",
+    "end": "00:27:53",
+    "text": "Pooja Ranjan, jochem-brouwer & g11tech: Revisited moving CFIs out of ethcatherders/EIPIP. Gajinder noted EIPIP pre-dated ECH and isn't entity-dependent, so Pooja agreed there is no immediate need to move it."
+  },
+  {
+    "start": "00:27:53",
+    "end": "00:31:07",
+    "text": "Pooja Ranjan & SamWilsn: Reviewed the contributing.md PR (dos/don'ts, no EIP number self-allocation, non-final merge policy; needs 2 editor approvals). On the ERC stagnant-bot PR by CyberSentry, Sam agreed to review after the call (2 editor approvals needed), and Pooja flagged the need for dedicated EIP tooling engineers."
+  },
+  {
+    "start": "00:31:07",
+    "end": "00:32:33",
+    "text": "Pooja Ranjan & SamWilsn: Pooja noted Draft FOCIL references EIP-7547 which is now Stagnant; Sam confirmed the re-enabled Requires check should flag it when FOCIL moves to Review."
+  },
+  {
+    "start": "00:32:33",
+    "end": "00:38:34",
+    "text": "Pooja Ranjan, jochem-brouwer & g11tech: Discussed status-transition checklists (Draft -> Review -> Last Call) so EIP quality doesn't degrade after Draft. Pooja shared a draft for contributing.md, and Gajinder suggested having the bot post an editable checklist comment on PRs."
+  },
+  {
+    "start": "00:38:34",
+    "end": "00:41:08",
+    "text": "Pooja Ranjan & jochem-brouwer: Reviewed action items from the last call. Jochem confirmed he still plans to open the AGENTS.md PR instructing LLMs not to self-allocate EIP numbers."
+  },
+  {
+    "start": "00:41:08",
+    "end": "00:42:46",
+    "text": "Pooja Ranjan: Announced that the 4-day EIP Hub was selected as 1 of 14 hubs for Devcon India (out of 33+ applications) with >160 attendee confirmations; Gajinder and Jochem expressed interest in joining. Editors reminded to sign up for Office Hours slots."
+  },
+  {
+    "start": "00:42:46",
+    "end": "00:45:42",
+    "text": "Dhanush & Pooja Ranjan: Dhanush shared September 2026 insights (5 EIPs & 1 ERC to Draft, 1 EIP & 4 ERCs to Review, 1 EIP & 1 ERC to Last Call; Jochem leading leaderboard with 27 actions, followed by Sam and lightclient) and demoed the new EIPIP calls archive with summaries, key decisions, and searchable transcripts."
+  },
+  {
+    "start": "00:45:42",
+    "end": "00:52:44",
+    "text": "Dhanush, jochem-brouwer & Pooja Ranjan: Demoed the consolidated EIP Editing Office Hours + PR Board (including the 'On an ACD Agenda' and 'CI' tabs). Jochem and Pooja discussed filtering PR-author vs. EIP-author waiting states so non-author typo PRs don't inflate the editor queue."
+  },
+  {
+    "start": "00:52:44",
+    "end": "00:57:46",
+    "text": "Dhanush & jochem-brouwer: Dhanush demoed EIPsInsight's Account Abstraction dashboard (ERC-4337 vs. EIP-7702 usage, value, and breakout calls). Jochem praised the tooling but advised moving featured topic hubs to separate sites/links to preserve eipsinsight.com neutrality."
+  },
+  {
+    "start": "00:57:46",
+    "end": "01:02:56",
+    "text": "lightclient, jochem-brouwer, Pooja Ranjan & g11tech: Briefly debated CFI #413 (EIP Coordinator). Jochem and Gajinder argued a recognized role prevents confusion over who represents the process, while Matt (lightclient) maintained credibility comes from arguments and EIP-1 rather than new titles. Deferred further discussion async."
+  },
+  {
+    "start": "01:02:56",
+    "end": "01:03:51",
+    "text": "Pooja Ranjan: Noted Sam had to drop off (and had concerns on editor onboarding to revisit next time), and said the next EIPIP meeting date will be finalized on Discord. Thank you everyone!"
+  }
+]

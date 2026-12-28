@@ -88,7 +88,7 @@ const KNOWN_STANDARDS: Record<number, KnownStandardInfo> = {
 
 const EXAMPLES = ['1559', '4844', '7702', 'ERC-20', 'blob', 'Pectra', 'account abstraction', 'ERC-4337'];
 
-const POPULAR_SEARCHES = ['1559', '4844', '7702', 'ERC-20', 'ERC-4337', 'ERC-721', 'RIP-7560', 'blobs'];
+const POPULAR_SEARCHES = ['ERC-20', 'ERC-721', '1559', 'ERC-4337', '7702'];
 
 const QUICK_JUMPS = [
   { href: '/standards', label: 'Browse all standards', icon: FileText },
@@ -99,13 +99,11 @@ const QUICK_JUMPS = [
 ];
 
 const POPULAR_STANDARDS = [
-  { label: 'EIP-1559', path: '/eip/1559', tag: 'Fee Market' },
   { label: 'ERC-20', path: '/erc/20', tag: 'Tokens' },
   { label: 'ERC-721', path: '/erc/721', tag: 'NFTs' },
+  { label: 'EIP-1559', path: '/eip/1559', tag: 'Fee Market' },
   { label: 'ERC-4337', path: '/erc/4337', tag: 'AA' },
-  { label: 'EIP-4844', path: '/eip/4844', tag: 'Blobs' },
   { label: 'EIP-7702', path: '/eip/7702', tag: 'EOA Code' },
-  { label: 'RIP-7560', path: '/rip/7560', tag: 'Native AA' },
 ];
 
 const INFO_ITEMS = [
@@ -592,7 +590,7 @@ export function HomeHeroSection() {
                   onFocus={() => setIsOpen(true)}
                   onKeyDown={handleKeyDown}
                   placeholder={isOpen ? 'Search proposals, people, upgrades…' : 'Search number or keyword — e.g. 1559, ERC-20, blob'}
-                  className="w-full min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm font-medium text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)] sm:px-3 sm:py-2.5"
+                  className="w-full min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm font-medium text-[var(--ink)] outline-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500 sm:px-3 sm:py-2.5"
                   aria-label="Search EIPs, ERCs, and RIPs"
                   autoComplete="off"
                   spellCheck={false}

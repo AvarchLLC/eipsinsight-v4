@@ -1888,25 +1888,101 @@ export default function EIPsHomePage() {
           <HomeHeroSection />
         </motion.div>
 
-        <UpgradeWatchSection
-          sectionTitleClass={sectionTitleClass}
-          sectionSubtitleClass={sectionSubtitleClass}
-          upgradeWatchSlug={upgradeWatchSlug}
-          setUpgradeWatchSlug={setUpgradeWatchSlug}
-          upgradeOptions={upgradeOptions}
-          upgradeTimelineLoading={upgradeTimelineLoading}
-          upgradeTimelineRows={upgradeTimelineRows}
-          upgradeWatchChartOption={upgradeWatchChartOption}
-          latestCounts={{
-            included: latestUpgradeSnapshot?.included.length ?? 0,
-            scheduled: latestUpgradeSnapshot?.scheduled.length ?? 0,
-            considered: latestUpgradeSnapshot?.considered.length ?? 0,
-            proposed: latestUpgradeSnapshot?.proposed.length ?? 0,
-            declined: latestUpgradeSnapshot?.declined.length ?? 0,
-          }}
-          onDownloadMetadata={downloadUpgradeMetadataCSV}
-          downloadMetadataLoading={upgradeMetadataDownloading}
-        />
+        {/* 01: Prominent Live Trackers & Security Research (BN254 highlighted) */}
+        <section className="pt-2" id="trackers">
+          <SectionHead
+            index="01"
+            eyebrow="Security, privacy & adoption"
+            title="Live Trackers & Protocol Research"
+            description="Flagship cryptographic exposure monitoring, onchain standard adoption, post-quantum readiness, and mempool analytics."
+            action={
+              <Link
+                href="/bn254"
+                className="btn btn-primary h-8 px-3 text-xs font-sans font-medium gap-1.5"
+              >
+                <span>Open BN254 Live Tracker</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Link
+              href="/bn254"
+              className="group card flex flex-col justify-between border-[var(--brand)]/50 bg-[var(--surface)] p-4 transition-colors hover:border-[var(--brand)] hover:bg-[var(--surface-2)]"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                    Live Tracker
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[var(--ink-faint)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--brand-strong)]" />
+                </div>
+                <h3 className="mt-3 text-sm font-semibold text-[var(--ink)]">BN254 Exposure &amp; Flows</h3>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  TVL, post-advisory capital flows, verifier gas, and EIP-2537 migration across Tornado Cash, RAILGUN &amp; Privacy Pools.
+                </p>
+              </div>
+              <span className="mt-3 font-mono text-[11px] font-medium text-[var(--brand-strong)]">/bn254</span>
+            </Link>
+
+            <Link
+              href="/adoption"
+              className="group card flex flex-col justify-between bg-[var(--surface)] p-4 transition-colors hover:border-[var(--ink-muted)] hover:bg-[var(--surface-2)]"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    Onchain Data
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[var(--ink-faint)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--ink)]" />
+                </div>
+                <h3 className="mt-3 text-sm font-semibold text-[var(--ink)]">Standards Adoption</h3>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  Top EIPs/ERCs by active contracts &amp; USD value, contract-to-standard lookup, and protocol feature usage.
+                </p>
+              </div>
+              <span className="mt-3 font-mono text-[11px] font-medium text-[var(--ink-muted)]">/adoption</span>
+            </Link>
+
+            <Link
+              href="/pq/overview"
+              className="group card flex flex-col justify-between bg-[var(--surface)] p-4 transition-colors hover:border-[var(--ink-muted)] hover:bg-[var(--surface-2)]"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    PQAI
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[var(--ink-faint)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--ink)]" />
+                </div>
+                <h3 className="mt-3 text-sm font-semibold text-[var(--ink)]">Post-Quantum Readiness</h3>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  PQ EIPs, devnets (pq-devnet-0/1), client readiness matrices, and consensus-layer transition tracking.
+                </p>
+              </div>
+              <span className="mt-3 font-mono text-[11px] font-medium text-[var(--ink-muted)]">/pq/overview</span>
+            </Link>
+
+            <Link
+              href="/lucid"
+              className="group card flex flex-col justify-between bg-[var(--surface)] p-4 transition-colors hover:border-[var(--ink-muted)] hover:bg-[var(--surface-2)]"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    Mempool &amp; MEV
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[var(--ink-faint)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--ink)]" />
+                </div>
+                <h3 className="mt-3 text-sm font-semibold text-[var(--ink)]">Lucid Mempool Research</h3>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  Encrypted mempool (EIP-8184), sandwich attack impact, DEX execution telemetry, and Account Abstraction.
+                </p>
+              </div>
+              <span className="mt-3 font-mono text-[11px] font-medium text-[var(--ink-muted)]">/lucid</span>
+            </Link>
+          </div>
+        </section>
 
         <section className="mb-6 pt-2" id="trending">
           <SectionHead
@@ -3163,6 +3239,26 @@ export default function EIPsHomePage() {
       </div>
 
       <HomeProtocolCalls sectionTitleClass={sectionTitleClass} sectionSubtitleClass={sectionSubtitleClass} />
+
+      <UpgradeWatchSection
+        sectionTitleClass={sectionTitleClass}
+        sectionSubtitleClass={sectionSubtitleClass}
+        upgradeWatchSlug={upgradeWatchSlug}
+        setUpgradeWatchSlug={setUpgradeWatchSlug}
+        upgradeOptions={upgradeOptions}
+        upgradeTimelineLoading={upgradeTimelineLoading}
+        upgradeTimelineRows={upgradeTimelineRows}
+        upgradeWatchChartOption={upgradeWatchChartOption}
+        latestCounts={{
+          included: latestUpgradeSnapshot?.included.length ?? 0,
+          scheduled: latestUpgradeSnapshot?.scheduled.length ?? 0,
+          considered: latestUpgradeSnapshot?.considered.length ?? 0,
+          proposed: latestUpgradeSnapshot?.proposed.length ?? 0,
+          declined: latestUpgradeSnapshot?.declined.length ?? 0,
+        }}
+        onDownloadMetadata={downloadUpgradeMetadataCSV}
+        downloadMetadataLoading={upgradeMetadataDownloading}
+      />
 
       <section className="mb-8 pt-2 scroll-mt-24" id="testimonials">
         <SectionHead

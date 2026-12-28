@@ -1,0 +1,92 @@
+[
+  {
+    "start": "00:01:33",
+    "end": "00:02:30",
+    "text": "Pooja Ranjan: Welcome to EIPIP meeting number 126, ethereum/pm issue number 2062. On the agenda we have Calls for Input, policy/editor discussions from prior Office Hours and community submissions, updates, and a demo of the new EIP Working Group. Sam, over to you for Calls for Input."
+  },
+  {
+    "start": "00:02:30",
+    "end": "00:03:56",
+    "text": "SamWilsn & Pooja Ranjan: Allow links to Unicode technical standards is in favor and just needs implementation. Associate EIP editors is closing in favor with an open PR for Sam to review (Matt to take charge). Next is status tag in citations — Sam thinks we can close it; Pooja asked whether to merge the existing PR as-is."
+  },
+  {
+    "start": "00:03:56",
+    "end": "00:07:02",
+    "text": "jochem-brouwer & SamWilsn: Jochem suggested that when an EIP references a non-Final/non-Living EIP (like Draft EIP-2780), it should link to a permalink/commit hash so context doesn't drift if the draft changes. Sam agreed it's a great idea (would link to GitHub since only current versions are rendered) and suggested handling it separately from this CFI."
+  },
+  {
+    "start": "00:07:02",
+    "end": "00:09:49",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: Confirmed the PR fixes eips.ethereum.org showing 'draft' for all statuses by rendering the page status in square brackets at render time. Agreed to merge the PR, close the CFI, and handle permalink referencing separately."
+  },
+  {
+    "start": "00:09:49",
+    "end": "00:15:08",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: On CFI #406 (Living vs. Final for informational EIPs), Jochem and Sam argued that external informational EIPs (such as node requirements and upgrade nomenclature) should move to Final so historical snapshots stay accurate and editors aren't forced to arbitrate fork names, reserving Living for EIP-1 and the handbook. Agreed to move toward Final and close the CFI."
+  },
+  {
+    "start": "00:15:08",
+    "end": "00:16:11",
+    "text": "SamWilsn & jochem-brouwer: On CFI #408 (allowing external security standards: OWASP, CTPA, CAI), there are no comments yet; Jochem and editors will review and comment."
+  },
+  {
+    "start": "00:16:11",
+    "end": "00:20:44",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: On pre-final CAIP dependencies (specifically CAIP-19, created in 2020 and still in Review, used by ERCs), editors agreed not to block ERCs on CAIP status since CAIPs have no responsive governance body to finalize them, sticking instead to EIP-1 git commit hash linking."
+  },
+  {
+    "start": "00:20:44",
+    "end": "00:25:25",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: On Solidity concepts (like 'view') in ERCs, Jochem proposed requiring a Solidity major version (pragma solidity) in code blocks so specifications stay unambiguous if languages evolve. Sam and Pooja agreed, and Jochem is opening a PR in CONTRIBUTING.md."
+  },
+  {
+    "start": "00:25:25",
+    "end": "00:28:18",
+    "text": "jochem-brouwer & SamWilsn: On editors using AI for narrow tasks like checking undefined abbreviations, Sam emphasized editors can use AI if helpful, but full responsibility and neutrality rest with the human editor, not the tool. Jochem agreed completely."
+  },
+  {
+    "start": "00:28:18",
+    "end": "00:30:39",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: On defining abbreviations, Sam noted he has a glossary of standard Ethereum terms (like EVM) that don't require definition and will publish it (possibly as an Informational EIP)."
+  },
+  {
+    "start": "00:30:39",
+    "end": "00:37:07",
+    "text": "jochem-brouwer, SamWilsn, Pooja Ranjan & Reto: Discussed making Office Hours more effective. Sam noted Office Hours should be Q&A/feedback rather than a fast-track for PR reviews; Reto suggested requiring attendees to post questions/problem statements in advance, and Pooja agreed to encourage structured problem statements."
+  },
+  {
+    "start": "00:37:07",
+    "end": "00:40:42",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: Under dispute resolution, Pooja raised an authorship dispute. Jochem and Sam reaffirmed that only existing EIP authors can approve edits or new authors, and editors will not set a precedent of overriding authorship."
+  },
+  {
+    "start": "00:40:42",
+    "end": "00:51:14",
+    "text": "EVVM.org, SamWilsn, jochem-brouwer & Pooja Ranjan: EVVM.org raised that their feedback on EIP-8250 was flagged as spam by an author and auto-deleted on Ethereum Magicians before the EIP merged. Sam and Pooja explained authors aren't required to accept external suggestions and advised EVVM to open a PR or competing EIP and present it to All Core Devs. Jochem also flagged Discourse trust-level blocks for new authors, and Pooja offered to help new authors get threads created."
+  },
+  {
+    "start": "00:51:14",
+    "end": "00:53:31",
+    "text": "Pooja Ranjan: Highlighted that EIP-7723 PR ('statuses' vs 'stages') has been open since January, and proposed documenting dispute-resolution guidelines in an EIP or repo markdown file for async editor review."
+  },
+  {
+    "start": "00:53:31",
+    "end": "01:02:29",
+    "text": "Reto (Retovision): Presented EIP Working Group V2 (23 tracked PRs across 4 repos; 1st merged, 2nd under review). Showed the simplified Rust build-eips CLI (init, build, preview, serve, --only <nums> to cut 10-minute builds down to seconds, and editorial lint)."
+  },
+  {
+    "start": "01:02:29",
+    "end": "01:12:46",
+    "text": "Reto (Retovision): Demoed theme and search improvements: sticky desktop header with metadata popovers, per-page ToC icon menu, mobile bottom navigation bar, and URL-based full-text search powered by Rust-native Pagefind (replacing Fuse.js) with 24-hour saved state."
+  },
+  {
+    "start": "01:12:46",
+    "end": "01:16:35",
+    "text": "Reto (Retovision), SamWilsn & jochem-brouwer: Demoed hard-fork indexing (tracks hard forks and per-EIP network upgrade status, including edge cases like Petersburg and DAO fork) plus a local chunked search corpus and Qdrant vector/semantic search MCP demo repo. Sam and Jochem praised the work."
+  },
+  {
+    "start": "01:16:35",
+    "end": "01:18:00",
+    "text": "Pooja Ranjan & SamWilsn: Discussed extending the upcoming 100th EIP Editing Office Hour to 2-3 hours, and moved the next EIPIP meeting (#127) to June 3, 2026. Thank you everyone!"
+  }
+]

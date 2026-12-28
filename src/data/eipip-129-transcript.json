@@ -1,0 +1,87 @@
+[
+  {
+    "start": "00:04:52",
+    "end": "00:05:37",
+    "text": "Pooja Ranjan: Welcome to EIPIP meeting number 129 on August 12, ethereum/pm issue 2159. On the light agenda we have Calls for Input and a few editors' discussion items. Sam, can you take us through Calls for Input?"
+  },
+  {
+    "start": "00:05:37",
+    "end": "00:06:51",
+    "text": "SamWilsn & Pooja Ranjan: Allowing links to Unicode technical standards still needs merging; Associate EIP Editors also needs merging. Pooja noted CFI #409 (strict rules for changing authors, due Aug 15) is also open."
+  },
+  {
+    "start": "00:06:51",
+    "end": "00:08:32",
+    "text": "jochem-brouwer & SamWilsn: Jochem noted the ERC PR for Unicode links is merged, while the EIPs PR has a merge conflict and wasn't counting Sam's approval since he's the author. Sam agreed to resolve the conflict and force-merge it."
+  },
+  {
+    "start": "00:08:32",
+    "end": "00:11:37",
+    "text": "Pooja Ranjan & jochem-brouwer: On CFI #409 (strict rules for changing authors, due Aug 15), Jochem proposed only allowing authors to append to the author list or remove themselves (requiring explicit approval from any author being removed) so co-authors can't take an EIP hostage."
+  },
+  {
+    "start": "00:11:37",
+    "end": "00:16:56",
+    "text": "SamWilsn & jochem-brouwer: Sam noted the current model grants equal rights to trusted co-authors and protects only the EIP number (since removed authors can fork to a new number), while warning about compromised GitHub accounts griefing an EIP. Jochem acknowledged the trade-offs."
+  },
+  {
+    "start": "00:16:56",
+    "end": "00:19:07",
+    "text": "jochem-brouwer, SamWilsn & Pooja Ranjan: Jochem proposed adding a 1-2 week waiting/dispute hold period whenever an author is removed so they can object before merge. Sam liked that idea, and Pooja kept #409 open until Aug 15 for more editor input on Discord."
+  },
+  {
+    "start": "00:19:07",
+    "end": "00:21:34",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: Checked whether the eip-bot check for Requires referencing non-final EIPs/ERCs is active. Sam confirmed he merged PRs re-enabling it on both EIPs and ERCs; Jochem confirmed it is flagging on EIPs."
+  },
+  {
+    "start": "00:21:34",
+    "end": "00:23:34",
+    "text": "Pooja Ranjan: Presented her contributing.md PR with three updates: moving don'ts into a dedicated Don'ts section, documenting that authors must not self-allocate EIP numbers (after EIP-8363 self-allocated 8361), and formalizing the non-final PR merge policy."
+  },
+  {
+    "start": "00:23:34",
+    "end": "00:26:40",
+    "text": "jochem-brouwer, SamWilsn & Pooja Ranjan: Discussed making number-allocation rules visible across contributing.md, the EIP template, and eipw output. Sam agreed to add it to the EIP template and eipw message."
+  },
+  {
+    "start": "00:26:40",
+    "end": "00:30:05",
+    "text": "jochem-brouwer & SamWilsn: Jochem proposed adding a vendor-neutral AGENTS.md file (read by Copilot, Codex, ChatGPT) instructing LLMs not to self-allocate EIP numbers. Sam agreed it's a good idea (noting GitHub PR creation was temporarily down)."
+  },
+  {
+    "start": "00:30:05",
+    "end": "00:37:52",
+    "text": "Pooja Ranjan, SamWilsn & jochem-brouwer: Pooja flagged that Glamsterdam Meta (EIP-7773) is blocked from moving to Review because a Draft mascot EIP (EIP-8066) was merged into it 4 days prior, and EIP-8254 was added directly to DFI without being PFI. Sam and Jochem affirmed editors shouldn't take over Meta EIPs."
+  },
+  {
+    "start": "00:37:52",
+    "end": "00:40:18",
+    "text": "jochem-brouwer & Pooja Ranjan: Jochem suggested pinging Meta EIP authors async on Ethereum R&D Discord rather than crowding the packed ACD agenda; Pooja agreed to reach out via Discord."
+  },
+  {
+    "start": "00:40:18",
+    "end": "00:42:38",
+    "text": "Pooja Ranjan, SamWilsn & jochem-brouwer: Noted no new progress on the Dispute Resolution Working Group. On the Rust EIP Working Group rendering system, Sam stated he is ready to drop it unless other editors buy in; Jochem said he still wants to review it when bandwidth allows."
+  },
+  {
+    "start": "00:42:38",
+    "end": "00:44:15",
+    "text": "Pooja Ranjan & SamWilsn: Agreed to drop automated EIP numbering from the recurring agenda until an active owner steps up after the protocol support team transition. Also noted open PRs for EIP-7723 and the non-final merge policy."
+  },
+  {
+    "start": "00:44:15",
+    "end": "00:45:11",
+    "text": "Pooja Ranjan: August Office Hours are fully staffed (September 8 slot open). Early August Insights show 7 Draft, 7 Review, and 1 Last Call in ERCs (~15 status transitions)."
+  },
+  {
+    "start": "00:45:11",
+    "end": "00:46:53",
+    "text": "Pooja Ranjan & jochem-brouwer: Pooja announced a 4-day EIP Hub application for Devcon India (covering EIP basics, protocol/governance, application standards, and enterprise) and invited programming partners and attending editors."
+  },
+  {
+    "start": "00:46:53",
+    "end": "00:48:02",
+    "text": "Pooja Ranjan, SamWilsn & jochem-brouwer: Scheduled EIPIP Meeting #130 for September 16, 2026 at 16:00 UTC (since Sam is at RustConf on Sep 9). Thank you everyone!"
+  }
+]

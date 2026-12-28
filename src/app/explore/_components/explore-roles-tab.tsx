@@ -122,12 +122,12 @@ export function ExploreRolesTab() {
   const [roleCounts, setRoleCounts] = useState({ editors: 0, reviewers: 0, contributors: 0, authors: 0 });
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [lbPage, setLbPage] = useState(1);
-  const lbPageSize = 15;
+  const lbPageSize = 5;
 
   const [authors, setAuthors] = useState<AuthorRow[]>([]);
   const [authorsTotal, setAuthorsTotal] = useState(0);
   const [authorsPage, setAuthorsPage] = useState(1);
-  const authorsPageSize = 15;
+  const authorsPageSize = 5;
 
   const [contributionMix, setContributionMix] = useState<ContributionMixRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,7 +136,7 @@ export function ExploreRolesTab() {
   const [breakdownRows, setBreakdownRows] = useState<ActorBreakdownRow[]>([]);
   const [breakdownLoading, setBreakdownLoading] = useState(false);
   const [breakdownPage, setBreakdownPage] = useState(1);
-  const breakdownPageSize = 12;
+  const breakdownPageSize = 5;
   const breakdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {

@@ -17,6 +17,14 @@ import cues121 from "@/data/office-hour-121-transcript.json";
 import cues122 from "@/data/office-hour-122-transcript.json";
 import cuesEthproofs009 from "@/data/ethproofs-009-transcript.json";
 import cuesEthproofs010 from "@/data/ethproofs-010-transcript.json";
+import cuesEipip123 from "@/data/eipip-123-transcript.json";
+import cuesEipip124 from "@/data/eipip-124-transcript.json";
+import cuesEipip125 from "@/data/eipip-125-transcript.json";
+import cuesEipip126 from "@/data/eipip-126-transcript.json";
+import cuesEipip127 from "@/data/eipip-127-transcript.json";
+import cuesEipip128 from "@/data/eipip-128-transcript.json";
+import cuesEipip129 from "@/data/eipip-129-transcript.json";
+import cuesEipip130 from "@/data/eipip-130-transcript.json";
 import cuesEipip132 from "@/data/eipip-132-transcript.json";
 import { CallTldr } from "@/components/upgrade/call-tldr";
 import { KeyDecisionsList } from "@/components/upgrade/key-decisions";
@@ -31,6 +39,14 @@ const TRANSCRIPTS: Record<string, TranscriptCue[]> = {
   "eipoh-122": cues122 as TranscriptCue[],
   "ethproofs-9": cuesEthproofs009 as TranscriptCue[],
   "ethproofs-10": cuesEthproofs010 as TranscriptCue[],
+  "eipip-123": cuesEipip123 as TranscriptCue[],
+  "eipip-124": cuesEipip124 as TranscriptCue[],
+  "eipip-125": cuesEipip125 as TranscriptCue[],
+  "eipip-126": cuesEipip126 as TranscriptCue[],
+  "eipip-127": cuesEipip127 as TranscriptCue[],
+  "eipip-128": cuesEipip128 as TranscriptCue[],
+  "eipip-129": cuesEipip129 as TranscriptCue[],
+  "eipip-130": cuesEipip130 as TranscriptCue[],
   "eipip-132": cuesEipip132 as TranscriptCue[],
 };
 

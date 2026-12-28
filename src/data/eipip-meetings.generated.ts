@@ -15,14 +15,44 @@ export type EipipMeeting = {
 
 export const EIPIP_MEETINGS: EipipMeeting[] = [
   {
+    "meeting": 133,
+    "dateISO": "2026-01-20",
+    "timeUTC": "16:00",
+    "title": "EIPIP Meeting #133, Jan 20, 2027",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2337",
+    "repo": "ethereum/pm",
+    "cfiCount": 0,
+    "discussionCount": 4
+  },
+  {
+    "meeting": 132,
+    "dateISO": "2026-11-18",
+    "timeUTC": "16:00",
+    "title": "EIPIP Meeting #132, Nov 18, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2288",
+    "repo": "ethereum/pm",
+    "cfiCount": 1,
+    "discussionCount": 7
+  },
+  {
+    "meeting": 131,
+    "dateISO": "2026-10-21",
+    "timeUTC": "16:00",
+    "title": "EIPIP Meeting #131, Oct 21, 2026",
+    "issueUrl": "https://github.com/ethereum/pm/issues/2231",
+    "repo": "ethereum/pm",
+    "cfiCount": 4,
+    "discussionCount": 2
+  },
+  {
     "meeting": 130,
     "dateISO": "2026-09-16",
     "timeUTC": "16:00",
     "title": "EIPIP Meeting #130, Sep 16, 2026",
     "issueUrl": "https://github.com/ethereum/pm/issues/2190",
     "repo": "ethereum/pm",
-    "cfiCount": 2,
-    "discussionCount": 1
+    "cfiCount": 4,
+    "discussionCount": 2
   },
   {
     "meeting": 129,

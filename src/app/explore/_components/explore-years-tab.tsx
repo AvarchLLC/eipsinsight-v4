@@ -72,7 +72,7 @@ export function ExploreYearsTab() {
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
-  const pageSize = 20;
+  const pageSize = 5;
 
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(true);

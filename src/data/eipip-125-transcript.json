@@ -1,0 +1,112 @@
+[
+  {
+    "start": "00:04:35",
+    "end": "00:05:36",
+    "text": "Pooja Ranjan: Welcome to EIPIP meeting number 125, ethereum/pm issue number 1975. On the agenda we have Calls for Input (many with deadlines passed), editors' discussion, updates from earlier meetings, monthly insights, and a community tool showcase. Sam, over to you for Calls for Input."
+  },
+  {
+    "start": "00:05:36",
+    "end": "00:06:46",
+    "text": "SamWilsn: Number 393, Unicode technical standards, has been affirmed and is waiting for editor approval on the implementation PRs. Matt's Associate EIP Editor CFI (#398) has also been affirmed and is open for implementation. Removing 'online serial' from the citation was merged as affirmed and removed from the rendering system. Next is #405, adding a status tag in the citation — Pooja, want to give the rundown?"
+  },
+  {
+    "start": "00:06:46",
+    "end": "00:08:42",
+    "text": "Pooja Ranjan: Right now citations show 'draft' for every proposal on eips.ethereum.org regardless of status. I opened a PR to reflect the current status while omitting it for Final and Living as Sam suggested, whereas Gajinder thinks only Living and Final indicate acceptance. What's the best formula?"
+  },
+  {
+    "start": "00:08:42",
+    "end": "00:09:23",
+    "text": "SamWilsn: In academic citations, cited works are assumed completed unless marked as a draft, so I think it's best to mark everything except Final and Living as draft."
+  },
+  {
+    "start": "00:09:23",
+    "end": "00:10:44",
+    "text": "Pooja Ranjan: Having 'draft' in the citation when the page/preamble says 'Review' or 'Last Call' can confuse readers. Better to match the page status for Draft/Review/Last Call and omit it for Living and Final."
+  },
+  {
+    "start": "00:10:44",
+    "end": "00:11:46",
+    "text": "SamWilsn & Pooja Ranjan: Greg and Jochem had no strong opinion; Sam agreed to write a comment on #405 to propose a resolution for editors to agree or disagree on."
+  },
+  {
+    "start": "00:11:46",
+    "end": "00:13:17",
+    "text": "SamWilsn & Pooja Ranjan: Number 406, informational EIPs and status (Final vs. Living for upgrade EIPs), ended last month with only two opposing opinions and needs more editor comments. Next under editors' discussion is living informational proposals."
+  },
+  {
+    "start": "00:13:17",
+    "end": "00:14:27",
+    "text": "SamWilsn: This is about EIP-7870 (hardware and bandwidth requirements for validators and full nodes). It fits Informational, but I don't think it should be Living — Living should be reserved for our own internal documents because there's no process to replace authors if they disappear."
+  },
+  {
+    "start": "00:14:27",
+    "end": "00:16:20",
+    "text": "jochem-brouwer: I see arguments for both: finalizing per fork snapshots recommendations in time, but then you can't link to a single canonical URL for the latest node requirements."
+  },
+  {
+    "start": "00:16:20",
+    "end": "00:21:49",
+    "text": "SamWilsn, Pooja Ranjan & jochem-brouwer: Debated author longevity, fork-based vs. gas-limit-driven hardware changes, and backward vs. forward linking (Final has no forward 'superseded-by' pointer)."
+  },
+  {
+    "start": "00:21:49",
+    "end": "00:23:49",
+    "text": "SamWilsn, jochem-brouwer & Greg: Since Living cannot transition to Final under current rules and Final has no way to flag itself as outdated, editors agreed to move this to async discussion and revisit at the next EIPIP meeting."
+  },
+  {
+    "start": "00:23:49",
+    "end": "00:27:27",
+    "text": "Pooja Ranjan & Greg: Next is merging Greg's control-flow document as an Informational EIP (referenced by Core EIPs 7979 and 8013). Greg explained it was factored out of the core EIPs because it's too large for Motivation and is meant to educate the community permanently."
+  },
+  {
+    "start": "00:27:27",
+    "end": "00:29:26",
+    "text": "SamWilsn & jochem-brouwer: Jochem confirmed EIPs can link to assets of another EIP as a workaround, but agreed Informational EIP feels more right. Sam withdrew his objection, clearing it to come in."
+  },
+  {
+    "start": "00:29:26",
+    "end": "00:32:00",
+    "text": "SamWilsn, jochem-brouwer & Greg: Discussed fixing markdown footnote formatting (4 spaces, no blank line) so references render properly, then merging as Draft. Pooja urged caution on too many similar Informational EIPs, noting this one is exceptional because core EIPs depend on it."
+  },
+  {
+    "start": "00:32:00",
+    "end": "00:33:48",
+    "text": "Pooja Ranjan & SamWilsn: On the two eip-review-bot issues with EF devs (including David's PR for automated EIP number allocation), Sam confirmed they had a call ~2 weeks ago and have a reasonable path forward."
+  },
+  {
+    "start": "00:33:48",
+    "end": "00:34:49",
+    "text": "Pooja Ranjan & jochem-brouwer: On force-merge permissions, Jochem confirmed he now has force-merge permission."
+  },
+  {
+    "start": "00:34:49",
+    "end": "00:36:56",
+    "text": "Pooja Ranjan & SamWilsn: For test-case and reference-implementation formatting guidance, Sam suggested putting it in a comment in template.md. Office Hour #97 concluded yesterday, Sam is on calendar for #98, and editors are asked to book upcoming slots."
+  },
+  {
+    "start": "00:36:56",
+    "end": "00:46:29",
+    "text": "Reto (Retovision): Introduced himself and presented a multi-repo local build system for the Zola-based EIP working group (Issue #8). Starting from an EIPs or ERCs checkout, a single bootstrap command clones sibling repos (and optionally the preprocessor and eipw), supporting dirty edits, Zola serve, tiny-http preview, and local editorial lint/build parity with CI."
+  },
+  {
+    "start": "00:46:29",
+    "end": "00:49:21",
+    "text": "SamWilsn & Reto: Sam praised the contribution, asked if the ~2,000 LOC PR could be broken into smaller stacked PRs, and committed to starting review tomorrow as Reto works toward a launch-ready working group state."
+  },
+  {
+    "start": "00:49:21",
+    "end": "00:50:55",
+    "text": "Pooja Ranjan & Reto: Pooja invited Reto to schedule a dedicated Ecosystem Project Demo (using pre-recorded build video so viewers don't wait 10 minutes) via Cat Herders Discord."
+  },
+  {
+    "start": "00:50:55",
+    "end": "00:54:07",
+    "text": "Pooja Ranjan & SamWilsn: Pooja asked about adding a reverse-dependency preamble field (listing future EIPs that require an older EIP like 1559). Sam noted it can be generated and displayed in the new website UI without adding a retroactive preamble field, and Pooja agreed."
+  },
+  {
+    "start": "00:54:07",
+    "end": "00:54:39",
+    "text": "Pooja Ranjan: EIPIP meets every third Wednesday at 16:00 UTC. Thank you everyone for joining and see you at the next meeting!"
+  }
+]

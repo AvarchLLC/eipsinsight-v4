@@ -14,6 +14,7 @@ export const ROUTE_SOURCES: RouteSource[] = [
   { pattern: "/upgrade/:slug/devnet-inclusion", source: "src/app/upgrade/[slug]/devnet-inclusion/page.tsx" },
   { pattern: "/upgrade/:slug/client-priority", source: "src/app/upgrade/[slug]/client-priority/page.tsx" },
   { pattern: "/upgrade/:slug/test-complexity", source: "src/app/upgrade/[slug]/test-complexity/page.tsx" },
+  { pattern: "/adoption/contract/:address", source: "src/app/adoption/contract/[address]/page.tsx" },
   { pattern: "/upgrade/:slug/stakeholders", source: "src/app/upgrade/[slug]/stakeholders/page.tsx" },
   { pattern: "/analytics/contributors", source: "src/app/analytics/contributors/page.tsx" },
   { pattern: "/newsletter/unsubscribe", source: "src/app/newsletter/unsubscribe/page.tsx" },

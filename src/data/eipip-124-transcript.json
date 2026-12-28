@@ -1,0 +1,112 @@
+[
+  {
+    "start": "00:03:51",
+    "end": "00:04:40",
+    "text": "Pooja Ranjan: Welcome to EIPIP meeting number 124. This is issue number 1934 on the ethereum/pm GitHub repository. On the agenda we have Calls for Input, editors' discussion, discussions from the previous meeting, and EIPsInsight for the month. Sam, would you mind kicking off with Calls for Input?"
+  },
+  {
+    "start": "00:04:40",
+    "end": "00:05:30",
+    "text": "SamWilsn: First up is links to Unicode technical standards — there are two pull requests that need to be approved, linked in a comment on the CFI. Adding associate EIP editors finished; I'll be closing that in favor of adding a new tier of editors. Next up is removing 'online serial' from the citation, which closes on March 7th. Next is status tag in citation."
+  },
+  {
+    "start": "00:05:30",
+    "end": "00:08:27",
+    "text": "Pooja Ranjan: This PR fixes a bug on eips.ethereum.org where every proposal citation currently shows 'draft' even if it's Final like EIP-1. Based on the previous meeting, I removed it for Living and Final EIPs and kept it for Review and other statuses. Gajinder suggested showing it for everything except Living and Final so readers know a proposal is not ready. Editors, please share your input so we can merge or update the PR."
+  },
+  {
+    "start": "00:08:27",
+    "end": "00:09:11",
+    "text": "Pooja Ranjan: The last Call for Input is about an informational EIP (upgrade nomenclature proposal). While merging into Draft doesn't depend on it, editors asked whether such proposals should head to Final or Living."
+  },
+  {
+    "start": "00:09:11",
+    "end": "00:10:32",
+    "text": "xinbenlv & Pooja Ranjan: The difference between Living and Final is whether the EIP content is expected to be legitimately updated over time. Pooja noted past editors preferred Final (such as EIP-6953 on historical upgrade activation points), and Victor agreed the default should be Final if there's no strong preference."
+  },
+  {
+    "start": "00:10:32",
+    "end": "00:11:45",
+    "text": "SamWilsn: I'm in favor of going to Final whenever possible. We can make exceptions for our own internal governance documents (like EIP-1 and the handbook) where EIP editors are the authors and maintain them, but for external documents we shouldn't give them Living status."
+  },
+  {
+    "start": "00:11:45",
+    "end": "00:13:10",
+    "text": "xinbenlv & Pooja Ranjan: Agreed — Living requires an organization committed to maintaining it as author, so defaulting external informational EIPs to Final makes sense. Please add comments on the CFI so we can close it."
+  },
+  {
+    "start": "00:13:10",
+    "end": "00:14:52",
+    "text": "Pooja Ranjan & jochem-brouwer: Next is overwhelming GitHub mentions across ~600 open EIP/ERC PRs. Jochem noted that eip-bot @-mentions all EIP editors on every PR, flooding notifications and causing him to miss urgent mentions on other repositories."
+  },
+  {
+    "start": "00:14:52",
+    "end": "00:17:18",
+    "text": "xinbenlv & jochem-brouwer: Victor suggested email filters or custom search URLs; Jochem clarified he still wants direct human @-mentions to notify him, just not automated eip-bot @-mentions on every PR."
+  },
+  {
+    "start": "00:17:18",
+    "end": "00:20:30",
+    "text": "SamWilsn, Pooja Ranjan & jochem-brouwer: Sam proposed removing the @ from editor usernames in eip-bot. Pooja noted authors still need to know whom to ping, so Jochem and Pooja agreed the bot can list editor handles in backticks or a generic message without triggering @-mention notifications. Sam confirmed that's easy enough."
+  },
+  {
+    "start": "00:20:30",
+    "end": "00:22:30",
+    "text": "Pooja Ranjan & SamWilsn: Next, an asset-only PR for EIP-7904 pinged all editors without pinging the EIP-7904 author. Sam confirmed this is a known eip-bot architecture limitation where asset-only edits can't map to the parent EIP/author."
+  },
+  {
+    "start": "00:22:30",
+    "end": "00:24:03",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: On typo PRs where the author explicitly asks editors to close (e.g. EIP-7873), Jochem asked if eip-bot has a close command. Sam confirmed it does not (only stale-bot eventually closes PRs)."
+  },
+  {
+    "start": "00:24:03",
+    "end": "00:26:33",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: Pooja suggested specialized agents to flag/label low-hanging PRs. Both Jochem and Sam were clear that AI agents must not be given rights to close or merge PRs — closing and merging must remain a human job, though labeling/review hints are welcome."
+  },
+  {
+    "start": "00:26:33",
+    "end": "00:28:48",
+    "text": "Pooja Ranjan & jochem-brouwer: On force-merge permissions and author-rejected typo PRs (like EIP-7873), Jochem suggested letting EIP authors trigger closure via a 'Request changes' review."
+  },
+  {
+    "start": "00:28:48",
+    "end": "00:30:55",
+    "text": "Pooja Ranjan, SamWilsn & xinbenlv: On where to put reference-implementation and test-case documentation templates for new authors, Sam felt it belongs in CONTRIBUTING.md. Pooja agreed to add a section there, and Victor asked to be looped in to encourage more non-author reference implementations."
+  },
+  {
+    "start": "00:30:55",
+    "end": "00:31:51",
+    "text": "Pooja Ranjan: Action items from the last meeting look complete, and we need editors to sign up for March 3 and March 10 Office Hours."
+  },
+  {
+    "start": "00:31:51",
+    "end": "00:34:45",
+    "text": "Dhanush: Hey everyone, I'm Dhanush from the EIPsInsight team. First, we're proposing a new PR Board that classifies open PRs needing editor review by content type (typo, new EIP, status change, website, tooling/CI, EIP-1, content edit) and age since last reviewable event (>30 days, 14-30 days, new). Sam said it looks great and he'll check it out when reviewing."
+  },
+  {
+    "start": "00:34:45",
+    "end": "00:37:34",
+    "text": "Dhanush & Pooja Ranjan: Second, we built new Contributor Analysis pages with 30d / last month / last year / custom range filters, repo breakdowns (commits, PRs, reviews, comments), scoring, and individual contributor activity timelines. Victor praised the work, and Pooja asked editors whether to promote boards-new as the main EIP Board."
+  },
+  {
+    "start": "00:37:36",
+    "end": "00:38:29",
+    "text": "Dhanush: For February Insights: 10 Draft EIPs, 1 Draft ERC, 3 ERCs in Review, 3 in Last Call, 3 EIPs Final, 2 ERCs Final, 3 EIPs Stagnant, 1 ERC Withdrawn, and the top editor on the leaderboard is g11tech."
+  },
+  {
+    "start": "00:38:29",
+    "end": "00:40:09",
+    "text": "Pooja Ranjan & Dhanush: Pooja asked if EIPsInsight can track how many upgrade EIP authors are outside client dev teams to measure process decentralization. Dhanush agreed to look into it."
+  },
+  {
+    "start": "00:40:09",
+    "end": "00:41:53",
+    "text": "jochem-brouwer & Pooja Ranjan: Jochem noted examples like Charles Cooper (Vyper) and that EIP-1 plus core-dev calls can feel daunting for external contributors. Pooja agreed the boundary between EIP statuses and upgrade stages should be clearer."
+  },
+  {
+    "start": "00:41:53",
+    "end": "00:42:45",
+    "text": "Pooja Ranjan: That's it for today's agenda. Please review the open Calls for Input and sign up for upcoming Office Hours. Thank you all for joining!"
+  }
+]

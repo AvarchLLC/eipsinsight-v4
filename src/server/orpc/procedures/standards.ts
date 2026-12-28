@@ -466,13 +466,37 @@ const [statuses, types, categories] = await Promise.all([
         paramIdx++;
       }
       if (search && search.trim()) {
-        conditions.push(`(
-          u.eip_number::text ILIKE '%' || $${paramIdx} || '%'
-          OR COALESCE(u.title, '') ILIKE '%' || $${paramIdx} || '%'
-          OR COALESCE(u.author, '') ILIKE '%' || $${paramIdx} || '%'
-        )`);
-        params.push(search.trim());
-        paramIdx++;
+        const raw = search.trim();
+        const prefixed = raw.match(/^(eip|erc|rip)[-\s#]*(\d+)$/i);
+        const hashNum = raw.match(/^#(\d+)$/);
+        if (prefixed) {
+          const pRepo = `${prefixed[1].toLowerCase()}s`;
+          const pNum = prefixed[2];
+          conditions.push(`(
+            (u.repo_short = $${paramIdx} AND u.eip_number::text ILIKE $${paramIdx + 1} || '%')
+            OR COALESCE(u.title, '') ILIKE '%' || $${paramIdx + 2} || '%'
+            OR COALESCE(u.author, '') ILIKE '%' || $${paramIdx + 2} || '%'
+          )`);
+          params.push(pRepo, pNum, raw);
+          paramIdx += 3;
+        } else if (hashNum) {
+          const pNum = hashNum[1];
+          conditions.push(`(
+            u.eip_number::text ILIKE $${paramIdx} || '%'
+            OR COALESCE(u.title, '') ILIKE '%' || $${paramIdx + 1} || '%'
+            OR COALESCE(u.author, '') ILIKE '%' || $${paramIdx + 1} || '%'
+          )`);
+          params.push(pNum, raw);
+          paramIdx += 2;
+        } else {
+          conditions.push(`(
+            u.eip_number::text ILIKE '%' || $${paramIdx} || '%'
+            OR COALESCE(u.title, '') ILIKE '%' || $${paramIdx} || '%'
+            OR COALESCE(u.author, '') ILIKE '%' || $${paramIdx} || '%'
+          )`);
+          params.push(raw);
+          paramIdx++;
+        }
       }
 
       const whereClause = conditions.join(' AND ');

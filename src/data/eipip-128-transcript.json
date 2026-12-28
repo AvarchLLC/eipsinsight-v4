@@ -1,0 +1,97 @@
+[
+  {
+    "start": "00:04:25",
+    "end": "00:05:08",
+    "text": "Pooja Ranjan: Welcome to EIPIP meeting number 128, ethereum/pm issue 2106. On the agenda we have Calls for Input, editors' discussion, policy items, updates from earlier meetings, EIPsInsight, and a demo from the EIP Lab team. Over to you Sam for Calls for Input."
+  },
+  {
+    "start": "00:05:08",
+    "end": "00:07:20",
+    "text": "SamWilsn & Pooja Ranjan: CFI #393 (Unicode technical standards) is waiting for a second editor approval on the second PR. CFI #398 (Associate EIP Editors / Lightclient PR) is waiting for Matt to mark it ready for review. Sam briefly switched computers due to audio issues, and confirmed the last CFI item was merged."
+  },
+  {
+    "start": "00:07:20",
+    "end": "00:10:09",
+    "text": "Pooja Ranjan & jochem-brouwer: Discussed Issue #1658 on reducing duplication and drift between ethereum/EIPs and ethereum/ERCs (e.g. duplicate EIP-1 PRs). Jochem supported Ryan's shared-infrastructure repo idea."
+  },
+  {
+    "start": "00:10:09",
+    "end": "00:12:55",
+    "text": "SamWilsn, jochem-brouwer & Pooja Ranjan: Sam noted EIPSWG is the long-term fix; short-term options are git submodules or cloning a 3rd repo at build time. Jochem and Pooja leaned toward submodules if clearly documented in the README, and Sam agreed to write up an issue for community contributors."
+  },
+  {
+    "start": "00:12:55",
+    "end": "00:16:48",
+    "text": "Pooja Ranjan, SamWilsn & jochem-brouwer: On Glamsterdam, Sam noted the PR awaiting his approval needs a rebase after EIP-7928 merged (he'll approve so it merges once Pooja rebases). For EIP-8037 (Maria's PR #11879), ~10 dependency EIPs must move to Review first; Pooja opened PRs for each dependency."
+  },
+  {
+    "start": "00:16:48",
+    "end": "00:21:08",
+    "text": "jochem-brouwer, SamWilsn & Pooja Ranjan: Jochem noted repricing EIPs (EIP-8037, EIP-2780, EIP-8038) still have conflicting definitions while spec changes continue, though he and Sam agreed moving them to Review is acceptable (consistency required before Last Call/Final). Pooja will follow up with authors and ACD."
+  },
+  {
+    "start": "00:21:08",
+    "end": "00:24:02",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: Reviewed EIP-1 PR #11845 removing the deprecated execution-spec-tests URL (migrated to execution-specs). Confirmed EIP-5757's removal rule allows direct removal without a CFI, needing 2 editor approvals. Also flagged 5 cleanup issues/PRs for editors to close."
+  },
+  {
+    "start": "00:24:02",
+    "end": "00:26:59",
+    "text": "jochem-brouwer & SamWilsn: Under policy discussion, Jochem proposed updating eth-bot squash-merges to include commit authors/co-authors and the PR number in commit messages. Sam agreed both are easy and unobjectionable; Jochem will open issues."
+  },
+  {
+    "start": "00:26:59",
+    "end": "00:29:32",
+    "text": "jochem-brouwer & SamWilsn: Discussed eipw rules: Jochem will send Sam an example where first-reference EIP/ERC linking didn't trigger, open an issue to enforce RFC 2119 and RFC 8174 URLs, and Sam noted someone opened a PR 11 hours ago to enforce the exact CC0 copyright waiver."
+  },
+  {
+    "start": "00:29:32",
+    "end": "00:33:30",
+    "text": "jochem-brouwer & SamWilsn: Discussed external Solidity library imports (e.g. @permit2/interfaces). Agreed to disallow external imports in Specification sections (interfaces must be copied inline) while allowing them in non-normative Reference Implementation sections."
+  },
+  {
+    "start": "00:33:30",
+    "end": "00:35:43",
+    "text": "jochem-brouwer & SamWilsn: Agreed eipw should enforce that uppercase RFC 2119 keywords (MUST, SHOULD, etc.) only appear in the Specification section and use lowercase elsewhere (such as Security Considerations)."
+  },
+  {
+    "start": "00:35:43",
+    "end": "00:37:04",
+    "text": "jochem-brouwer & SamWilsn: On renaming the default branch from 'master' to 'main', Sam advised keeping 'master' ('not broken, don't change it') so downstream tooling and scripts don't break; Jochem agreed."
+  },
+  {
+    "start": "00:37:04",
+    "end": "00:46:30",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: Discussed EIP-7723 (network upgrade inclusion stages) and Glamsterdam Meta (EIP-7773). Jochem noted DFI (Declined) EIPs in Draft block moving 7773 to Review unless removed (git history preserves them). Pooja flagged 3 needed fixes in 7723: 'statuses' vs 'stages' (PR open since Jan), removing DFI at Review, and Core-EIP scope alignment across Fusaka/Glamsterdam."
+  },
+  {
+    "start": "00:46:30",
+    "end": "00:51:15",
+    "text": "jochem-brouwer, SamWilsn & Pooja Ranjan: Jochem and Sam noted EIP-7723 / fork process belongs to Core Devs (ACD), not EIP editors. Pooja agreed to bring the inconsistencies and PRs to the next ACD agenda."
+  },
+  {
+    "start": "00:51:15",
+    "end": "00:55:20",
+    "text": "Pooja Ranjan & SamWilsn: Discussed formalizing editor merge discretion without author approval. Sam opposed merging substantive changes on non-Final EIPs without author approval (typos only), while agreeing it's fine to formalize in CONTRIBUTING.md or EIP-1 that Final EIPs pending >2 weeks can be merged by 2 editors."
+  },
+  {
+    "start": "00:55:20",
+    "end": "00:56:41",
+    "text": "Pooja Ranjan: Thanked Jochem for reviewing the Dispute Resolution Working Group doc, noted she replied to his comments, asked Sam to take a look, and suggested starting with 2-3 core disputes."
+  },
+  {
+    "start": "00:56:41",
+    "end": "00:57:35",
+    "text": "Reto (Retovision): Reported foundational progress on the EIP Working Group multi-repo local build system: the first two PRs are merged (including repo manifest work), with remaining PRs in review."
+  },
+  {
+    "start": "00:57:35",
+    "end": "01:04:37",
+    "text": "EVVM Team & Okan: Gave a quick preview of EIP Lab, an AI-assisted tool using the EVVM stack to emulate opcodes and protocol changes as smart contracts for rapid testing (demonstrated with EIP-8034 and noting EIP-8250). Full demo deferred to the next call."
+  },
+  {
+    "start": "01:04:37",
+    "end": "01:06:15",
+    "text": "Pooja Ranjan, SamWilsn & jochem-brouwer: Noted the August 4 Office Hour slot is still open, and scheduled EIPIP Meeting #129 for August 12, 2026 (with Aug 19 as fallback). Thank you everyone!"
+  }
+]

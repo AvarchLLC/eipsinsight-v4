@@ -1,0 +1,107 @@
+[
+  {
+    "start": "00:02:47",
+    "end": "00:03:34",
+    "text": "Pooja Ranjan: Welcome to EIPIP meeting 127 on June 3rd (moved earlier this month from the usual third Wednesday). On the agenda we have Calls for Input, editor discussions, and EIP/ERC insights. Sam, over to you for Calls for Input."
+  },
+  {
+    "start": "00:03:34",
+    "end": "00:04:24",
+    "text": "SamWilsn: Allow links to Unicode technical standards needs approvals on two linked PRs before we can close it. Associate EIP editors is waiting on PR review from me. And for OWASP, CTPA, and CAI external links, I don't think we need that CFI anymore since their licenses allow us to republish them, so I'll close it if there's no objection."
+  },
+  {
+    "start": "00:04:24",
+    "end": "00:06:38",
+    "text": "jochem-brouwer & SamWilsn: Jochem noted external resource longevity for ERCs could become a recurring topic if a resource goes down later; Sam pointed to EIP-5757 and Jochem agreed to skip deeper discussion for now."
+  },
+  {
+    "start": "00:06:38",
+    "end": "00:07:22",
+    "text": "Pooja Ranjan: On CFI #405 (adding status tag in citation), we closed the CFI last meeting, and the PR just needs one more editor approval (requires two) to merge. Next is editors' discussion, starting with authorship changes from Jochem."
+  },
+  {
+    "start": "00:07:22",
+    "end": "00:10:33",
+    "text": "jochem-brouwer & SamWilsn: Jochem raised Greg's Discord request to add his GitHub handle to an EIP, noting he can't self-approve and also removed other authors' handles and emails. Sam said email-only approvals can be verified by emailing the address, while Jochem argued one author shouldn't be able to remove other authors' handles/merge rights."
+  },
+  {
+    "start": "00:10:33",
+    "end": "00:13:22",
+    "text": "SamWilsn & Pooja Ranjan: Sam noted current rules allow any author to edit/remove authors (which helps if a handle is compromised or unresponsive), whereas Pooja warned a malicious author could silently remove co-authors' merge rights and suggested allowing additions while requiring a documented process for deletions."
+  },
+  {
+    "start": "00:13:22",
+    "end": "00:16:48",
+    "text": "jochem-brouwer, SamWilsn & Pooja Ranjan: Jochem agreed authors should be able to edit or remove themselves, not delete other authors (except editor-handled security incidents). Sam agreed this is controversial and suggested writing a Call for Input to define an authorship-change policy."
+  },
+  {
+    "start": "00:16:48",
+    "end": "00:19:01",
+    "text": "jochem-brouwer: Next is EIP prioritization in the review process. Normally we review oldest-first, but authors frequently ask for urgent reviews right before All Core Devs (ACD) calls (e.g. Greg 3 hours before today's call). Should governance-critical ACD EIPs be prioritized?"
+  },
+  {
+    "start": "00:19:01",
+    "end": "00:21:27",
+    "text": "SamWilsn & jochem-brouwer: Sam agreed that if a PR is linked on the ACD agenda (top post or comments), that's an objective and neutral criterion to prioritize reviewing it."
+  },
+  {
+    "start": "00:21:27",
+    "end": "00:23:45",
+    "text": "Pooja Ranjan & jochem-brouwer: Pooja offered to check ACD agendas and comments every Tuesday morning and highlight those PRs at the top of Office Hours agendas, followed by oldest-first and PRs with authors on the call."
+  },
+  {
+    "start": "00:23:45",
+    "end": "00:27:32",
+    "text": "Pooja Ranjan: Next is the proposed Dispute Resolution Working Group. Pooja shared a high-level proposal document asking editors to help define dispute categories, scope, and where guidelines should live (EIP-1, CONTRIBUTING.md, or a separate Meta EIP) so contributors have clear processes."
+  },
+  {
+    "start": "00:27:32",
+    "end": "00:32:22",
+    "text": "SamWilsn, jochem-brouwer & Pooja Ranjan: Sam favored minimizing editor involvement and letting authors resolve authorship disputes by forking to a new EIP number. Jochem suggested focusing a working group on closing process-abuse loopholes (aligned with Code of Conduct), while Pooja argued duplicate-content EIPs confuse clients and the community."
+  },
+  {
+    "start": "00:32:22",
+    "end": "00:38:24",
+    "text": "SamWilsn, jochem-brouwer, Reto & Pooja Ranjan: Debated whether duplicate-content forked EIPs cause confusion (Sam argued identical specs don't diverge; Jochem noted ACD picks the canonical EIP; Reto & Pooja warned against setting a precedent of duplicating EIPs like EIP-1559)."
+  },
+  {
+    "start": "00:38:24",
+    "end": "00:41:38",
+    "text": "Pooja Ranjan & jochem-brouwer: Pooja also shared a lightweight Dispute Resolution Guidelines doc covering 4 common ecosystem scenarios. Jochem agreed to read it and leave comments async on Discord."
+  },
+  {
+    "start": "00:41:38",
+    "end": "00:42:56",
+    "text": "Pooja Ranjan & SamWilsn: Confirmed the eth-bot comment fix PR was merged and its issue closed. EIP numbering automation (Issue #14) is still in progress with the EF team; Pooja will check with David next week."
+  },
+  {
+    "start": "00:42:56",
+    "end": "00:47:25",
+    "text": "Pooja Ranjan, Reto & SamWilsn: Sam and Reto agreed to set up a 15-minute regular sync via email/Telegram to move through the EIP Working Group Rust rewrite PRs. Another call participant volunteered to help review the Rust rendering PRs, and Reto agreed to link the tracking comment in Issue #2086."
+  },
+  {
+    "start": "00:47:25",
+    "end": "00:48:41",
+    "text": "Pooja Ranjan & SamWilsn: Pooja flagged that the Drafts list on eips.ethereum.org was broken/missing; Sam diagnosed Jekyll picking up a template file as an EIP and opened a PR during the call to change its extension."
+  },
+  {
+    "start": "00:48:41",
+    "end": "00:51:39",
+    "text": "Pooja Ranjan: Celebrated the 100th EIP Editing Office Hour (2-hour session by Sam) where ERC-4337 (from 2021) was finally merged to Final, alongside a live Office Hours dashboard experiment. Reminded editors to book Office Hours slots beyond the next 2 weeks."
+  },
+  {
+    "start": "00:51:39",
+    "end": "00:53:51",
+    "text": "Pooja Ranjan: Early June insights (June 3): 2 ERCs moved to Final, 2 to Last Call, 1 to Review, and 3 in Draft. Also thanked Sam for already opening the PR to fix the Jekyll template bug."
+  },
+  {
+    "start": "00:53:51",
+    "end": "00:56:36",
+    "text": "jochem-brouwer, SamWilsn & Pooja Ranjan: Jochem noted oldest-first review order isn't codified in EIP-5069 or the editor handbook; Sam confirmed editors only need a credibly neutral prioritization approach. Pooja highlighted eipsinsight.com/board for filtering Waiting-on-Editor PRs oldest-first."
+  },
+  {
+    "start": "00:56:36",
+    "end": "00:58:58",
+    "text": "Pooja Ranjan, jochem-brouwer & SamWilsn: Scheduled EIPIP Meeting #128 for July 8, 2026 (skipping July 1 holiday). Jochem agreed to write the Call for Input on authorship changes. Thank you everyone!"
+  }
+]
