@@ -284,6 +284,56 @@ export const insightsProcedures = {
         closed: Number(r.closed),
       }));
 
+      // 8b. Canonical Reviewers & Associate Editors activity in year
+      const reviewerRows = await prisma.$queryRaw<
+        Array<{
+          actor: string;
+          role: string;
+          reviewed: bigint;
+          commented: bigint;
+          committed: bigint;
+          closed: bigint;
+        }>
+      >`
+        SELECT
+          CASE
+            WHEN LOWER(actor) = 'marc harvey-hill' THEN 'Marchhill'
+            ELSE actor
+          END AS actor,
+          CASE
+            WHEN LOWER(actor) = 'abcoathup' THEN 'ASSOCIATE_EDITOR'
+            ELSE 'REVIEWER'
+          END AS role,
+          COUNT(*) FILTER (WHERE action_type = 'reviewed')::bigint AS reviewed,
+          COUNT(*) FILTER (WHERE action_type IN ('commented', 'issue_commented'))::bigint AS commented,
+          COUNT(*) FILTER (WHERE action_type = 'committed')::bigint AS committed,
+          COUNT(*) FILTER (WHERE action_type IN ('closed', 'issue_closed'))::bigint AS closed
+        FROM contributor_activity
+        WHERE occurred_at >= ${startDate}::date
+          AND occurred_at < ${endDate}::date
+          AND (
+            role = 'REVIEWER'
+            OR LOWER(actor) IN (
+              'bomanaps', 'marchhill', 'marc harvey-hill', 'skandabhat',
+              'advaita-saha', 'nalepae', 'daniellehrner', 'jtraglia', 'abcoathup'
+            )
+          )
+          AND actor IS NOT NULL
+          AND actor NOT ILIKE '%[bot]%'
+          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot', 'lightclient', 'samwilsn', 'xinbenlv', 'g11tech', 'jochem-brouwer')
+        GROUP BY 1, 2
+        ORDER BY reviewed DESC, commented DESC, committed DESC
+        LIMIT 15
+      `;
+      const reviewerActivity = reviewerRows.map((r) => ({
+        actor: r.actor,
+        role: r.role,
+        reviewed: Number(r.reviewed),
+        commented: Number(r.commented),
+        committed: Number(r.committed),
+        closed: Number(r.closed),
+      }));
+
       // 9. Protocol calls in year (ACDE, ACDC, ACDT, breakouts, etc.)
       const protocolCallSeriesRows = await prisma.$queryRaw<
         Array<{
@@ -357,6 +407,7 @@ export const insightsProcedures = {
         finalizedProposals,
         topAuthors,
         editorActivity,
+        reviewerActivity,
       };
     }),
 

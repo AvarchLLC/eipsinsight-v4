@@ -716,13 +716,13 @@ export default function YearInReviewClient({ year }: { year: number }) {
             </div>
           </section>
 
-          {/* Section 03: Editorial & Contributor Activity */}
-          <section id="contributors" className="scroll-mt-20">
+          {/* Section 03: Editorial, Reviewer & Contributor Activity */}
+          <section id="contributors" className="scroll-mt-20 space-y-6">
             <SectionHead
-              eyebrow="03 · Editors & Contributors"
-              title="Editorial Reviews & Active Contributors"
-              description="Canonical editor review throughput and top active contributors (reviews, comments, commits, merges)."
-              action={<CopyAnchorButton anchor="contributors" label="Editors & Contributors" />}
+              eyebrow="03 · Editors, Reviewers & Contributors"
+              title="Editorial Reviews, Reviewers & Active Contributors"
+              description="Canonical editor throughput, associate editor & reviewer activity, and top active contributors."
+              action={<CopyAnchorButton anchor="contributors" label="Editors, Reviewers & Contributors" />}
             />
 
             <div className="grid gap-6 lg:grid-cols-2">
@@ -732,7 +732,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
                   <div className="flex items-center gap-2">
                     <GitPullRequest className="h-4 w-4 text-[var(--brand)]" />
                     <h3 className="text-sm font-semibold text-[var(--ink)]">
-                      Editorial Activity ({year})
+                      Canonical Editors ({year})
                     </h3>
                   </div>
                   <Link
@@ -804,8 +804,90 @@ export default function YearInReviewClient({ year }: { year: number }) {
                 </div>
               </div>
 
-              {/* Top Contributors (Paginated 5 per page) */}
+              {/* Reviewers & Associate Editors */}
               <div className="overflow-hidden rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--surface)]">
+                <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-[var(--brand)]" />
+                    <h3 className="text-sm font-semibold text-[var(--ink)]">
+                      Reviewers & Associate Editors ({year})
+                    </h3>
+                  </div>
+                  <Link
+                    href="/analytics/reviewers"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-[var(--brand)] hover:underline"
+                  >
+                    Reviewers Hub <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                      <tr>
+                        <th className="px-5 py-2.5">Reviewer</th>
+                        <th className="px-3 py-2.5">Role</th>
+                        <th className="px-3 py-2.5 text-right">Reviews</th>
+                        <th className="px-3 py-2.5 text-right">Comments</th>
+                        <th className="px-5 py-2.5 text-right">Commits</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)]">
+                      {!data.reviewerActivity || data.reviewerActivity.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+                            No reviewer activity recorded for {year}.
+                          </td>
+                        </tr>
+                      ) : (
+                        data.reviewerActivity.slice(0, 6).map((rev) => (
+                          <tr key={`${rev.actor}-${rev.role}`} className="hover:bg-[var(--surface-2)]/60">
+                            <td className="px-5 py-2.5">
+                              <Link
+                                href={`/contributors/${encodeURIComponent(rev.actor)}`}
+                                className="flex items-center gap-2.5 hover:underline"
+                              >
+                                {actorAvatar(rev.actor) ? (
+                                  <img
+                                    src={actorAvatar(rev.actor)}
+                                    alt={rev.actor}
+                                    className="h-6 w-6 rounded-full border border-[var(--border)]"
+                                  />
+                                ) : (
+                                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-2)] font-mono text-[10px]">
+                                    {rev.actor.slice(0, 2).toUpperCase()}
+                                  </div>
+                                )}
+                                <span className="font-mono text-xs font-medium text-[var(--ink)]">
+                                  {rev.actor}
+                                </span>
+                              </Link>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <LedgerBadge
+                                token={rev.role === "ASSOCIATE_EDITOR" ? "associate-editor" : "reviewer"}
+                                label={rev.role === "ASSOCIATE_EDITOR" ? "Associate" : "Reviewer"}
+                              />
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono text-xs font-semibold tabular-nums text-[var(--ink)]">
+                              {rev.reviewed}
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+                              {rev.commented}
+                            </td>
+                            <td className="px-5 py-2.5 text-right font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+                              {rev.committed}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* Top Contributors (Paginated 5 per page) */}
+            <div className="overflow-hidden rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--surface)]">
                 <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-[var(--brand)]" />
@@ -906,7 +988,6 @@ export default function YearInReviewClient({ year }: { year: number }) {
                     </div>
                   </div>
                 )}
-              </div>
             </div>
           </section>
 
