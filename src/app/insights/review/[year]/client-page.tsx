@@ -30,6 +30,7 @@ import { ChartFooter } from "@/components/chart-footer";
 import { InlineBrandLoader } from "@/components/inline-brand-loader";
 import { OFFICE_HOUR_MEETINGS } from "@/data/office-hour-meetings.generated";
 import { EIPIP_MEETINGS } from "@/data/eipip-meetings.generated";
+import { CALL_SERIES } from "@/data/call-series";
 
 type YearInReviewData = Awaited<ReturnType<typeof client.insights.getYearInReview>>;
 
@@ -103,6 +104,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
   const [finalCategory, setFinalCategory] = useState<string>("ALL");
   const [finalPage, setFinalPage] = useState(1);
   const [contribPage, setContribPage] = useState(1);
+  const [decisionPage, setDecisionPage] = useState(1);
 
   const currentYear = new Date().getFullYear();
   const allYears = useMemo(
@@ -121,6 +123,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
         setData(res);
         setFinalPage(1);
         setContribPage(1);
+        setDecisionPage(1);
       })
       .catch((err) => {
         if (!active) return;
@@ -192,6 +195,19 @@ export default function YearInReviewClient({ year }: { year: number }) {
         contribPage * PAGE_SIZE
       ),
     [data, contribPage]
+  );
+
+  const decisionTotalPages = useMemo(
+    () => Math.max(1, Math.ceil((data?.recentKeyDecisions?.length || 0) / PAGE_SIZE)),
+    [data]
+  );
+  const pagedDecisions = useMemo(
+    () =>
+      (data?.recentKeyDecisions || []).slice(
+        (decisionPage - 1) * PAGE_SIZE,
+        decisionPage * PAGE_SIZE
+      ),
+    [data, decisionPage]
   );
 
   const chartPalette = useMemo(() => {
@@ -320,6 +336,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
       `PRs Opened,${data.prsOpened}`,
       `PRs Merged,${data.prsMerged}`,
       `Active Contributors,${data.activeContributors}`,
+      `Protocol Calls,${data.protocolCallsCount}`,
       "",
       "Finalized Proposals",
       "Number,Title,Category,Repo,Finalized At",
@@ -365,7 +382,8 @@ export default function YearInReviewClient({ year }: { year: number }) {
     (data.proposedCount === 0 &&
       data.finalizedCount === 0 &&
       data.totalStatusTransitions === 0 &&
-      data.prsOpened === 0);
+      data.prsOpened === 0 &&
+      data.protocolCallsCount === 0);
 
   return (
     <div className="pb-16">
@@ -428,7 +446,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
         <div className="wrap space-y-12 pt-8">
           {/* Executive KPI Strip */}
           <section aria-label="Annual summary metrics">
-            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--border)] sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--border)] sm:grid-cols-3 lg:grid-cols-7">
               {[
                 { label: "Proposals Created", value: data.proposedCount, sub: "New EIPs & ERCs" },
                 { label: "Finalized", value: data.finalizedCount, sub: "Reached Final" },
@@ -436,6 +454,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
                 { label: "PRs Opened", value: data.prsOpened, sub: "Across all repos" },
                 { label: "PRs Merged", value: data.prsMerged, sub: "Landed in main" },
                 { label: "Active Contributors", value: data.activeContributors, sub: "Distinct actors" },
+                { label: "Protocol Calls", value: data.protocolCallsCount, sub: "ACD & breakouts" },
               ].map((kpi) => (
                 <div key={kpi.label} className="bg-[var(--surface)] p-4">
                   <p className="eyebrow text-[10px]">{kpi.label}</p>
@@ -891,14 +910,151 @@ export default function YearInReviewClient({ year }: { year: number }) {
             </div>
           </section>
 
-          {/* Section 04: Governance Calls & Hubs */}
-          <section id="governance" className="scroll-mt-20">
+          {/* Section 04: Protocol Calls & Governance */}
+          <section id="governance" className="scroll-mt-20 space-y-6">
             <SectionHead
-              eyebrow="04 · Governance & Upgrades"
-              title={`Calls & Process Tracking (${year})`}
-              description="Direct links to EIP Editing Office Hours, EIPIP governance meetings, and ACD upgrade scope."
-              action={<CopyAnchorButton anchor="governance" label="Governance & Upgrades" />}
+              eyebrow="04 · Protocol Calls & Governance"
+              title={`Calls, Decisions & Upgrades (${year})`}
+              description={`${data.protocolCallsCount} indexed protocol calls alongside EIP Editing Office Hours, EIPIP governance meetings, and ACD upgrade scope.`}
+              action={<CopyAnchorButton anchor="governance" label="Protocol Calls & Governance" />}
             />
+
+            {/* Protocol Calls by Series */}
+            {data.protocolCallsBySeries.length > 0 && (
+              <div className="rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--ink)]">
+                      Protocol Calls by Series ({year})
+                    </h3>
+                    <p className="text-xs text-[var(--ink-muted)]">
+                      {data.protocolCallsCount} calls across {data.protocolCallsBySeries.length} working groups & core series
+                    </p>
+                  </div>
+                  <Link
+                    href="/calls"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-[var(--brand)] hover:underline"
+                  >
+                    Open Protocol Calls Hub <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {data.protocolCallsBySeries.map((s) => {
+                    const meta = CALL_SERIES[s.series];
+                    return (
+                      <Link
+                        key={s.series}
+                        href={`/calls/${encodeURIComponent(s.series)}`}
+                        className="inline-flex items-center gap-2 rounded-[var(--l-radius-control)] border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 transition-colors hover:border-[var(--brand)]"
+                      >
+                        <LedgerBadge
+                          token={meta?.token || "standards"}
+                          label={meta?.short || s.series.toUpperCase()}
+                        />
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--ink)]">
+                          {s.count}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Recent Key Decisions from Protocol Calls */}
+            {data.recentKeyDecisions.length > 0 && (
+              <div className="overflow-hidden rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--surface)]">
+                <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
+                  <h3 className="text-sm font-semibold text-[var(--ink)]">
+                    Key Protocol Call Decisions ({year})
+                  </h3>
+                  <span className="font-mono text-xs text-[var(--ink-muted)]">
+                    Latest {data.recentKeyDecisions.length} calls with recorded decisions
+                  </span>
+                </div>
+                <div className="divide-y divide-[var(--border)]">
+                  {pagedDecisions.map((item) => {
+                    const meta = CALL_SERIES[item.series];
+                    const decisionsArr = Array.isArray(item.keyDecisions)
+                      ? item.keyDecisions
+                      : [];
+                    const firstDecision =
+                      typeof decisionsArr[0] === "string"
+                        ? decisionsArr[0]
+                        : decisionsArr[0] && typeof decisionsArr[0] === "object"
+                          ? String(
+                              (decisionsArr[0] as Record<string, unknown>).summary ??
+                                (decisionsArr[0] as Record<string, unknown>).decision ??
+                                (decisionsArr[0] as Record<string, unknown>).text ??
+                                ""
+                            )
+                          : "";
+                    const callHref = item.callNumber
+                      ? `/calls/${encodeURIComponent(item.series)}/${encodeURIComponent(item.callNumber)}`
+                      : `/calls/${encodeURIComponent(item.series)}`;
+
+                    return (
+                      <Link
+                        key={`${item.series}-${item.callNumber}-${item.occurredOn}`}
+                        href={callHref}
+                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[var(--surface-2)]/60"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <LedgerBadge
+                              token={meta?.token || "standards"}
+                              label={`${meta?.short || item.series.toUpperCase()}${item.callNumber ? ` #${item.callNumber}` : ""}`}
+                            />
+                            <span className="text-xs font-medium text-[var(--ink)]">
+                              {item.displayName || meta?.label || item.series}
+                            </span>
+                            {decisionsArr.length > 0 && (
+                              <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                                · {decisionsArr.length} decision{decisionsArr.length === 1 ? "" : "s"}
+                              </span>
+                            )}
+                          </div>
+                          {firstDecision && (
+                            <p className="line-clamp-1 text-xs text-[var(--ink-muted)]">
+                              {firstDecision}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 font-mono text-xs text-[var(--ink-muted)]">
+                          <span>{item.occurredOn}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[var(--brand)]" />
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+                {data.recentKeyDecisions.length > PAGE_SIZE && (
+                  <div className="flex items-center justify-between border-t border-[var(--border)] px-5 py-2.5 font-mono text-xs text-[var(--ink-muted)]">
+                    <span>
+                      Page {decisionPage} / {decisionTotalPages}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={decisionPage <= 1}
+                        onClick={() => setDecisionPage((p) => Math.max(1, p - 1))}
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={decisionPage >= decisionTotalPages}
+                        onClick={() => setDecisionPage((p) => Math.min(decisionTotalPages, p + 1))}
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid gap-4 md:grid-cols-3">
               <Link

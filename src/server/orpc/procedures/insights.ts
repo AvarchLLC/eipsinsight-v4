@@ -284,6 +284,60 @@ export const insightsProcedures = {
         closed: Number(r.closed),
       }));
 
+      // 9. Protocol calls in year (ACDE, ACDC, ACDT, breakouts, etc.)
+      const protocolCallSeriesRows = await prisma.$queryRaw<
+        Array<{
+          series: string;
+          count: bigint;
+          latest_date: Date;
+          latest_call_number: string | null;
+        }>
+      >`
+        SELECT
+          series,
+          COUNT(*)::bigint AS count,
+          MAX(occurred_on) AS latest_date,
+          MAX(call_number) AS latest_call_number
+        FROM protocol_calls
+        WHERE occurred_on >= ${startDate}::date
+          AND occurred_on < ${endDate}::date
+        GROUP BY series
+        ORDER BY count DESC, series ASC
+      `;
+      const protocolCallsBySeries = protocolCallSeriesRows.map((r) => ({
+        series: r.series,
+        count: Number(r.count),
+        latestDate: r.latest_date.toISOString().slice(0, 10),
+        latestCallNumber: r.latest_call_number,
+      }));
+      const protocolCallsCount = protocolCallsBySeries.reduce((acc, r) => acc + r.count, 0);
+
+      const recentDecisionRows = await prisma.protocol_calls.findMany({
+        where: {
+          occurred_on: { gte: startDate, lt: endDate },
+          key_decisions: { not: undefined },
+        },
+        orderBy: [{ occurred_on: 'desc' }],
+        take: 15,
+        select: {
+          series: true,
+          call_number: true,
+          occurred_on: true,
+          display_name: true,
+          key_decisions: true,
+        },
+      });
+      const recentKeyDecisions = recentDecisionRows
+        .filter((r) => Array.isArray(r.key_decisions) ? r.key_decisions.length > 0 : Boolean(r.key_decisions))
+        .slice(0, 10)
+        .map((r) => ({
+          series: r.series,
+          callNumber: r.call_number,
+          occurredOn: r.occurred_on.toISOString().slice(0, 10),
+          displayName: r.display_name,
+          keyDecisions: r.key_decisions,
+        }));
+
       return {
         year: input.year,
         proposedCount,
@@ -293,6 +347,9 @@ export const insightsProcedures = {
         prsOpened,
         prsMerged,
         prsClosedUnmerged,
+        protocolCallsCount,
+        protocolCallsBySeries,
+        recentKeyDecisions,
         monthlyActivity,
         statusBreakdown,
         categoryBreakdown,
