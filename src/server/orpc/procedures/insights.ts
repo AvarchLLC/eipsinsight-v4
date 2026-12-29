@@ -157,6 +157,130 @@ export const insightsProcedures = {
       const prsMerged = repoBreakdown.reduce((acc, r) => acc + r.prsMerged, 0);
       const prsClosedUnmerged = repoBreakdown.reduce((acc, r) => acc + r.prsClosedUnmerged, 0);
 
+      // 5b. Monthly PR activity (opened, merged, closed unmerged) & velocity
+      const prMonthlyRows = await prisma.$queryRaw<
+        Array<{ month: number; opened: bigint; merged: bigint; closed_unmerged: bigint }>
+      >`
+        WITH months AS (
+          SELECT generate_series(1, 12) AS month
+        ),
+        opened_m AS (
+          SELECT EXTRACT(MONTH FROM created_at)::int AS month, COUNT(*)::bigint AS cnt
+          FROM pull_requests
+          WHERE created_at >= ${startDate}::date AND created_at < ${endDate}::date
+          GROUP BY 1
+        ),
+        merged_m AS (
+          SELECT EXTRACT(MONTH FROM merged_at)::int AS month, COUNT(*)::bigint AS cnt
+          FROM pull_requests
+          WHERE merged_at >= ${startDate}::date AND merged_at < ${endDate}::date
+          GROUP BY 1
+        ),
+        closed_m AS (
+          SELECT EXTRACT(MONTH FROM closed_at)::int AS month, COUNT(*)::bigint AS cnt
+          FROM pull_requests
+          WHERE closed_at >= ${startDate}::date AND closed_at < ${endDate}::date AND merged_at IS NULL
+          GROUP BY 1
+        )
+        SELECT
+          m.month,
+          COALESCE(o.cnt, 0::bigint) AS opened,
+          COALESCE(mg.cnt, 0::bigint) AS merged,
+          COALESCE(c.cnt, 0::bigint) AS closed_unmerged
+        FROM months m
+        LEFT JOIN opened_m o ON o.month = m.month
+        LEFT JOIN merged_m mg ON mg.month = m.month
+        LEFT JOIN closed_m c ON c.month = m.month
+        ORDER BY m.month ASC
+      `;
+      const monthlyPrActivity = prMonthlyRows.map((r) => ({
+        month: new Date(Date.UTC(2000, Number(r.month) - 1, 1)).toLocaleString('en-US', {
+          month: 'short',
+          timeZone: 'UTC',
+        }),
+        opened: Number(r.opened),
+        merged: Number(r.merged),
+        closedUnmerged: Number(r.closed_unmerged),
+      }));
+
+      const prVelocityRows = await prisma.$queryRaw<
+        Array<{ median_hours: number | null; total_commits: bigint; total_reviews: bigint; total_comments: bigint }>
+      >`
+        SELECT
+          PERCENTILE_CONT(0.5) WITHIN GROUP (
+            ORDER BY EXTRACT(EPOCH FROM (merged_at - created_at)) / 3600.0
+          ) FILTER (WHERE merged_at >= ${startDate}::date AND merged_at < ${endDate}::date AND created_at IS NOT NULL) AS median_hours,
+          COALESCE(SUM(num_commits) FILTER (WHERE merged_at >= ${startDate}::date AND merged_at < ${endDate}::date), 0)::bigint AS total_commits,
+          COALESCE(SUM(num_reviews) FILTER (WHERE created_at >= ${startDate}::date AND created_at < ${endDate}::date), 0)::bigint AS total_reviews,
+          COALESCE(SUM(num_comments) FILTER (WHERE created_at >= ${startDate}::date AND created_at < ${endDate}::date), 0)::bigint AS total_comments
+        FROM pull_requests
+      `;
+      const prVelocity = {
+        medianHoursToMerge:
+          prVelocityRows[0]?.median_hours != null
+            ? Math.round(Number(prVelocityRows[0].median_hours) * 10) / 10
+            : null,
+        totalCommitsMerged: Number(prVelocityRows[0]?.total_commits || 0),
+        totalReviewsOnPrs: Number(prVelocityRows[0]?.total_reviews || 0),
+        totalCommentsOnPrs: Number(prVelocityRows[0]?.total_comments || 0),
+      };
+
+      const topPrRows = await prisma.$queryRaw<
+        Array<{
+          pr_number: number;
+          title: string | null;
+          author: string | null;
+          repo: string | null;
+          state: string | null;
+          num_reviews: number | null;
+          num_comments: number | null;
+          num_commits: number | null;
+          created_at: Date | null;
+          merged_at: Date | null;
+        }>
+      >`
+        SELECT
+          p.pr_number,
+          p.title,
+          p.author,
+          LOWER(SPLIT_PART(r.name, '/', 2)) AS repo,
+          p.state,
+          p.num_reviews,
+          p.num_comments,
+          p.num_commits,
+          p.created_at,
+          p.merged_at
+        FROM pull_requests p
+        LEFT JOIN repositories r ON r.id = p.repository_id
+        WHERE p.created_at >= ${startDate}::date AND p.created_at < ${endDate}::date
+        ORDER BY (COALESCE(p.num_reviews, 0) + COALESCE(p.num_comments, 0)) DESC, p.created_at DESC
+        LIMIT 15
+      `;
+      const topDiscussedPrs = topPrRows.map((p) => ({
+        prNumber: p.pr_number,
+        title: p.title || `PR #${p.pr_number}`,
+        author: p.author || 'unknown',
+        repo: p.repo || 'eips',
+        state: p.merged_at ? 'merged' : (p.state || 'open').toLowerCase(),
+        numReviews: Number(p.num_reviews || 0),
+        numComments: Number(p.num_comments || 0),
+        numCommits: Number(p.num_commits || 0),
+        createdAt: p.created_at ? p.created_at.toISOString().slice(0, 10) : '',
+        mergedAt: p.merged_at ? p.merged_at.toISOString().slice(0, 10) : null,
+      }));
+
+      // 5c. Issues stats in year
+      const issueRows = await prisma.$queryRaw<Array<{ opened: bigint; closed: bigint }>>`
+        SELECT
+          COUNT(*) FILTER (WHERE created_at >= ${startDate}::date AND created_at < ${endDate}::date)::bigint AS opened,
+          COUNT(*) FILTER (WHERE closed_at >= ${startDate}::date AND closed_at < ${endDate}::date)::bigint AS closed
+        FROM issues
+      `;
+      const issuesStats = {
+        opened: Number(issueRows[0]?.opened || 0),
+        closed: Number(issueRows[0]?.closed || 0),
+      };
+
       // 6. Finalized proposals list
       const finalizedListRows = await prisma.$queryRaw<
         Array<{
@@ -267,15 +391,65 @@ export const insightsProcedures = {
         FROM contributor_activity
         WHERE occurred_at >= ${startDate}::date
           AND occurred_at < ${endDate}::date
-          AND role IN ('EDITOR', 'ASSOCIATE_EDITOR')
+          AND role = 'EDITOR'
           AND actor IS NOT NULL
           AND actor NOT ILIKE '%[bot]%'
-          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot')
+          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot', 'abcoathup')
         GROUP BY actor
         ORDER BY reviewed DESC, commented DESC
         LIMIT 15
       `;
       const editorActivity = editorRows.map((r) => ({
+        actor: r.actor,
+        role: r.role,
+        reviewed: Number(r.reviewed),
+        commented: Number(r.commented),
+        committed: Number(r.committed),
+        closed: Number(r.closed),
+      }));
+
+      // 8b. Canonical Reviewers & Associate Editors activity in year
+      const reviewerRows = await prisma.$queryRaw<
+        Array<{
+          actor: string;
+          role: string;
+          reviewed: bigint;
+          commented: bigint;
+          committed: bigint;
+          closed: bigint;
+        }>
+      >`
+        SELECT
+          CASE
+            WHEN LOWER(actor) = 'marc harvey-hill' THEN 'Marchhill'
+            ELSE actor
+          END AS actor,
+          CASE
+            WHEN LOWER(actor) = 'abcoathup' THEN 'ASSOCIATE_EDITOR'
+            ELSE 'REVIEWER'
+          END AS role,
+          COUNT(*) FILTER (WHERE action_type = 'reviewed')::bigint AS reviewed,
+          COUNT(*) FILTER (WHERE action_type IN ('commented', 'issue_commented'))::bigint AS commented,
+          COUNT(*) FILTER (WHERE action_type = 'committed')::bigint AS committed,
+          COUNT(*) FILTER (WHERE action_type IN ('closed', 'issue_closed'))::bigint AS closed
+        FROM contributor_activity
+        WHERE occurred_at >= ${startDate}::date
+          AND occurred_at < ${endDate}::date
+          AND (
+            role = 'REVIEWER'
+            OR LOWER(actor) IN (
+              'bomanaps', 'marchhill', 'marc harvey-hill', 'skandabhat',
+              'advaita-saha', 'nalepae', 'daniellehrner', 'jtraglia', 'abcoathup'
+            )
+          )
+          AND actor IS NOT NULL
+          AND actor NOT ILIKE '%[bot]%'
+          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot', 'lightclient', 'samwilsn', 'xinbenlv', 'g11tech', 'jochem-brouwer')
+        GROUP BY 1, 2
+        ORDER BY reviewed DESC, commented DESC, committed DESC
+        LIMIT 15
+      `;
+      const reviewerActivity = reviewerRows.map((r) => ({
         actor: r.actor,
         role: r.role,
         reviewed: Number(r.reviewed),
@@ -347,6 +521,10 @@ export const insightsProcedures = {
         prsOpened,
         prsMerged,
         prsClosedUnmerged,
+        monthlyPrActivity,
+        prVelocity,
+        topDiscussedPrs,
+        issuesStats,
         protocolCallsCount,
         protocolCallsBySeries,
         recentKeyDecisions,
@@ -357,6 +535,7 @@ export const insightsProcedures = {
         finalizedProposals,
         topAuthors,
         editorActivity,
+        reviewerActivity,
       };
     }),
 
