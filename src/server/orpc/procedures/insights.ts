@@ -267,10 +267,10 @@ export const insightsProcedures = {
         FROM contributor_activity
         WHERE occurred_at >= ${startDate}::date
           AND occurred_at < ${endDate}::date
-          AND role IN ('EDITOR', 'ASSOCIATE_EDITOR')
+          AND role = 'EDITOR'
           AND actor IS NOT NULL
           AND actor NOT ILIKE '%[bot]%'
-          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot')
+          AND LOWER(actor) NOT IN ('eth-bot', 'eip-bot', 'abcoathup')
         GROUP BY actor
         ORDER BY reviewed DESC, commented DESC
         LIMIT 15
