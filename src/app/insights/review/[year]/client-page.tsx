@@ -105,6 +105,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
   const [finalPage, setFinalPage] = useState(1);
   const [contribPage, setContribPage] = useState(1);
   const [decisionPage, setDecisionPage] = useState(1);
+  const [prPage, setPrPage] = useState(1);
 
   const currentYear = new Date().getFullYear();
   const allYears = useMemo(
@@ -124,6 +125,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
         setFinalPage(1);
         setContribPage(1);
         setDecisionPage(1);
+        setPrPage(1);
       })
       .catch((err) => {
         if (!active) return;
@@ -208,6 +210,19 @@ export default function YearInReviewClient({ year }: { year: number }) {
         decisionPage * PAGE_SIZE
       ),
     [data, decisionPage]
+  );
+
+  const prTotalPages = useMemo(
+    () => Math.max(1, Math.ceil((data?.topDiscussedPrs?.length || 0) / PAGE_SIZE)),
+    [data]
+  );
+  const pagedPrs = useMemo(
+    () =>
+      (data?.topDiscussedPrs || []).slice(
+        (prPage - 1) * PAGE_SIZE,
+        prPage * PAGE_SIZE
+      ),
+    [data, prPage]
   );
 
   const chartPalette = useMemo(() => {
@@ -321,6 +336,62 @@ export default function YearInReviewClient({ year }: { year: number }) {
               borderRadius: [0, 4, 4, 0],
             },
           })),
+        },
+      ],
+    };
+  }, [data, chartPalette]);
+
+  // ECharts option: Monthly PR Throughput
+  const prChartOption = useMemo(() => {
+    if (!data?.monthlyPrActivity) return {};
+    const months = data.monthlyPrActivity.map((m) => m.month);
+    return {
+      tooltip: {
+        ...chartTooltip,
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+      },
+      legend: {
+        bottom: 0,
+        textStyle: { color: CHART_TOOLTIP_FG, fontSize: 11 },
+        itemWidth: 10,
+        itemHeight: 10,
+      },
+      grid: { top: 20, left: 42, right: 16, bottom: 42 },
+      xAxis: {
+        type: "category",
+        data: months,
+        axisLine: { lineStyle: { color: CHART_TOOLTIP_BORDER } },
+        axisLabel: { color: CHART_TOOLTIP_FG, fontSize: 11 },
+      },
+      yAxis: {
+        type: "value",
+        splitLine: { lineStyle: { color: CHART_TOOLTIP_BORDER, type: "dashed" } },
+        axisLabel: { color: CHART_TOOLTIP_FG, fontSize: 11 },
+      },
+      series: [
+        {
+          name: "PRs Opened",
+          type: "bar",
+          barMaxWidth: 18,
+          data: data.monthlyPrActivity.map((m) => m.opened),
+          itemStyle: { color: chartPalette[0], borderRadius: [3, 3, 0, 0] },
+        },
+        {
+          name: "PRs Merged",
+          type: "bar",
+          barMaxWidth: 18,
+          data: data.monthlyPrActivity.map((m) => m.merged),
+          itemStyle: { color: STATUS_COLORS.Final, borderRadius: [3, 3, 0, 0] },
+        },
+        {
+          name: "Closed Unmerged",
+          type: "line",
+          smooth: true,
+          symbolSize: 5,
+          data: data.monthlyPrActivity.map((m) => m.closedUnmerged),
+          itemStyle: { color: STATUS_COLORS.Withdrawn },
+          lineStyle: { width: 2, type: "dashed", color: STATUS_COLORS.Withdrawn },
         },
       ],
     };
@@ -1198,6 +1269,210 @@ export default function YearInReviewClient({ year }: { year: number }) {
                   View Upgrade Scope <ArrowUpRight className="h-3 w-3" />
                 </span>
               </Link>
+            </div>
+          </section>
+
+          {/* Section 05: Pull Requests & Issues */}
+          <section id="prs" className="scroll-mt-20 space-y-6">
+            <SectionHead
+              eyebrow="05 · Pull Requests & Issues"
+              title={`PR Throughput, Merge Velocity & Issues (${year})`}
+              description={`Monthly pull request flow, median time to merge, and most discussed PRs across EIPs, ERCs, and RIPs.`}
+              action={<CopyAnchorButton anchor="prs" label="Pull Requests & Issues" />}
+            />
+
+            {/* PR Velocity & Issues Strip */}
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--border)] sm:grid-cols-4">
+              <div className="bg-[var(--surface)] p-4">
+                <p className="eyebrow text-[10px]">Median Time to Merge</p>
+                <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--ink)]">
+                  {data.prVelocity?.medianHoursToMerge != null
+                    ? data.prVelocity.medianHoursToMerge >= 48
+                      ? `${(data.prVelocity.medianHoursToMerge / 24).toFixed(1)}d`
+                      : `${data.prVelocity.medianHoursToMerge}h`
+                    : "—"}
+                </div>
+                <p className="mt-1 font-mono text-[11px] text-[var(--ink-muted)]">
+                  Created → Merged ({year})
+                </p>
+              </div>
+              <div className="bg-[var(--surface)] p-4">
+                <p className="eyebrow text-[10px]">Merged Commits</p>
+                <div className="mt-2 text-2xl font-bold text-[var(--ink)]">
+                  <CountUp to={data.prVelocity?.totalCommitsMerged || 0} />
+                </div>
+                <p className="mt-1 font-mono text-[11px] text-[var(--ink-muted)]">
+                  Across merged PRs
+                </p>
+              </div>
+              <div className="bg-[var(--surface)] p-4">
+                <p className="eyebrow text-[10px]">PR Reviews & Comments</p>
+                <div className="mt-2 text-2xl font-bold text-[var(--ink)]">
+                  <CountUp
+                    to={(data.prVelocity?.totalReviewsOnPrs || 0) + (data.prVelocity?.totalCommentsOnPrs || 0)}
+                  />
+                </div>
+                <p className="mt-1 font-mono text-[11px] text-[var(--ink-muted)]">
+                  {(data.prVelocity?.totalReviewsOnPrs || 0).toLocaleString()} reviews ·{" "}
+                  {(data.prVelocity?.totalCommentsOnPrs || 0).toLocaleString()} comments
+                </p>
+              </div>
+              <div className="bg-[var(--surface)] p-4">
+                <p className="eyebrow text-[10px]">Issues Opened / Closed</p>
+                <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--ink)]">
+                  {(data.issuesStats?.opened || 0).toLocaleString()} /{" "}
+                  {(data.issuesStats?.closed || 0).toLocaleString()}
+                </div>
+                <p className="mt-1 font-mono text-[11px] text-[var(--ink-muted)]">
+                  Repo issue tracker ({year})
+                </p>
+              </div>
+            </div>
+
+            {/* Monthly PR Throughput Chart */}
+            <div className="rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--ink)]">
+                    Monthly Pull Request Throughput ({year})
+                  </h3>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    PRs opened vs. merged vs. closed unmerged by month
+                  </p>
+                </div>
+                <Link
+                  href="/analytics/prs"
+                  className="inline-flex items-center gap-1 font-mono text-xs text-[var(--brand)] hover:underline"
+                >
+                  Open PR Analytics <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+              <div className="relative h-[280px] w-full">
+                <ReactECharts
+                  option={prChartOption}
+                  style={{ height: "100%", width: "100%" }}
+                  opts={{ renderer: "svg" }}
+                  notMerge
+                />
+                <ChartWatermark position="center" />
+              </div>
+              <ChartFooter />
+            </div>
+
+            {/* Most Discussed PRs Table (5 rows/page) */}
+            <div className="overflow-hidden rounded-[var(--l-radius-card)] border border-[var(--border)] bg-[var(--surface)]">
+              <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
+                <h3 className="text-sm font-semibold text-[var(--ink)]">
+                  Most Discussed Pull Requests ({year})
+                </h3>
+                <Link
+                  href="/tools/board"
+                  className="inline-flex items-center gap-1 font-mono text-xs text-[var(--brand)] hover:underline"
+                >
+                  PR Board <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                    <tr>
+                      <th className="w-10 px-5 py-2.5">#</th>
+                      <th className="px-4 py-2.5">PR</th>
+                      <th className="px-4 py-2.5">Title</th>
+                      <th className="px-4 py-2.5">Repo</th>
+                      <th className="px-4 py-2.5">State</th>
+                      <th className="px-4 py-2.5 text-right">Reviews</th>
+                      <th className="px-5 py-2.5 text-right">Comments</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {pagedPrs.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+                          No pull requests indexed for {year}.
+                        </td>
+                      </tr>
+                    ) : (
+                      pagedPrs.map((pr, idx) => {
+                        const ghRepo =
+                          pr.repo === "ercs" ? "ERCs" : pr.repo === "rips" ? "RIPs" : "EIPs";
+                        const ghUrl = `https://github.com/ethereum/${ghRepo}/pull/${pr.prNumber}`;
+                        return (
+                          <tr key={`${pr.repo}-${pr.prNumber}`} className="hover:bg-[var(--surface-2)]/60">
+                            <td className="px-5 py-3 font-mono text-xs text-[var(--ink-muted)]">
+                              {(prPage - 1) * PAGE_SIZE + idx + 1}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-xs font-semibold">
+                              <a
+                                href={ghUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline"
+                              >
+                                #{pr.prNumber}
+                                <ArrowUpRight className="h-3 w-3" />
+                              </a>
+                            </td>
+                            <td className="max-w-md truncate px-4 py-3 text-sm text-[var(--ink)]">
+                              {pr.title}
+                            </td>
+                            <td className="px-4 py-3">
+                              <LedgerBadge
+                                token={pr.repo === "ercs" ? "erc" : pr.repo === "rips" ? "rip" : "core"}
+                                label={ghRepo}
+                              />
+                            </td>
+                            <td className="px-4 py-3">
+                              <LedgerBadge
+                                token={
+                                  pr.state === "merged"
+                                    ? "final"
+                                    : pr.state === "closed"
+                                      ? "withdrawn"
+                                      : "review"
+                                }
+                                label={pr.state}
+                              />
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[var(--ink)]">
+                              {pr.numReviews}
+                            </td>
+                            <td className="px-5 py-3 text-right font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+                              {pr.numComments}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {(data.topDiscussedPrs?.length || 0) > PAGE_SIZE && (
+                <div className="flex items-center justify-between border-t border-[var(--border)] px-5 py-2.5 font-mono text-xs text-[var(--ink-muted)]">
+                  <span>
+                    Page {prPage} / {prTotalPages}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={prPage <= 1}
+                      onClick={() => setPrPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={prPage >= prTotalPages}
+                      onClick={() => setPrPage((p) => Math.min(prTotalPages, p + 1))}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--l-radius-control)] border border-[var(--border)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         </div>
