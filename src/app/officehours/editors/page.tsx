@@ -1277,7 +1277,7 @@ export default function OfficeHoursEditorsPage() {
                           <td className="px-3 py-2 text-right font-mono text-xs tabular-nums text-foreground/90">
                             <button
                               type="button"
-                              onClick={() => setOhDrilldown({ title: `${item.displayName} - Office Hours PR Activity`, actor: item.github, from: "2026-01-01", to: "2026-11-30", metric: "all" })}
+                              onClick={() => setOhDrilldown({ title: `${item.displayName} - Office Hours PR Activity`, actor: item.github, from: "2026-01-01", to: "2026-12-31", metric: "all" })}
                               className="underline decoration-dotted underline-offset-2 hover:text-primary"
                             >
                               {item.officeHoursHosted}
@@ -1286,7 +1286,7 @@ export default function OfficeHoursEditorsPage() {
                           <td className="px-3 py-2 text-right font-mono text-xs tabular-nums text-foreground/90 font-semibold">
                             <button
                               type="button"
-                              onClick={() => setOhDrilldown({ title: `${item.displayName} - PR Reviews`, actor: item.github, from: "2026-01-01", to: "2026-11-30", metric: "reviews" })}
+                              onClick={() => setOhDrilldown({ title: `${item.displayName} - PR Reviews`, actor: item.github, from: "2026-01-01", to: "2026-12-31", metric: "reviews" })}
                               className="underline decoration-dotted underline-offset-2 hover:text-primary"
                             >
                               {item.prReviewsDuringOH.toLocaleString()}
@@ -1295,7 +1295,7 @@ export default function OfficeHoursEditorsPage() {
                           <td className="px-3 py-2 text-right font-mono text-xs tabular-nums text-emerald-600 dark:text-emerald-400">
                             <button
                               type="button"
-                              onClick={() => setOhDrilldown({ title: `${item.displayName} - PRs Merged`, actor: item.github, from: "2026-01-01", to: "2026-11-30", metric: "merged" })}
+                              onClick={() => setOhDrilldown({ title: `${item.displayName} - PRs Merged`, actor: item.github, from: "2026-01-01", to: "2026-12-31", metric: "merged" })}
                               className="underline decoration-dotted underline-offset-2 hover:text-primary"
                             >
                               {item.prsMerged}
@@ -1304,7 +1304,7 @@ export default function OfficeHoursEditorsPage() {
                           <td className="py-2 pl-3 pr-2 text-right font-mono text-xs tabular-nums text-muted-foreground">
                             <button
                               type="button"
-                              onClick={() => setOhDrilldown({ title: `${item.displayName} - PRs Closed`, actor: item.github, from: "2026-01-01", to: "2026-11-30", metric: "closed" })}
+                              onClick={() => setOhDrilldown({ title: `${item.displayName} - PRs Closed`, actor: item.github, from: "2026-01-01", to: "2026-12-31", metric: "closed" })}
                               className="underline decoration-dotted underline-offset-2 hover:text-primary"
                             >
                               {item.prsClosed}

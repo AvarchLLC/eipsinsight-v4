@@ -44,7 +44,6 @@ const STATUS_COLORS: Record<string, string> = {
   Withdrawn: "#ef4444",
 };
 
-const QUICK_YEARS = [2026, 2025, 2024, 2023, 2022];
 const PAGE_SIZE = 5;
 
 function actorAvatar(actor: string): string {
@@ -108,6 +107,10 @@ export default function YearInReviewClient({ year }: { year: number }) {
   const [prPage, setPrPage] = useState(1);
 
   const currentYear = new Date().getFullYear();
+  const quickYears = useMemo(
+    () => Array.from({ length: 5 }, (_, i) => currentYear - i).filter((y) => y >= 2015),
+    [currentYear]
+  );
   const allYears = useMemo(
     () => Array.from({ length: currentYear - 2015 + 1 }, (_, i) => currentYear - i),
     [currentYear]
@@ -465,7 +468,7 @@ export default function YearInReviewClient({ year }: { year: number }) {
       >
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            {QUICK_YEARS.filter((y) => y <= currentYear).map((y) => (
+            {quickYears.map((y) => (
               <button
                 key={y}
                 type="button"

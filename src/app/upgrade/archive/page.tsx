@@ -375,11 +375,11 @@ export default function PreviousUpgradesPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 className="dec-title persona-title text-balance text-3xl font-semibold tracking-tight leading-[1.1] sm:text-4xl">
-              Previous Upgrades (2015–2026)
+              Previous Upgrades (2015–{new Date().getFullYear()})
             </h1>
           </div>
           <ShareButtons
-            text="Previous Ethereum Upgrades (2015–2026): Historical upgrade overview on EIPsInsight"
+            text={`Previous Ethereum Upgrades (2015–${new Date().getFullYear()}): Historical upgrade overview on EIPsInsight`}
             hashtags={['Ethereum', 'EIPs']}
             className="shrink-0"
           />

@@ -179,7 +179,7 @@ export const upgradeRegistry: Record<string, UpgradeRegistryEntry> = {
     status: 'Planning',
     tagline: 'The network upgrade following Glamsterdam, now anchored by Frame Transaction (EIP-8141) with post-quantum work being scoped in.',
     statusNote:
-      'FOCIL (EIP-7805) was declined at ACDC #193 after its champions stepped back, leaving Frame Transaction (EIP-8141) as the sole headliner. At ACDE #251 (17 Dec 2026), EL scope was largely settled, bringing total fork scope to 7 confirmed EIPs (4 EL: 8141, 7851, 8151, 8163; 3 CL: 8015, 8365, 8483); DevNet-1 targets 21 Dec and spec freeze 29 Dec 2026.',
+      'At ACDE #252 (29 Dec 2026), the post-Glamsterdam roadmap split into three distinct forks: Heze (CL+EL companion fork targeting 27 Jan, taking EIP-8483), Izar (CL-only PQ Orbit targeting late Jan / early Feb), and Bogotá (Frame Transactions fork targeting late Q1 / early Q2, spec freeze 16–18 Jan). EIP-4758 was dropped in favor of PR #13016, SSZ tree hashing was adopted for Frame TX, and EIP-8560 attester slashing pause moved to 7 Jan.',
     description:
       'Hegotá is Ethereum\'s next planned hard fork following Glamsterdam. It combines consensus-layer Heze and execution-layer Bogotá. Frame Transaction (EIP-8141) is the headliner, adding a frame abstraction for transaction validation, execution, and gas payment. After FOCIL was declined at ACDC #193, scope is being reworked to make room for post-quantum work, including post-quantum material registration for validators and builders.',
     executionName: 'Bogotá',
@@ -207,7 +207,7 @@ export const upgradeRegistry: Record<string, UpgradeRegistryEntry> = {
     status: 'Planning',
     tagline: 'The consensus-layer upgrade after Hegotá and Ethereum\'s post-quantum milestone. The execution-layer half is not yet named.',
     statusNote:
-      'Izar is the next consensus-layer fork after Heze (Hegotá). A beacon-chain spec already exists in consensus-specs (post-quantum XMSS signatures, VRF proposer selection, post-quantum material preregistration). The execution-layer half is not yet named and no EIPs are scheduled for inclusion yet.',
+      'Per ACDE #252 (29 Dec 2026), Izar is now targeting a CL-only activation with PQ Orbit at the end of January or early February 2027. Validators without PQ registration by Izar activation will be exited, with re-entry possible once the PQ deposit contract ships.',
     description:
       'Izar is the consensus-layer upgrade following Heze (Hegotá) and Ethereum\'s first post-quantum milestone at the consensus layer. The current beacon-chain spec in consensus-specs replaces BLS validator signatures with XMSS hash-based (quantum-resistant) signatures, adds VRF-based proposer selection, and introduces validator and builder preregistration of post-quantum material, alongside execution-layer triggered voluntary-exit and sweep-threshold requests. The execution-layer half of the fork has not been named yet, and no EIPs are scheduled for inclusion.',
     consensusName: 'Izar',
