@@ -272,13 +272,16 @@ export function SecurityHubClient({
               </div>
               <div className="rounded-2xl border border-border bg-card/70 p-4">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                  30d Direct Calls
+                  Exposed Surface
                 </span>
-                <div className="mt-1 font-mono text-2xl font-bold text-foreground">
-                  {(telemetry?.p256Total30d || 0).toLocaleString()}
+                <div className="mt-1 text-lg font-bold text-foreground">
+                  Passkeys &amp; AA Wallets
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Passkeys &amp; Secure Enclave wallets
+                  WebAuthn / Secure Enclave signers via{' '}
+                  <Link href="/aa" className="text-primary hover:underline">
+                    ERC-4337 &amp; EIP-7702 →
+                  </Link>
                 </p>
               </div>
               <div className="rounded-2xl border border-border bg-card/70 p-4">
@@ -330,41 +333,40 @@ export function SecurityHubClient({
           </div>
         ) : (
           <div className="space-y-6">
-            {/* 30-Day Precompile Telemetry */}
-            <section className="rounded-2xl border border-border bg-card/70 p-5 shadow-sm">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-foreground">
-                  30-Day Precompile Transactions (BN254 · P-256 · BLS12-381)
-                </h2>
-                <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                  <span className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-rose-700 dark:text-rose-300">
-                    BN254: {(telemetry?.bn254Total30d || 0).toLocaleString()}
-                  </span>
-                  <span className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-300">
-                    P-256: {(telemetry?.p256Total30d || 0).toLocaleString()}
-                  </span>
-                  <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
-                    BLS12-381: {(telemetry?.bls12381Total30d || 0).toLocaleString()}
-                  </span>
-                </div>
-              </div>
-              {telemetry?.available ? (
-                <div className="relative h-[250px] w-full">
-                  <ReactECharts
-                    option={precompileChartOption}
-                    style={{ height: '100%', width: '100%' }}
-                    opts={{ renderer: 'svg' }}
-                    notMerge
-                  />
-                  <ChartWatermark position="center" />
-                </div>
-              ) : (
-                <div className="flex h-[160px] items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
-                  ClickHouse precompile telemetry live on production.
-                </div>
+            {/* 30-Day Precompile Telemetry (shown only when live ClickHouse data has calls) */}
+            {telemetry?.available &&
+              (telemetry.bn254Total30d > 0 ||
+                telemetry.p256Total30d > 0 ||
+                telemetry.bls12381Total30d > 0) && (
+                <section className="rounded-2xl border border-border bg-card/70 p-5 shadow-sm">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold text-foreground">
+                      30-Day Direct Precompile Transactions (BN254 · P-256 · BLS12-381)
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                      <span className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-rose-700 dark:text-rose-300">
+                        BN254: {telemetry.bn254Total30d.toLocaleString()}
+                      </span>
+                      <span className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-300">
+                        P-256: {telemetry.p256Total30d.toLocaleString()}
+                      </span>
+                      <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
+                        BLS12-381: {telemetry.bls12381Total30d.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="relative h-[250px] w-full">
+                    <ReactECharts
+                      option={precompileChartOption}
+                      style={{ height: '100%', width: '100%' }}
+                      opts={{ renderer: 'svg' }}
+                      notMerge
+                    />
+                    <ChartWatermark position="center" />
+                  </div>
+                  <ChartFooter />
+                </section>
               )}
-              <ChartFooter />
-            </section>
 
             {/* Classical Security Baseline Chart */}
             <section className="rounded-2xl border border-border bg-card/70 p-5 shadow-sm">
