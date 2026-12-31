@@ -117,33 +117,40 @@ export const ACD_FORK_SCOPES: AcdForkScope[] = [
         title: 'Post-Quantum Material Registration',
         layer: 'CL',
         role: 'SFI',
+        note: 'Moved into Heze (Jan 27 target) at ACDE #252',
         href: '/eip/8483',
         source: 'ACD',
       },
     ],
     recentDecisions: [
       {
+        call: 'ACDE #252',
+        date: 'Dec 29, 2026',
+        summary: 'Roadmap split into Heze (CL+EL companion fork, Jan 27 target, takes EIP-8483), Izar (CL-only PQ Orbit, late Jan/early Feb), and Bogotá (Frame TX fork, spec freeze Jan 16–18, late Q1/early Q2). EIP-4758 dropped for PR #13016; EIP-8560 attester slashing pause moved to Jan 7; SSZ tree hashing adopted for Frame TX.',
+        href: '/calls/acde/252',
+      },
+      {
+        call: 'ACDE #251',
+        date: 'Dec 17, 2026',
+        summary: 'Most of the EL scope settled: 7851, 8151 and 8163 moved to SFI (7 confirmed total). 20 EIPs declined, including 7709, 8253, 8298, plus 8455 (RESERVOIR) and 8456 (CALLSTATUS).',
+        href: '/calls/acde/251?tab=overview#notes',
+      },
+      {
         call: 'ACDC #193',
         date: 'Dec 2026',
         summary: 'FOCIL (EIP-7805) declined; Frame Transaction (EIP-8141) is the sole headliner.',
         href: '/calls/acdc',
       },
-      {
-        call: 'ACDE #251',
-        date: 'Dec 17, 2026',
-        summary: 'Most of the EL scope settled: 7851, 8151 and 8163 moved to SFI (7 confirmed total). 20 EIPs declined, including 7709, 8253, 8298, plus 8455 (RESERVOIR) and 8456 (CALLSTATUS). DevNet-1 targets Dec 21; spec freeze Dec 29.',
-        href: '/calls/acde/251?tab=overview#notes',
-      },
     ],
-    markdownSummary: `## Hegotá (7 confirmed)
-- ★ EIP-8141 (EL): Frame Transaction (sole headliner)
-- EIP-7851 (EL): Code-Controlled EOA Delegation
+    markdownSummary: `## Hegotá / Heze-Izar-Bogotá (7 confirmed)
+- ★ EIP-8141 (EL, Bogotá): Frame Transaction (sole headliner)
+- EIP-7851 (EL, Bogotá): Code-Controlled EOA Delegation
 - EIP-8015 (CL): Remove deposit and eth1data fields
-- EIP-8151 (EL): Account Code Restricted ecRecover
-- EIP-8163 (EL): Reserve EXTENSION (0xae) opcode
+- EIP-8151 (EL, Bogotá): Account Code Restricted ecRecover
+- EIP-8163 (EL, Bogotá): Reserve EXTENSION (0xae) opcode
 - EIP-8365 (CL): Disallow new 0x00 validators
-- EIP-8483 (CL): Post-Quantum Material Registration
-Note: FOCIL (EIP-7805) was declined at ACDC #193. ACDE #251 settled most of the EL scope. Meta EIP now lists 0 Considered and 2 Proposed (4758, 8116) candidates.`,
+- EIP-8483 (CL, Heze): Post-Quantum Material Registration
+Note: At ACDE #252 (Dec 29, 2026), devs split the sequence into Heze (Jan 27, takes EIP-8483), Izar (CL-only PQ Orbit, late Jan/early Feb), and Bogotá (Frame TX, spec freeze Jan 16–18). EIP-4758 was dropped in favor of PR #13016.`,
   },
   {
     slug: 'izar',
