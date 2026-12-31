@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { buildMetadata } from '@/lib/seo';
 import { getBn254TrackerData } from '@/lib/bn254';
 import { getBn254ExtendedStats, getBn254LiveData } from '@/lib/bn254-live';
+import { getSecurityPrecompileTelemetry } from '@/lib/security-live';
 import { prisma } from '@/lib/prisma';
 import { InlineBrandLoader } from '@/components/inline-brand-loader';
 import { SecurityHubClient, type SecurityCurveEip } from './_client';
@@ -62,11 +63,12 @@ async function getTrackedCurveEips(): Promise<SecurityCurveEip[]> {
 }
 
 export default async function SecurityPage() {
-  const [bn254Data, bn254Live, bn254Extended, curveEips] = await Promise.all([
+  const [bn254Data, bn254Live, bn254Extended, curveEips, telemetry] = await Promise.all([
     getBn254TrackerData(),
     getBn254LiveData(),
     getBn254ExtendedStats(),
     getTrackedCurveEips(),
+    getSecurityPrecompileTelemetry(),
   ]);
 
   return (
@@ -82,6 +84,7 @@ export default async function SecurityPage() {
         bn254Live={bn254Live}
         bn254Extended={bn254Extended}
         curveEips={curveEips}
+        telemetry={telemetry}
       />
     </Suspense>
   );
