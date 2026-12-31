@@ -190,6 +190,17 @@ const sidebarSections: SidebarSection[] = [
     label: "Research & Hubs",
     items: [
       {
+        title: "Security & Curves",
+        icon: Shield,
+        href: "/security",
+        items: [
+          { title: "All Curves Overview", href: "/security" },
+          { title: "BN254 Live Tracker", href: "/bn254" },
+          { title: "P-256 (EIP-7951)", href: "/security?curve=p256" },
+          { title: "P-521 Research Watch", href: "/security?curve=p521" },
+        ],
+      },
+      {
         title: "BN254 Live Tracker",
         icon: Shield,
         href: "/bn254",

@@ -520,6 +520,25 @@ export function Bn254TrackerClient({
                 </span>
               )}
               <Link
+                href="/security"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors shadow-sm"
+              >
+                All Curves (/security)
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/security?curve=p256"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 transition-colors shadow-sm"
+              >
+                P-256 (EIP-7951)
+              </Link>
+              <Link
+                href="/security?curve=p521"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors shadow-sm"
+              >
+                P-521 Watch
+              </Link>
+              <Link
                 href="/pq/overview"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors shadow-sm"
               >
